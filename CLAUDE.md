@@ -37,4 +37,5 @@ npm run lint                         # oxlint
 - 스키마는 Flyway 마이그레이션(`api/src/main/resources/db/migration/V1__*.sql`)으로 직접 작성하고 `ddl-auto: validate`다. 엔티티를 추가/변경하면 반드시 대응하는 마이그레이션을 함께 작성해야 기동된다.
 - DB 접속 정보는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경변수로 덮어쓸 수 있다 (기본값은 로컬 docker-compose 설정).
 - 프론트는 API를 항상 `/api` 접두사로 호출한다 (dev는 next.config.ts rewrites, 운영은 Caddy 라우팅). actuator는 `health`만 노출.
+- 각 scope 폴더의 `HISTORY.md`는 시도 실패·코드에 없는 규칙·교정된 습관을 담는다.
 - 배포(예정): EC2 1대 + Docker Compose(Caddy + api + postgres), 이미지는 ghcr.io, GitHub Actions SSH 배포.
