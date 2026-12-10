@@ -1,11 +1,21 @@
 package com.perfan.api;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
+@Testcontainers
+@SpringBootTest
 class ApiApplicationTests {
 
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");
+
     @Test
-    void placeholder() {
-        // DB 연결이 필요한 통합 테스트는 기능 개발 시 Testcontainers로 추가
+    void contextLoads() {
     }
 }
