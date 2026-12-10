@@ -1,0 +1,16 @@
+# 로컬 개발용: PostgreSQL만 띄웁니다. api와 web은 각각 로컬에서 실행하세요.
+services:
+  postgres:
+    image: postgres:17
+    container_name: perfan-postgres
+    environment:
+      POSTGRES_DB: perfan
+      POSTGRES_USER: perfan
+      POSTGRES_PASSWORD: perfan
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
