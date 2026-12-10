@@ -1,0 +1,55 @@
+# 운영(EC2) 및 로컬 통합 확인용. 이미지는 ghcr.io 에서 받는다.
+# 필요 환경변수(.env): IMAGE_PREFIX, TAG, SITE_ADDRESS, DB_PASSWORD, SENTRY_DSN(선택)
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, api]
+
+  web:
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER/perfan}-web:${TAG:-latest}
+    build: ../web
+    restart: unless-stopped
+    expose: ["3000"]
+
+  api:
+    image: ${IMAGE_PREFIX:-ghcr.io/OWNER/perfan}-api:${TAG:-latest}
+    build: ../api
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/perfan
+      DB_USERNAME: perfan
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 설정하세요}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    expose: ["8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: perfan
+      POSTGRES_USER: perfan
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U perfan -d perfan"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
