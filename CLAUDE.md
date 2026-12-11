@@ -39,3 +39,9 @@ npm run lint                         # oxlint
 - 프론트는 API를 항상 `/api` 접두사로 호출한다 (dev는 next.config.ts rewrites, 운영은 Caddy 라우팅). actuator는 `health`만 노출.
 - 각 scope 폴더의 `HISTORY.md`는 시도 실패·코드에 없는 규칙·교정된 습관을 담는다.
 - 배포(예정): EC2 1대 + Docker Compose(Caddy + api + postgres), 이미지는 ghcr.io, GitHub Actions SSH 배포.
+
+## 주석 금지
+
+- 소스 코드(`api/src`의 Java·SQL, `web/src`의 ts/tsx)에는 주석을 쓰지 않는다. Javadoc·TSDoc·`//`·`/* */`·`--` 모두 포함. yml·Dockerfile·Caddyfile·gradle 같은 설정 파일은 대상이 아니다.
+- 주석이 필요하다고 느끼면 코드가 의도를 드러내지 못한다는 신호다. 주석을 달지 말고 리팩토링한다: 이름 바꾸기, 메서드·상수 추출, 타입·정적 팩토리로 제약 표현, SQL은 제약 조건에 의미 있는 이름 부여.
+- 강제 장치: `scripts/check-no-comments.mjs`. Claude가 Edit/Write 한 파일은 `.claude/settings.json`의 PostToolUse hook이 검사해 막고, CI의 `no-comments` job이 전체를 검사한다. 로컬 전체 검사: `node scripts/check-no-comments.mjs`.
