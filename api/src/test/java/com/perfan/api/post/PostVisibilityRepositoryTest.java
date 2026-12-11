@@ -25,6 +25,6 @@ class PostVisibilityRepositoryTest extends PostgresIntegrationTest {
 
         assertThat(visible).extracting(PostVisibility::getSlug).contains("shown-post").doesNotContain("hidden-post");
         assertThat(repository.findById("shown-post").orElseThrow().getPublishedAt())
-                .isEqualTo(firstPublishedAt.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+                .isEqualTo(firstPublishedAt);
     }
 }

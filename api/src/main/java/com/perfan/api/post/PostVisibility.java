@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,18 +31,22 @@ public class PostVisibility {
 
     public PostVisibility(String slug) {
         this.slug = slug;
-        this.updatedAt = Instant.now();
+        this.updatedAt = now();
     }
 
     public void changeVisible(boolean visible) {
         if (isFirstPublication(visible)) {
-            this.publishedAt = Instant.now();
+            this.publishedAt = now();
         }
         this.visible = visible;
-        this.updatedAt = Instant.now();
+        this.updatedAt = now();
     }
 
     private boolean isFirstPublication(boolean visible) {
         return visible && publishedAt == null;
+    }
+
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }
