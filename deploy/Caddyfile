@@ -1,5 +1,10 @@
-{$SITE_ADDRESS:localhost} {
+{$SITE_ADDRESS::80} {
 	encode zstd gzip
+
+	handle /api/health {
+		rewrite * /actuator/health
+		reverse_proxy api:8080
+	}
 
 	handle /api/* {
 		reverse_proxy api:8080

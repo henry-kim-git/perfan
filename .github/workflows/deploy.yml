@@ -63,3 +63,16 @@ jobs:
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
             docker image prune -f
+      - name: Smoke test
+        run: |
+          for path in / /api/health; do
+            for i in $(seq 1 24); do
+              if curl -fsS "http://${{ secrets.EC2_HOST }}${path}" > /dev/null; then
+                echo "OK ${path}"
+                continue 2
+              fi
+              sleep 5
+            done
+            echo "FAILED ${path}"
+            exit 1
+          done

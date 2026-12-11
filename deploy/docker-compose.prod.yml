@@ -1,5 +1,5 @@
 # 운영(EC2) 및 로컬 통합 확인용. 이미지는 ghcr.io 에서 받는다.
-# 필요 환경변수(.env): IMAGE_PREFIX, TAG, SITE_ADDRESS, DB_PASSWORD, SENTRY_DSN(선택)
+# 필요 환경변수(.env): IMAGE_PREFIX, TAG, DB_PASSWORD, SITE_ADDRESS(기본 :80 = IP 접속용 HTTP, 도메인을 넣으면 자동 HTTPS), SENTRY_DSN(선택)
 services:
   caddy:
     image: caddy:2
@@ -8,7 +8,7 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
