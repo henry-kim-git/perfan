@@ -7,3 +7,4 @@
 !.env.example
 api/bin/
 web/content/
+/node_modules/
