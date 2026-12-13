@@ -23,7 +23,7 @@ class PostVisibilityRepositoryTest extends PostgresIntegrationTest {
 
         var visible = repository.findByVisibleTrueOrderByPublishedAtDesc();
 
-        assertThat(visible).extracting(PostVisibility::getSlug).contains("shown-post").doesNotContain("hidden-post");
+        assertThat(visible).extracting(visibility -> visibility.getSlug()).contains("shown-post").doesNotContain("hidden-post");
         assertThat(repository.findById("shown-post").orElseThrow().getPublishedAt())
                 .isEqualTo(firstPublishedAt);
     }

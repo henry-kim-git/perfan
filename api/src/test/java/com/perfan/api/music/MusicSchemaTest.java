@@ -77,7 +77,7 @@ class MusicSchemaTest extends PostgresIntegrationTest {
 
         tx.executeWithoutResult(s -> {
             Playlist found = playlists.findById(id).orElseThrow();
-            assertThat(found.getItems()).extracting(PlaylistItem::getComment).containsExactly("첫번째", "두번째");
+            assertThat(found.getItems()).extracting(item -> item.getComment()).containsExactly("첫번째", "두번째");
         });
 
         assertThatThrownBy(() -> tx.executeWithoutResult(s ->

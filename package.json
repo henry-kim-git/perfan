@@ -1,0 +1,11 @@
+{
+  "name": "perfan",
+  "private": true,
+  "scripts": {
+    "dev": "docker compose up -d --wait && concurrently -k -n api,web -c green,cyan \"cd api && .\\gradlew.bat bootRun\" \"npm run dev --prefix web\"",
+    "stop": "docker compose stop"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
