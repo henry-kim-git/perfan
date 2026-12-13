@@ -1,5 +1,6 @@
 # 운영(EC2) 및 로컬 통합 확인용. 이미지는 ghcr.io 에서 받는다.
-# 필요 환경변수(.env): IMAGE_PREFIX, TAG, DB_PASSWORD, SITE_ADDRESS(기본 :80 = IP 접속용 HTTP, 도메인을 넣으면 자동 HTTPS), SENTRY_DSN(선택)
+# 필요 환경변수(.env): IMAGE_PREFIX, TAG, DB_PASSWORD, SITE_ADDRESS(기본 :80 = IP 접속용 HTTP, 도메인을 넣으면 자동 HTTPS), SENTRY_DSN(선택),
+#   JWT_SECRET(32바이트 이상), ADMIN_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECURE(HTTPS 도메인이면 true)
 services:
   caddy:
     image: caddy:2
@@ -30,6 +31,11 @@ services:
       DB_USERNAME: perfan
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 설정하세요}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID 를 설정하세요}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET 를 설정하세요}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 를 설정하세요 (32바이트 이상)}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
     expose: ["8080"]
     depends_on:
       postgres:
