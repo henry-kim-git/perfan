@@ -20,6 +20,8 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/OWNER/perfan}-web:${TAG:-latest}
     build: ../web
     restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:8080
     expose: ["3000"]
 
   api:
