@@ -4,7 +4,7 @@
 
 ## 공통 규칙
 - **인증**: Google OAuth 로그인 성공 + 이메일이 `ADMIN_EMAIL`과 일치하면 JWT를 HttpOnly 쿠키로 발급, `ROLE_ADMIN`. 방문자는 공개 GET만.
-- **에러 응답**: `{ "code": "REVIEW_NOT_FOUND", "message": "...", "fieldErrors": [{ "field": "rating", "message": "..." }] }` — 상태코드 400(검증)/401/403/404/409(유니크·참조 제약).
+- **에러 응답**: `{ "code": "NOT_FOUND", "message": "..." }`. `code`는 HTTP 상태 이름이고, 본문 검증 실패(400)는 `code`가 `VALIDATION_FAILED`, `message`가 `필드: 사유`를 쉼표로 이은 문자열. 409(유니크·참조 제약) 변환은 아직 없음.
 - **페이지네이션**: `?page=0&size=20` (size 최대 50). 응답 `{ "items": [...], "page": 0, "size": 20, "totalElements": 123, "totalPages": 7 }`.
 - **평점**: API 값은 정수 1~10 (표시 = 값/2, 0.5점 단위).
 - **시각**: ISO-8601 UTC.
@@ -24,8 +24,8 @@
 ## 인증
 | 메서드 경로 | 설명 |
 |---|---|
-| `GET /oauth2/authorization/google` | Spring 기본 OAuth2 로그인 시작 (`/admin/login`의 버튼) |
-| `GET /api/auth/me` | 현재 로그인 상태 `{ authenticated, email, role }` (미로그인 시 `authenticated:false`, 200) |
+| `GET /api/auth/oauth2/authorization/google` | OAuth2 로그인 시작 (`/admin/login`의 버튼). 콜백은 `/api/auth/login/oauth2/code/google` |
+| `GET /api/auth/me` | 로그인 상태면 `{ email, role }`, 미로그인이면 401 |
 | `POST /api/auth/logout` | 쿠키 삭제 |
 
 ## 관리자 (`/api/admin/**`, ROLE_ADMIN)
@@ -45,5 +45,6 @@
 | `POST /api/admin/tracks` | 곡 등록/upsert (`spotifyId` 기준) |
 
 ## 구현 시 주의
-- 현재 `SecurityConfig`는 `GET /api/**`를 전부 `permitAll`한다. **`GET /api/admin/**`가 열리므로**, 인증 구현 시 `/api/admin/**` → `hasRole('ADMIN')` 규칙을 `GET /api/**` permitAll **앞에** 두어야 한다.
-- 쓰기 API는 CSRF 비활성(stateless JWT 쿠키)이므로 쿠키는 `SameSite=Lax` 이상, 쓰기 요청은 JSON content-type만 허용.
+- `SecurityConfig`는 `GET /api/**`를 `permitAll`하므로 `/api/admin/**` → `hasRole('ADMIN')` 규칙이 그 **앞에** 있어야 한다.
+- CSRF 토큰은 쓰지 않는다(stateless JWT 쿠키). 대신 쿠키는 `SameSite=Lax` 이상, 쓰기 API는 JSON 본문만 받고, GET으로 상태를 바꾸지 않는다.
+- CORS는 설정하지 않는다. 개발(Next rewrites)과 운영(Caddy) 모두 web과 API가 동일 출처다.
