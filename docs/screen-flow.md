@@ -54,7 +54,7 @@ flowchart TD
 | `/portfolio` | 없음 (정적) |
 | `/blog`, `/blog/[slug]` | `GET /api/posts/visible` (본문은 MD) |
 | `/music` | `GET /api/music/reviews`, `GET /api/music/reviews/{id}`, `GET /api/music/playlists`, `GET /api/music/playlists/{slug}` |
-| `/admin/login` | `GET /oauth2/authorization/google`, `GET /api/auth/me` |
+| `/admin/login` | `GET /api/auth/oauth2/authorization/google`, `GET /api/auth/me` |
 | `/admin` 글 | `GET /api/admin/posts`, `PATCH /api/admin/posts/{slug}/visibility` |
 | `/admin` 평론 | `POST/PUT/DELETE /api/admin/reviews`, `GET /api/admin/spotify/search`, `POST /api/admin/albums`, `POST /api/admin/tracks` |
 | `/admin` 플레이리스트 | `POST/PUT/DELETE /api/admin/playlists`, `PUT /api/admin/playlists/{id}/items`, Spotify 검색·`POST /api/admin/tracks` |
