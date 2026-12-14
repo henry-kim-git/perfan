@@ -77,11 +77,11 @@ describe('toReviewCreateRequest', () => {
     })
   })
 
-  it('iTunes 연결을 해제하면 itunesId만 비운다', () => {
+  it('iTunes 연결을 해제하면 이름만 남기고 고른 작품의 정보를 비운다', () => {
     const request = toReviewCreateRequest(detachItunes(fromItunesResult('track', trackResult)), fields)
     expect(request.artist).toMatchObject({ name: 'Radiohead', itunesId: null })
-    expect(request.album).toMatchObject({ title: 'OK Computer', itunesId: null })
-    expect(request.track).toMatchObject({ title: 'Airbag', itunesId: null })
+    expect(request.album).toEqual({ title: 'OK Computer', releaseDate: null, coverUrl: null, itunesId: null })
+    expect(request.track).toEqual({ title: 'Airbag', trackNo: null, durationMs: null, itunesId: null })
   })
 })
 

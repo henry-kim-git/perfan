@@ -89,6 +89,7 @@ export function ReviewCreateForm({ today }: { today: string }) {
         {input('발매일', 'releaseDate', { type: 'date' })}
         {input('커버 이미지 URL', 'coverUrl', { type: 'url' })}
         {isItunesLinked(target) && <p>발매일·커버·트랙 번호를 비우면 저장해 둔 값이 유지됩니다.</p>}
+        {isTrack && target.trackItunesId && <p>이미 저장한 곡의 앨범은 비워도 그대로 남습니다.</p>}
         {renamesLinkedItem(picked, target) && (
           <p>
             <label>

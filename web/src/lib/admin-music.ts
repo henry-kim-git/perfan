@@ -62,7 +62,16 @@ export function fromItunesResult(type: ReviewType, { artist, album, track }: Itu
 }
 
 export function detachItunes(target: TargetForm): TargetForm {
-  return { ...target, artistItunesId: '', albumItunesId: '', trackItunesId: '', durationMs: '' }
+  return {
+    ...target,
+    artistItunesId: '',
+    albumItunesId: '',
+    trackItunesId: '',
+    releaseDate: '',
+    coverUrl: '',
+    trackNo: '',
+    durationMs: '',
+  }
 }
 
 export function isItunesLinked({ artistItunesId, albumItunesId, trackItunesId }: TargetForm) {
