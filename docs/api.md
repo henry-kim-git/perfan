@@ -32,12 +32,10 @@
 | `GET /api/admin/posts` | 글 slug별 노출 상태(`post_visibility`) 목록 |
 | `PATCH /api/admin/posts/{slug}/visibility` | `{ "visible": true }` — 행이 없으면 생성, 공개 시 `published_at` 기록, 웹 캐시 재검증 트리거 |
 | `PATCH /api/admin/posts/{slug}/published-date` | `{ "publishedDate": "YYYY-MM-DD" }` — Asia/Seoul 0시로 `published_at` 저장, 행이 없으면 미노출로 생성, 웹 캐시 재검증 트리거. 블로그는 이 날짜를 표시·정렬에 사용 |
-| `POST /api/admin/reviews` | 평론 작성 `{ albumId | trackId, rating, body, tags[], listenedOn }` (둘 중 정확히 하나) |
-| `PUT /api/admin/reviews/{id}` | 평론 수정 |
-| `DELETE /api/admin/reviews/{id}` | 평론 삭제 |
+| `POST /api/admin/music/reviews` | 평론 작성 `{ artist, album?, track?, rating, body, tags[], listenedOn }`. `track`이 있으면 곡 평론, 없으면 앨범 평론. 아티스트·앨범·곡은 `itunesId` 기준으로 함께 생성·갱신 |
+| `PUT /api/admin/music/reviews/{id}` | 평론 수정 `{ rating, body, tags[], listenedOn }` (대상은 변경 불가) |
+| `DELETE /api/admin/music/reviews/{id}` | 평론 삭제 |
 | `GET /api/admin/itunes/search?q=&type=album\|track` | 서버가 iTunes Search API(US 스토어, 키 없음)로 검색, 저장해 둔 곡·앨범은 고친 값으로 반환 |
-| `POST /api/admin/albums` | 앨범 등록/upsert (`itunesId` 기준). 수동 입력 폴백 겸용. 아티스트 upsert 포함 |
-| `POST /api/admin/tracks` | 곡 등록/upsert (`itunesId` 기준) |
 
 ## 구현 시 주의
 - `SecurityConfig`는 `GET /api/**`를 `permitAll`하므로 `/api/admin/**` → `hasRole('ADMIN')` 규칙이 그 **앞에** 있어야 한다.
