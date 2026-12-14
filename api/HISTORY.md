@@ -6,3 +6,5 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [결정] OAuth2 인가·콜백 경로를 /api/auth/** 아래로 옮김 — Caddy와 Next rewrites가 /api만 api로 보내서 기본 경로(/oauth2, /login/oauth2)는 api에 닿지 않음. redirect_uri는 forward-headers-strategy로 프록시 호스트 기준 (api/src/main/java/com/perfan/api/config/SecurityConfig.java)
 - [규칙] `타입명::인스턴스메서드` 대신 람다를 쓴다(`item -> item.getComment()`) — VS Code null 분석이 67109822 경고를 냄; javac·CI에서는 안 보임. `this::`, `객체::`, static 참조는 허용 (api/src/test/java/com/perfan/api/music/MusicSchemaTest.java)
 - [규칙] Java를 수정하면 빌드 통과만 보지 말고 IDE 진단의 경고도 확인한다(IDE 연결 시 mcp__ide__getDiagnostics) — null 분석 경고는 Gradle 출력에 없음 (.vscode/settings.json)
+- [결정] web 재검증 호출이 실패해도 PATCH는 성공 — 노출은 이미 저장됐고 web 노출 목록 캐시의 5분 시간 재검증으로 결국 반영됨, warn 로그만 (api/src/main/java/com/perfan/api/post/WebCacheRevalidator.java)
+- [규칙] RestClient.Builder 빈은 Boot 4에서 별도 모듈이라 없음 — 의존성 대신 RestClient.builder()를 직접 쓰고 타임아웃도 직접 지정 (api/src/main/java/com/perfan/api/post/WebCacheRevalidator.java)

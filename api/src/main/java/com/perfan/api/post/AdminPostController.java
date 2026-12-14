@@ -21,9 +21,11 @@ public class AdminPostController {
     private static final int SLUG_MAX_LENGTH = 200;
 
     private final PostVisibilityService service;
+    private final WebCacheRevalidator revalidator;
 
-    public AdminPostController(PostVisibilityService service) {
+    public AdminPostController(PostVisibilityService service, WebCacheRevalidator revalidator) {
         this.service = service;
+        this.revalidator = revalidator;
     }
 
     @GetMapping
@@ -35,7 +37,9 @@ public class AdminPostController {
     public AdminPostResponse changeVisibility(
             @PathVariable @Pattern(regexp = KEBAB_CASE_SLUG) @Size(max = SLUG_MAX_LENGTH) String slug,
             @RequestBody @Valid VisibilityChangeRequest request) {
-        return AdminPostResponse.from(service.changeVisible(slug, request.visible()));
+        PostVisibility changed = service.changeVisible(slug, request.visible());
+        revalidator.revalidatePosts();
+        return AdminPostResponse.from(changed);
     }
 
     public record VisibilityChangeRequest(@NotNull Boolean visible) {

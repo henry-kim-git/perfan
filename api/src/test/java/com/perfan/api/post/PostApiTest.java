@@ -3,6 +3,8 @@ package com.perfan.api.post;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -35,6 +38,9 @@ class PostApiTest extends PostgresIntegrationTest {
 
     @Autowired
     PostVisibilityRepository repository;
+
+    @MockitoBean
+    WebCacheRevalidator revalidator;
 
     MockMvc mvc;
 
@@ -95,6 +101,7 @@ class PostApiTest extends PostgresIntegrationTest {
                 .andExpect(status().isUnauthorized());
 
         assertThat(repository.findById("any-post")).isEmpty();
+        verify(revalidator, never()).revalidatePosts();
     }
 
     @Test
@@ -109,6 +116,7 @@ class PostApiTest extends PostgresIntegrationTest {
         var saved = repository.findById("new-post").orElseThrow();
         assertThat(saved.isVisible()).isTrue();
         assertThat(saved.getPublishedAt()).isNotNull();
+        verify(revalidator).revalidatePosts();
     }
 
     @Test
@@ -137,5 +145,6 @@ class PostApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
         assertThat(repository.count()).isZero();
+        verify(revalidator, never()).revalidatePosts();
     }
 }
