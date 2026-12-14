@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 개인 사이트 리빌드 모노레포: 기술 블로그 + 노래/앨범 별점 평가 + 권한(방문자 조회, 본인 작성). 현재는 초기 세팅 단계로 도메인 코드는 아직 없다 (`ApiApplication`, Flyway 마이그레이션 디렉터리는 비어 있음).
 
 - `api/` — Spring Boot 4.2 (Java 21, Gradle, 패키지 `com.perfan.api`). Web MVC, JPA, Validation, Actuator, Flyway, PostgreSQL, Lombok, Security(+OAuth2 client, JJWT), Sentry. 인증은 `config/SecurityConfig`(현재 GET /api/** 및 health만 공개, JWT·Google 로그인은 미구현).
-- `web/` — Next.js 16 (App Router) + React 19 + TypeScript + TanStack Query. 린터는 oxlint. `output: standalone`.
+- `web/` — Next.js 16 (App Router) + React 19 + TypeScript + TanStack Query. 린터는 oxlint, 테스트는 Vitest. `output: standalone`.
 - `docker-compose.yml` — 로컬 개발용 PostgreSQL 17만 띄운다 (api/web은 각자 로컬 실행).
 - `deploy/` — 운영용 `docker-compose.prod.yml`(caddy+web+api+postgres)와 `Caddyfile`(`/api/*`→api, 나머지→web). `.github/workflows/` — `ci.yml`(테스트/린트/빌드), `deploy.yml`(ghcr.io 푸시 + SSH 배포; EC2_HOST/EC2_USER/EC2_SSH_KEY 시크릿 필요). 블로그 MD 원문은 private 저장소 `perfan-content`에 있고 `web/content`(gitignore)로 체크아웃한다. deploy는 `CONTENT_DEPLOY_KEY` 시크릿으로 받고, CI는 콘텐츠 없이 빌드한다. 로컬에서는 `web/content`에 직접 clone한다.
 
@@ -27,6 +27,7 @@ npm install
 npm run dev                          # http://localhost:3000, /api → localhost:8080 rewrites (next.config.ts)
 npm run build                        # next build
 npm run lint                         # oxlint
+npm test                             # vitest run
 ```
 
 테스트(`@SpringBootTest`)는 Testcontainers가 Postgres 컨테이너를 띄우므로 Docker가 실행 중이어야 한다.
