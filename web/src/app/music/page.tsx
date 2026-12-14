@@ -1,14 +1,12 @@
 import Link from 'next/link'
 import {
   appleMusicHref,
-  fetchPlaylists,
   fetchReviews,
   musicHref,
   parseMusicFilter,
   starGlyphs,
   type MusicFilter,
   type MusicSearchParams,
-  type PlaylistSummary,
   type Review,
 } from '@/lib/music'
 
@@ -67,31 +65,9 @@ function ReviewCard({ review, filter }: { review: Review; filter: MusicFilter })
   )
 }
 
-function Playlists({ playlists }: { playlists: PlaylistSummary[] }) {
-  return (
-    <section aria-labelledby="playlists-heading">
-      <h2 id="playlists-heading">추천 플레이리스트</h2>
-      <ul>
-        {playlists.map((playlist) => (
-          <li key={playlist.slug}>
-            <h3>{playlist.title}</h3>
-            <p>{playlist.description}</p>
-            <p>{playlist.trackCount}곡</p>
-            {playlist.spotifyUrl?.startsWith('https://') && (
-              <a href={playlist.spotifyUrl} target="_blank" rel="noreferrer">
-                Spotify에서 듣기
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 export default async function MusicPage({ searchParams }: { searchParams: Promise<MusicSearchParams> }) {
   const filter = parseMusicFilter(await searchParams)
-  const [reviews, playlists] = await Promise.all([fetchReviews(filter), fetchPlaylists()])
+  const reviews = await fetchReviews(filter)
 
   return (
     <main>
@@ -137,7 +113,6 @@ export default async function MusicPage({ searchParams }: { searchParams: Promis
           </nav>
         )}
       </section>
-      {playlists.length > 0 && <Playlists playlists={playlists} />}
     </main>
   )
 }

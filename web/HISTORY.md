@@ -9,5 +9,3 @@
 - [결정] 글 이미지는 Gemini API로 생성 — Claude가 그린 SVG는 너무 단순하고 글과 연결이 약해 교체 (web/scripts/generate-image.mjs)
 - [시도실패] TaskStop으로 npm run dev를 끄면 Windows에서 자식 node가 남음 — 3000 포트를 확인하고 taskkill /T로 종료
 - [결정] 별점 0.5는 ☆로 표시 — ½ 문자와 CSS로 반 자른 별은 어색해서 쓰지 않음 (web/src/lib/music.ts)
-- [결정] 플레이리스트 곡 저장 뒤 PUT 응답으로 초안을 다시 세팅 — 새 곡이 trackId 없이 남으면 다음 저장에서 중복 생성 (web/src/app/admin/(protected)/music/playlists/[slug]/playlist-items-editor.tsx)
-- [규칙] 플레이리스트 slug 'new'는 /admin/music/playlists/new 경로와 겹침 — 생성 폼에서만 막고 API는 허용 (web/src/app/admin/(protected)/music/playlists/new/playlist-create-form.tsx)

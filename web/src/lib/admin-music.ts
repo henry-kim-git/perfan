@@ -1,4 +1,4 @@
-import type { PlaylistItem, ReviewType } from './music'
+import type { ReviewType } from './music'
 
 export type ItunesSearchResult = {
   artist: { name: string; itunesId: string | null; imageUrl: string | null }
@@ -111,47 +111,6 @@ function toTargetRequest(target: TargetForm) {
 
 export function toReviewCreateRequest(target: TargetForm, fields: ReviewFields) {
   return { ...toTargetRequest(target), ...toReviewUpdateRequest(fields) }
-}
-
-export type ItemDraft = { key: string; comment: string } & (
-  | { trackId: number; title: string; artistName: string }
-  | { target: TargetForm }
-)
-
-export function toItemDrafts(items: PlaylistItem[]): ItemDraft[] {
-  return items.map((item) => ({
-    key: `saved-${item.position}`,
-    trackId: item.trackId,
-    title: item.title,
-    artistName: item.artistName,
-    comment: item.comment ?? '',
-  }))
-}
-
-export function toPlaylistItemsRequest(drafts: ItemDraft[]) {
-  return drafts.map((draft) => ({
-    ...('trackId' in draft ? { trackId: draft.trackId } : toTargetRequest(draft.target)),
-    comment: optional(draft.comment),
-  }))
-}
-
-export function moveItem<T>(items: T[], index: number, offset: number) {
-  const destination = index + offset
-  if (destination < 0 || destination >= items.length) return items
-  const moved = [...items]
-  moved.splice(destination, 0, ...moved.splice(index, 1))
-  return moved
-}
-
-export type PlaylistInfoFields = {
-  title: string
-  description: string
-  spotifyUrl: string
-  sortOrder: string
-}
-
-export function toPlaylistInfoRequest({ title, description, spotifyUrl, sortOrder }: PlaylistInfoFields) {
-  return { title: title.trim(), description, spotifyUrl: optional(spotifyUrl), sortOrder: Number(sortOrder) }
 }
 
 export async function errorMessage(response: Response) {
