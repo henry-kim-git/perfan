@@ -2,6 +2,7 @@
 # 필요 환경변수(.env): IMAGE_PREFIX, TAG, DB_PASSWORD, SITE_ADDRESS(기본 :80 = IP 접속용 HTTP, 도메인을 넣으면 자동 HTTPS), SENTRY_DSN(선택),
 #   JWT_SECRET(32바이트 이상), ADMIN_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECURE(HTTPS 도메인이면 true),
 #   REVALIDATE_SECRET(api→web 캐시 재검증용 공유 시크릿)
+#   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET(선택, 없으면 관리자 Spotify 검색만 503)
 #   SITE_URL(링크 미리보기 이미지의 기준 주소. 예: http://서버IP 또는 https://도메인)
 #   CONTENT_DIR(선택, 기본 ../content = 배포 워크플로가 글을 복사하는 곳. 로컬 통합 확인은 ../web/content)
 services:
@@ -45,6 +46,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?GOOGLE_CLIENT_SECRET 를 설정하세요}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET 를 설정하세요 (32바이트 이상)}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
       WEB_ORIGIN: http://web:3000
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?REVALIDATE_SECRET 를 설정하세요}
     expose: ["8080"]
