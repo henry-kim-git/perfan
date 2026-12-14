@@ -15,9 +15,7 @@
 | `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/`, `/blog`, `/blog/[slug]` |
 | `GET /api/music/reviews?type=album\|track&tag=&page=&size=` | 평론 목록(최신 `listened_on` 순). 앨범/곡 정보(제목·아티스트·커버) 포함 | `/music` |
 | `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music` 펼치기 |
-| `GET /api/music/playlists` | 플레이리스트 목록(`sort_order`) | `/music` |
-| `GET /api/music/playlists/{slug}` | 플레이리스트 + 곡 목록(position 순, 곡별 코멘트, Spotify 링크) | `/music` |
-| `GET /api/home` | 랜딩용 집계: 최근 평론 3 + 최신 플레이리스트. (글 3개는 web이 MD에서 조합) | `/` |
+| `GET /api/home` | 랜딩용 집계: 최근 평론 3. (글 3개는 web이 MD에서 조합) | `/` |
 
 미노출 글 slug를 web이 직접 요청하면 404 (노출 목록에 없음).
 
@@ -37,10 +35,6 @@
 | `POST /api/admin/reviews` | 평론 작성 `{ albumId | trackId, rating, body, tags[], listenedOn }` (둘 중 정확히 하나) |
 | `PUT /api/admin/reviews/{id}` | 평론 수정 |
 | `DELETE /api/admin/reviews/{id}` | 평론 삭제 |
-| `POST /api/admin/playlists` | 플레이리스트 생성 `{ slug, title, description, spotifyUrl, sortOrder }` |
-| `PUT /api/admin/playlists/{id}` | 메타 수정 |
-| `DELETE /api/admin/playlists/{id}` | 삭제(항목 cascade) |
-| `PUT /api/admin/playlists/{id}/items` | 항목 일괄 교체 `[{trackId, position, comment}]` (순서 재배치 포함) |
 | `GET /api/admin/itunes/search?q=&type=album\|track` | 서버가 iTunes Search API(US 스토어, 키 없음)로 검색, 저장해 둔 곡·앨범은 고친 값으로 반환 |
 | `POST /api/admin/albums` | 앨범 등록/upsert (`itunesId` 기준). 수동 입력 폴백 겸용. 아티스트 upsert 포함 |
 | `POST /api/admin/tracks` | 곡 등록/upsert (`itunesId` 기준) |
