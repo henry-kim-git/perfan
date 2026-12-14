@@ -67,8 +67,12 @@ public class Review extends BaseTimeEntity {
         return new Review(null, track, rating, body, tags, listenedOn);
     }
 
-    public double stars() {
+    public static double starsOf(int rating) {
         return rating / RATING_UNITS_PER_STAR;
+    }
+
+    public double stars() {
+        return starsOf(rating);
     }
 
     public void update(int rating, String body, String[] tags, LocalDate listenedOn) {

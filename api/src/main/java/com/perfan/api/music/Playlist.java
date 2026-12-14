@@ -53,6 +53,17 @@ public class Playlist extends BaseTimeEntity {
         this.sortOrder = sortOrder;
     }
 
+    public void update(String title, String description, String spotifyUrl, int sortOrder) {
+        this.title = title;
+        this.description = description;
+        this.spotifyUrl = spotifyUrl;
+        this.sortOrder = sortOrder;
+    }
+
+    public void clearItems() {
+        items.clear();
+    }
+
     public PlaylistItem addItem(Track track, int position, String comment) {
         PlaylistItem item = new PlaylistItem(this, track, position, comment);
         items.add(item);
