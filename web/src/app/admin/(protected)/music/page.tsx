@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { fetchReviews, parseMusicFilter, starGlyphs, type MusicSearchParams } from '@/lib/music'
+import { fetchPlaylists, fetchReviews, parseMusicFilter, starGlyphs, type MusicSearchParams } from '@/lib/music'
 
 const listHref = (page: number) => (page > 1 ? `/admin/music?page=${page}` : '/admin/music')
 
 export default async function AdminMusicPage({ searchParams }: { searchParams: Promise<MusicSearchParams> }) {
   const { page } = parseMusicFilter(await searchParams)
-  const reviews = await fetchReviews({ type: null, tag: null, page })
+  const [reviews, playlists] = await Promise.all([fetchReviews({ type: null, tag: null, page }), fetchPlaylists()])
 
   return (
     <main>
@@ -38,6 +38,22 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
           {page > 1 && <Link href={listHref(page - 1)}>이전</Link>} {page} / {reviews.totalPages}{' '}
           {page < reviews.totalPages && <Link href={listHref(page + 1)}>다음</Link>}
         </nav>
+      )}
+      <h2>플레이리스트</h2>
+      <p>
+        <Link href="/admin/music/playlists/new">새 플레이리스트</Link>
+      </p>
+      {playlists.length === 0 ? (
+        <p>플레이리스트가 없습니다.</p>
+      ) : (
+        <ul>
+          {playlists.map((playlist) => (
+            <li key={playlist.slug}>
+              {playlist.title} · {playlist.trackCount}곡{' '}
+              <Link href={`/admin/music/playlists/${playlist.slug}`}>수정</Link>
+            </li>
+          ))}
+        </ul>
       )}
     </main>
   )

@@ -1,4 +1,4 @@
-import type { ReviewType } from './music'
+import type { PlaylistItem, ReviewType } from './music'
 
 export type SpotifySearchResult = {
   artist: { name: string; spotifyId: string | null; imageUrl: string | null }
@@ -85,7 +85,7 @@ export function toReviewUpdateRequest({ rating, body, tags, listenedOn }: Review
   return { rating: Number(rating), body, tags: parseTags(tags), listenedOn }
 }
 
-export function toReviewCreateRequest(target: TargetForm, fields: ReviewFields) {
+function toTargetRequest(target: TargetForm) {
   const isTrack = target.type === 'track'
   const hasAlbum = !isTrack || Boolean(target.albumTitle.trim())
   return {
@@ -106,8 +106,52 @@ export function toReviewCreateRequest(target: TargetForm, fields: ReviewFields) 
           spotifyId: optional(target.trackSpotifyId),
         }
       : null,
-    ...toReviewUpdateRequest(fields),
   }
+}
+
+export function toReviewCreateRequest(target: TargetForm, fields: ReviewFields) {
+  return { ...toTargetRequest(target), ...toReviewUpdateRequest(fields) }
+}
+
+export type ItemDraft = { key: string; comment: string } & (
+  | { trackId: number; title: string; artistName: string }
+  | { target: TargetForm }
+)
+
+export function toItemDrafts(items: PlaylistItem[]): ItemDraft[] {
+  return items.map((item) => ({
+    key: `saved-${item.position}`,
+    trackId: item.trackId,
+    title: item.title,
+    artistName: item.artistName,
+    comment: item.comment ?? '',
+  }))
+}
+
+export function toPlaylistItemsRequest(drafts: ItemDraft[]) {
+  return drafts.map((draft) => ({
+    ...('trackId' in draft ? { trackId: draft.trackId } : toTargetRequest(draft.target)),
+    comment: optional(draft.comment),
+  }))
+}
+
+export function moveItem<T>(items: T[], index: number, offset: number) {
+  const destination = index + offset
+  if (destination < 0 || destination >= items.length) return items
+  const moved = [...items]
+  moved.splice(destination, 0, ...moved.splice(index, 1))
+  return moved
+}
+
+export type PlaylistInfoFields = {
+  title: string
+  description: string
+  spotifyUrl: string
+  sortOrder: string
+}
+
+export function toPlaylistInfoRequest({ title, description, spotifyUrl, sortOrder }: PlaylistInfoFields) {
+  return { title: title.trim(), description, spotifyUrl: optional(spotifyUrl), sortOrder: Number(sortOrder) }
 }
 
 export async function errorMessage(response: Response) {
@@ -120,14 +164,21 @@ export async function errorMessage(response: Response) {
 
 export const CONNECTION_ERROR = '서버에 연결할 수 없습니다'
 
-export async function sendAdmin(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: object) {
+export async function sendAdmin(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: object,
+  onSuccess?: (response: Response) => Promise<void>,
+) {
   try {
     const response = await fetch(path, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     })
-    return response.ok ? null : await errorMessage(response)
+    if (!response.ok) return await errorMessage(response)
+    await onSuccess?.(response)
+    return null
   } catch {
     return CONNECTION_ERROR
   }

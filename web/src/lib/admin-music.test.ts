@@ -4,8 +4,12 @@ import {
   emptyTarget,
   errorMessage,
   fromSpotifyResult,
+  moveItem,
   parseTags,
   todayInSeoul,
+  toItemDrafts,
+  toPlaylistInfoRequest,
+  toPlaylistItemsRequest,
   toReviewCreateRequest,
   toReviewUpdateRequest,
   type SpotifySearchResult,
@@ -120,5 +124,60 @@ describe('errorMessage', () => {
 describe('todayInSeoul', () => {
   it('서울 기준 날짜를 돌려준다', () => {
     expect(todayInSeoul(new Date('2026-12-14T16:00:00Z'))).toBe('2026-12-15')
+  })
+})
+
+describe('toPlaylistItemsRequest', () => {
+  const saved = {
+    trackId: 7,
+    position: 1,
+    comment: null,
+    title: 'Demo',
+    artistName: 'Indie',
+    albumTitle: null,
+    coverUrl: null,
+    spotifyId: null,
+  }
+
+  it('저장된 곡은 trackId로, 새 곡은 대상 정보로 순서대로 보낸다', () => {
+    const added = { key: 'added-1', comment: ' 새 곡 ', target: fromSpotifyResult('track', trackResult) }
+
+    expect(toPlaylistItemsRequest([...toItemDrafts([saved]), added])).toEqual([
+      { trackId: 7, comment: null },
+      {
+        artist,
+        album: { ...album, releaseDate: null },
+        track: { title: 'Airbag', trackNo: 1, durationMs: 284000, spotifyId: 'trackSp' },
+        comment: '새 곡',
+      },
+    ])
+  })
+
+  it('저장된 곡의 코멘트를 유지한다', () => {
+    const drafts = toItemDrafts([{ ...saved, comment: '시즌 시작' }])
+    expect(toPlaylistItemsRequest(drafts)).toEqual([{ trackId: 7, comment: '시즌 시작' }])
+  })
+})
+
+describe('moveItem', () => {
+  it('항목을 위아래로 옮긴다', () => {
+    expect(moveItem(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c'])
+    expect(moveItem(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b'])
+  })
+
+  it('범위를 벗어나면 그대로 둔다', () => {
+    expect(moveItem(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
+    expect(moveItem(['a', 'b'], 1, 1)).toEqual(['a', 'b'])
+  })
+})
+
+describe('toPlaylistInfoRequest', () => {
+  it('빈 URL은 null, 정렬 순서는 숫자로 보낸다', () => {
+    expect(toPlaylistInfoRequest({ title: ' 캐럴 ', description: '', spotifyUrl: '  ', sortOrder: '3' })).toEqual({
+      title: '캐럴',
+      description: '',
+      spotifyUrl: null,
+      sortOrder: 3,
+    })
   })
 })
