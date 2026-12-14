@@ -1,8 +1,7 @@
 import { cookies } from 'next/headers'
+import { apiOrigin } from './api-origin'
 
 export type Me = { email: string; role: string }
-
-const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080'
 const UNAUTHENTICATED_STATUSES = [401, 403]
 
 export async function fetchMe(): Promise<Me | null> {

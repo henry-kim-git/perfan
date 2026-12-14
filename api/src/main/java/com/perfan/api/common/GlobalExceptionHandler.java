@@ -5,10 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 @Slf4j
 @RestControllerAdvice
@@ -17,6 +19,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidBody(MethodArgumentNotValidException exception) {
         String message = exception.getBindingResult().getFieldErrors().stream()
+                .map(GlobalExceptionHandler::describe)
+                .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, message));
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidParameter(HandlerMethodValidationException exception) {
+        String message = exception.getParameterValidationResults().stream()
                 .map(GlobalExceptionHandler::describe)
                 .collect(Collectors.joining(", "));
         return ResponseEntity.badRequest().body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, message));
@@ -33,5 +43,12 @@ public class GlobalExceptionHandler {
 
     private static String describe(FieldError error) {
         return error.getField() + ": " + error.getDefaultMessage();
+    }
+
+    private static String describe(ParameterValidationResult result) {
+        String reasons = result.getResolvableErrors().stream()
+                .map(error -> error.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+        return result.getMethodParameter().getParameterName() + ": " + reasons;
     }
 }

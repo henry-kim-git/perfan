@@ -31,6 +31,10 @@ app:
     jwt-secret: ${JWT_SECRET:local-dev-only-jwt-secret-at-least-32-bytes}
     token-ttl: 1d
     cookie-secure: ${AUTH_COOKIE_SECURE:false}
+  web:
+    origin: ${WEB_ORIGIN:http://localhost:3000}
+    revalidate-secret: ${REVALIDATE_SECRET:local-dev-revalidate-secret}
+    revalidate-timeout: 3s
 
 management:
   endpoints:
