@@ -79,7 +79,7 @@ export function musicHref(filter: Partial<MusicFilter>) {
 
 export function starGlyphs(stars: number) {
   const full = Math.floor(stars)
-  return '★'.repeat(full) + (stars > full ? '½' : '')
+  return '★'.repeat(full) + (stars > full ? '☆' : '')
 }
 
 async function getJson<T>(path: string): Promise<T> {

@@ -7,9 +7,9 @@ describe('starGlyphs', () => {
     expect(starGlyphs(1)).toBe('★')
   })
 
-  it('반 별은 ½로 붙인다', () => {
-    expect(starGlyphs(4.5)).toBe('★★★★½')
-    expect(starGlyphs(0.5)).toBe('½')
+  it('0.5는 흰 별로 붙인다', () => {
+    expect(starGlyphs(4.5)).toBe('★★★★☆')
+    expect(starGlyphs(0.5)).toBe('☆')
   })
 })
 
