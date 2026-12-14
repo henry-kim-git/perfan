@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `api/` — Spring Boot 4.2 (Java 21, Gradle, 패키지 `com.perfan.api`). Web MVC, JPA, Validation, Actuator, Flyway, PostgreSQL, Lombok, Security(+OAuth2 client, JJWT), Sentry. 인증은 `config/SecurityConfig`(현재 GET /api/** 및 health만 공개, JWT·Google 로그인은 미구현).
 - `web/` — Next.js 16 (App Router) + React 19 + TypeScript + TanStack Query. 린터는 oxlint, 테스트는 Vitest. `output: standalone`.
 - `docker-compose.yml` — 로컬 개발용 PostgreSQL 17만 띄운다 (api/web은 각자 로컬 실행).
-- `deploy/` — 운영용 `docker-compose.prod.yml`(caddy+web+api+postgres)와 `Caddyfile`(`/api/*`→api, 나머지→web). `.github/workflows/` — `ci.yml`(테스트/린트/빌드), `deploy.yml`(ghcr.io 푸시 + SSH 배포; EC2_HOST/EC2_USER/EC2_SSH_KEY 시크릿 필요). 블로그 MD 원문은 private 저장소 `perfan-content`에 있고 `web/content`(gitignore)로 체크아웃한다. deploy는 `CONTENT_DEPLOY_KEY` 시크릿으로 받고, CI는 콘텐츠 없이 빌드한다. 로컬에서는 `web/content`에 직접 clone한다.
+- `deploy/` — 운영용 `docker-compose.prod.yml`(caddy+web+api+postgres)와 `Caddyfile`(`/api/*`→api, 나머지→web). `.github/workflows/` — `ci.yml`(테스트/린트/빌드), `deploy.yml`(ghcr.io 푸시 + SSH 배포; EC2_HOST/EC2_USER/EC2_SSH_KEY 시크릿 필요). 블로그 MD 원문은 private 저장소 `perfan-content`에 있고 `web/content`(gitignore)로 체크아웃한다. web 이미지는 누구나 받을 수 있으므로 원문을 넣지 않는다. deploy는 `CONTENT_DEPLOY_KEY` 시크릿으로 받아 서버 `~/perfan/content`에 복사하고 web에 읽기 전용으로 마운트하며, CI와 이미지 빌드에는 콘텐츠가 없다. 로컬에서는 `web/content`에 직접 clone한다. 새 글은 `/write-post <inspiration>` 스킬로 작성해 등록하고, 노출·게시일은 `/admin/posts`에서 바꾼다.
 
 ## 명령어
 
@@ -24,10 +24,11 @@ cd api
 
 cd web
 npm install
-npm run dev                          # http://localhost:3000, /api → localhost:8080 rewrites (next.config.ts)
+npm run dev                          # http://localhost:3000, /api → localhost:8080 rewrites (next.config.ts). 미노출 글도 "미공개"로 표시
 npm run build                        # next build
 npm run lint                         # oxlint
 npm test                             # vitest run
+npm run check:content                # web/content 글 검사 (frontmatter·이미지·민감정보 패턴)
 ```
 
 테스트(`@SpringBootTest`)는 Testcontainers가 Postgres 컨테이너를 띄우므로 Docker가 실행 중이어야 한다.
