@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { filterPosts } from '@/lib/content/blog'
-import { listPosts } from '@/lib/content/posts'
-import { fetchPostAccess } from '@/lib/content/visibility'
+import { loadBlog } from '@/lib/content/load-blog'
 
 export const metadata = { title: '블로그 | perfan' }
 
@@ -15,8 +14,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
   const params = await searchParams
   const tag = single(params.tag)
   const series = single(params.series)
-  const allPosts = listPosts()
-  const { readable, drafts } = await fetchPostAccess(allPosts.map((post) => post.slug))
+  const { posts: allPosts, readable, drafts } = await loadBlog()
   const visiblePosts = filterPosts(allPosts, readable)
   const posts = filterPosts(visiblePosts, readable, { tag, series })
   const allTags = [...new Set(visiblePosts.flatMap((post) => post.tags))].toSorted()

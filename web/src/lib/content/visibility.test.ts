@@ -36,7 +36,7 @@ describe('글 읽기 권한', () => {
     vi.stubEnv('NODE_ENV', 'production')
     stubVisible('shown-post')
 
-    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(['shown-post']), drafts: new Set() })
+    expect(await fetchPostAccess(slugs)).toMatchObject({ readable: new Set(['shown-post']), drafts: new Set() })
   })
 
   test('운영에서는 조회에 실패하면 예외를 던진다', async () => {
@@ -50,13 +50,21 @@ describe('글 읽기 권한', () => {
     vi.stubEnv('NODE_ENV', 'development')
     stubVisible('shown-post')
 
-    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(slugs), drafts: new Set(['draft-post']) })
+    expect(await fetchPostAccess(slugs)).toMatchObject({ readable: new Set(slugs), drafts: new Set(['draft-post']) })
   })
 
   test('개발에서는 API가 꺼져 있으면 전부 초안으로 보여준다', async () => {
     vi.stubEnv('NODE_ENV', 'development')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
 
-    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(slugs), drafts: new Set(slugs) })
+    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(slugs), drafts: new Set(slugs), publishedAt: new Map() })
+  })
+})
+
+describe('노출 글의 게시 시각', () => {
+  test('slug별 게시 시각을 함께 준다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([{ slug: 'a-post', publishedAt: '2026-02-28T15:00:00Z' }])))
+
+    expect((await fetchPostAccess(['a-post'])).publishedAt).toEqual(new Map([['a-post', '2026-02-28T15:00:00Z']]))
   })
 })

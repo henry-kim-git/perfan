@@ -2,9 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { adjacentPosts, filterPosts } from '@/lib/content/blog'
-import { findPost, listPosts } from '@/lib/content/posts'
+import { loadBlog } from '@/lib/content/load-blog'
 import { renderMarkdown } from '@/lib/content/render'
-import { fetchPostAccess } from '@/lib/content/visibility'
 
 type Params = Promise<{ slug: string }>
 
@@ -13,16 +12,12 @@ export function generateStaticParams() {
 }
 
 async function findReadablePost(slug: string) {
-  const post = findPost(slug)
-  if (!post) {
+  const blog = await loadBlog()
+  const post = blog.posts.find((each) => each.slug === slug)
+  if (!post || !blog.readable.has(slug)) {
     notFound()
   }
-  const allPosts = listPosts()
-  const access = await fetchPostAccess(allPosts.map((each) => each.slug))
-  if (!access.readable.has(slug)) {
-    notFound()
-  }
-  return { post, allPosts, ...access }
+  return { post, ...blog }
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -31,8 +26,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function BlogPostPage({ params }: { params: Params }) {
-  const { post, allPosts, readable, drafts } = await findReadablePost((await params).slug)
-  const { newer, older } = adjacentPosts(filterPosts(allPosts, readable), post.slug)
+  const { post, posts, readable, drafts } = await findReadablePost((await params).slug)
+  const { newer, older } = adjacentPosts(filterPosts(posts, readable), post.slug)
   const { content, toc, readingMinutes } = await renderMarkdown(post.body)
 
   return (

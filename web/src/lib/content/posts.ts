@@ -26,8 +26,10 @@ export function listPosts(root = defaultContentRoot()): Post[] {
   return readdirSync(directory)
     .filter((file) => file.endsWith(POST_EXTENSION))
     .map((file) => readPost(directory, file))
-    .toSorted((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
+    .toSorted(byNewest)
 }
+
+export const byNewest = (a: Post, b: Post) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)
 
 export function findPost(slug: string, root = defaultContentRoot()): Post | null {
   const directory = path.join(root, 'posts')
