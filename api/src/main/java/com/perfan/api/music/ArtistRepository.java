@@ -5,5 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
-    Optional<Artist> findBySpotifyId(String spotifyId);
+    Optional<Artist> findByItunesId(String itunesId);
+
+    Optional<Artist> findFirstByNameAndItunesIdIsNullOrderById(String name);
+
+    Optional<Artist> findFirstByNameOrderById(String name);
 }

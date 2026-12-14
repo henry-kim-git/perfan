@@ -22,7 +22,7 @@ public class ReviewQueryRepository {
                    COALESCE(a.title, t.title) AS title,
                    ar.name AS artist_name,
                    COALESCE(a.cover_url, ta.cover_url) AS cover_url,
-                   COALESCE(a.spotify_id, t.spotify_id) AS spotify_id,
+                   COALESCE(a.itunes_id, t.itunes_id) AS itunes_id,
                    COALESCE(a.title, ta.title) AS album_title,
                    COALESCE(a.release_date, ta.release_date) AS release_date
             """;
@@ -81,7 +81,7 @@ public class ReviewQueryRepository {
                 rs.getString("title"),
                 rs.getString("artist_name"),
                 rs.getString("cover_url"),
-                rs.getString("spotify_id"),
+                rs.getString("itunes_id"),
                 rs.getString("album_title"),
                 rs.getObject("release_date", LocalDate.class));
         return new ReviewResponse(

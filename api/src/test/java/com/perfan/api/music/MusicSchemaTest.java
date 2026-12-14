@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
 
 class MusicSchemaTest extends PostgresIntegrationTest {
 
@@ -18,9 +17,7 @@ class MusicSchemaTest extends PostgresIntegrationTest {
     @Autowired AlbumRepository albums;
     @Autowired TrackRepository tracks;
     @Autowired ReviewRepository reviews;
-    @Autowired PlaylistRepository playlists;
     @Autowired JdbcTemplate jdbc;
-    @Autowired TransactionTemplate tx;
 
     private Album newAlbum() {
         Artist artist = artists.save(new Artist("artist-" + UUID.randomUUID(), null, null));
@@ -62,26 +59,6 @@ class MusicSchemaTest extends PostgresIntegrationTest {
                 track.getAlbum().getId(), track.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update("insert into review (rating, listened_on) values (5, now())"))
-                .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
-    void 플레이리스트_항목은_순서대로_조회되고_같은_위치는_중복될_수_없다() {
-        Track t1 = newTrack();
-        Track t2 = newTrack();
-        String slug = "pl-" + UUID.randomUUID();
-        Playlist playlist = new Playlist(slug, "캐럴", "", null, 0);
-        playlist.addItem(t2, 2, "두번째");
-        playlist.addItem(t1, 1, "첫번째");
-        Long id = playlists.save(playlist).getId();
-
-        tx.executeWithoutResult(s -> {
-            Playlist found = playlists.findById(id).orElseThrow();
-            assertThat(found.getItems()).extracting(item -> item.getComment()).containsExactly("첫번째", "두번째");
-        });
-
-        assertThatThrownBy(() -> tx.executeWithoutResult(s ->
-                jdbc.update("insert into playlist_item (playlist_id, track_id, position) values (?, ?, 1)", id, t2.getId())))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

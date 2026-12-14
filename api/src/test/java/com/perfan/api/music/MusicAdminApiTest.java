@@ -31,15 +31,15 @@ import org.springframework.web.context.WebApplicationContext;
 class MusicAdminApiTest extends PostgresIntegrationTest {
 
     static final String ALBUM_REVIEW = """
-            {"artist": {"name": "Radiohead", "spotifyId": "artistSp"},
-             "album": {"title": "OK Computer", "releaseDate": "1997-05-21", "coverUrl": "https://img/ok.jpg", "spotifyId": "albumSp"},
+            {"artist": {"name": "Radiohead", "itunesId": "100"},
+             "album": {"title": "OK Computer", "releaseDate": "1997-05-21", "coverUrl": "https://img/ok.jpg", "itunesId": "200"},
              "rating": 9, "body": "명반", "tags": ["grammy-2027"], "listenedOn": "2026-12-01"}
             """;
 
     static final String TRACK_REVIEW = """
-            {"artist": {"name": "Radiohead", "spotifyId": "artistSp"},
-             "album": {"title": "OK Computer", "spotifyId": "albumSp"},
-             "track": {"title": "Airbag", "trackNo": 1, "spotifyId": "trackSp"},
+            {"artist": {"name": "Radiohead", "itunesId": "100"},
+             "album": {"title": "OK Computer", "itunesId": "200"},
+             "track": {"title": "Airbag", "trackNo": 1, "itunesId": "300"},
              "rating": 8, "body": "", "tags": [], "listenedOn": "2026-12-02"}
             """;
 
@@ -52,7 +52,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        jdbc.execute("TRUNCATE playlist_item, playlist, review, track, album, artist CASCADE");
+        jdbc.execute("TRUNCATE review, track, album, artist CASCADE");
     }
 
     ResultActions asAdmin(MockHttpServletRequestBuilder request, String body) throws Exception {
@@ -102,7 +102,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void 같은_spotifyId는_아티스트와_앨범을_재사용한다() throws Exception {
+    void 같은_itunesId는_아티스트와_앨범을_재사용한다() throws Exception {
         createReview(ALBUM_REVIEW);
         asAdmin(post("/api/admin/music/reviews"), TRACK_REVIEW)
                 .andExpect(status().isCreated())
@@ -116,16 +116,51 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void spotifyId가_없으면_새로_만든다() throws Exception {
-        String withoutSpotify = """
+    void itunesId가_없으면_이름이_같은_아티스트만_재사용한다() throws Exception {
+        String withoutItunesId = """
                 {"artist": {"name": "Indie"}, "album": {"title": "Demo"},
                  "rating": 6, "body": "", "tags": [], "listenedOn": "2026-12-01"}
                 """;
-        createReview(withoutSpotify);
-        createReview(withoutSpotify);
+        createReview(withoutItunesId);
+        createReview(withoutItunesId);
 
-        assertThat(count("artist")).isEqualTo(2);
+        assertThat(count("artist")).isEqualTo(1);
         assertThat(count("album")).isEqualTo(2);
+    }
+
+    @Test
+    void 직접_입력과_iTunes의_같은_이름_아티스트는_하나로_합친다() throws Exception {
+        String manual = """
+                {"artist": {"name": "Radiohead"}, "album": {"title": "Demo"},
+                 "rating": 6, "body": "", "tags": [], "listenedOn": "2026-12-01"}
+                """;
+        createReview(manual);
+        createReview(ALBUM_REVIEW);
+        createReview(manual);
+
+        assertThat(count("artist")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT itunes_id FROM artist", String.class)).isEqualTo("100");
+    }
+
+    @Test
+    void 곡의_앨범과_다른_앨범_값은_덮어쓰지_않는다() throws Exception {
+        createReview(TRACK_REVIEW);
+
+        createReview(TRACK_REVIEW
+                .replace("\"200\"", "\"201\"")
+                .replace("OK Computer", "Other Collection"));
+
+        assertThat(jdbc.queryForObject("SELECT title FROM album", String.class)).isEqualTo("OK Computer");
+    }
+
+    @Test
+    void ID_없는_앨범은_제목이_다르면_덮어쓰지_않는다() throws Exception {
+        String review = TRACK_REVIEW.replace("\"200\"", "null");
+        createReview(review);
+
+        createReview(review.replace("OK Computer", "Other Collection"));
+
+        assertThat(jdbc.queryForObject("SELECT title FROM album", String.class)).isEqualTo("OK Computer");
     }
 
     @Test
@@ -171,68 +206,55 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void 플레이리스트를_만들고_slug가_겹치면_409다() throws Exception {
-        String body = """
-                {"slug": "christmas-carols", "title": "캐럴", "description": "겨울", "spotifyUrl": null, "sortOrder": 1}
-                """;
-        asAdmin(post("/api/admin/music/playlists"), body)
+    void 같은_itunesId를_고쳐서_저장하면_값을_갱신한다() throws Exception {
+        createReview(TRACK_REVIEW);
+
+        asAdmin(post("/api/admin/music/reviews"), TRACK_REVIEW
+                        .replace("Radiohead", "라디오헤드")
+                        .replace("OK Computer", "오케이 컴퓨터")
+                        .replace("Airbag", "에어백"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.slug").value("christmas-carols"))
-                .andExpect(jsonPath("$.trackCount").value(0));
+                .andExpect(jsonPath("$.target.title").value("에어백"))
+                .andExpect(jsonPath("$.target.artistName").value("라디오헤드"))
+                .andExpect(jsonPath("$.target.albumTitle").value("오케이 컴퓨터"));
 
-        asAdmin(post("/api/admin/music/playlists"), body).andExpect(status().isConflict());
-        asAdmin(post("/api/admin/music/playlists"), body.replace("christmas-carols", "Bad Slug"))
+        assertThat(count("artist")).isEqualTo(1);
+        assertThat(count("album")).isEqualTo(1);
+        assertThat(count("track")).isEqualTo(1);
+    }
+
+    @Test
+    void 곡을_저장해도_앨범_아티스트_이름은_덮어쓰지_않는다() throws Exception {
+        createReview(ALBUM_REVIEW);
+
+        createReview("""
+                {"artist": {"name": "Radiohead & Guest"}, "album": {"title": "OK Computer", "itunesId": "200"},
+                 "track": {"title": "Duet", "itunesId": "999"},
+                 "rating": 7, "body": "", "tags": [], "listenedOn": "2026-12-02"}
+                """);
+
+        assertThat(jdbc.queryForObject(
+                "SELECT ar.name FROM album al JOIN artist ar ON ar.id = al.artist_id", String.class))
+                .isEqualTo("Radiohead");
+    }
+
+    @Test
+    void 앨범_아티스트를_고쳐도_다른_아티스트_이름은_바뀌지_않는다() throws Exception {
+        createReview(TRACK_REVIEW);
+
+        createReview(ALBUM_REVIEW.replace("\"Radiohead\", \"itunesId\": \"100\"", "\"Various Artists\""));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT ar.name FROM album al JOIN artist ar ON ar.id = al.artist_id", String.class))
+                .isEqualTo("Various Artists");
+        assertThat(jdbc.queryForObject(
+                "SELECT ar.name FROM track t JOIN artist ar ON ar.id = t.artist_id", String.class))
+                .isEqualTo("Radiohead");
+    }
+
+    @Test
+    void 숫자가_아닌_itunesId는_400이다() throws Exception {
+        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"200\"", "\"abc\""))
                 .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void 플레이리스트_정보를_수정하고_삭제한다() throws Exception {
-        asAdmin(post("/api/admin/music/playlists"), """
-                {"slug": "carols", "title": "캐럴", "description": "", "sortOrder": 1}
-                """).andExpect(status().isCreated());
-
-        asAdmin(put("/api/admin/music/playlists/{slug}", "carols"), """
-                {"title": "크리스마스 캐럴", "description": "겨울 노래", "spotifyUrl": "https://open.spotify.com/playlist/x", "sortOrder": 3}
-                """)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("크리스마스 캐럴"))
-                .andExpect(jsonPath("$.spotifyUrl").value("https://open.spotify.com/playlist/x"));
-
-        asAdmin(delete("/api/admin/music/playlists/{slug}", "carols")).andExpect(status().isNoContent());
-        mvc.perform(get("/api/music/playlists/{slug}", "carols")).andExpect(status().isNotFound());
-        asAdmin(delete("/api/admin/music/playlists/{slug}", "carols")).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void 플레이리스트_항목을_통째로_교체한다() throws Exception {
-        asAdmin(post("/api/admin/music/playlists"), """
-                {"slug": "carols", "title": "캐럴", "description": "", "sortOrder": 1}
-                """).andExpect(status().isCreated());
-        String first = """
-                [{"artist": {"name": "Mariah Carey", "spotifyId": "mc"}, "track": {"title": "All I Want", "spotifyId": "t1"}, "comment": "시즌 시작"},
-                 {"artist": {"name": "Wham!", "spotifyId": "wham"}, "track": {"title": "Last Christmas", "spotifyId": "t2"}}]
-                """;
-        asAdmin(put("/api/admin/music/playlists/{slug}/items", "carols"), first)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[*].title").value(contains("All I Want", "Last Christmas")))
-                .andExpect(jsonPath("$.items[*].position").value(contains(1, 2)))
-                .andExpect(jsonPath("$.items[0].comment").value("시즌 시작"));
-
-        String reordered = """
-                [{"artist": {"name": "Wham!", "spotifyId": "wham"}, "track": {"title": "Last Christmas", "spotifyId": "t2"}, "comment": "먼저"},
-                 {"artist": {"name": "Mariah Carey", "spotifyId": "mc"}, "track": {"title": "All I Want", "spotifyId": "t1"}}]
-                """;
-        asAdmin(put("/api/admin/music/playlists/{slug}/items", "carols"), reordered)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items[*].title").value(contains("Last Christmas", "All I Want")))
-                .andExpect(jsonPath("$.trackCount").value(2));
-
-        assertThat(count("track")).isEqualTo(2);
-        assertThat(count("playlist_item")).isEqualTo(2);
-
-        asAdmin(put("/api/admin/music/playlists/{slug}/items", "missing"), first).andExpect(status().isNotFound());
-        asAdmin(put("/api/admin/music/playlists/{slug}/items", "carols"), """
-                [{"artist": {"name": "Wham!"}}]
-                """).andExpect(status().isBadRequest());
     }
 }

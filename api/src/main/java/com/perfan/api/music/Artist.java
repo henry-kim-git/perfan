@@ -25,8 +25,8 @@ public class Artist {
     @Column(nullable = false, length = 200)
     private String name;
 
-    @Column(name = "spotify_id", length = 64)
-    private String spotifyId;
+    @Column(name = "itunes_id", length = 64)
+    private String itunesId;
 
     @Column(name = "image_url", length = 500)
     private String imageUrl;
@@ -35,9 +35,23 @@ public class Artist {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public Artist(String name, String spotifyId, String imageUrl) {
+    public Artist(String name, String itunesId, String imageUrl) {
         this.name = name;
-        this.spotifyId = spotifyId;
+        this.itunesId = itunesId;
         this.imageUrl = imageUrl;
+    }
+
+    public boolean isIdentifiedBy(String itunesId) {
+        return itunesId != null && itunesId.equals(this.itunesId);
+    }
+
+    public void identifyBy(String itunesId) {
+        if (itunesId != null) {
+            this.itunesId = itunesId;
+        }
+    }
+
+    public void rename(String name) {
+        this.name = name;
     }
 }

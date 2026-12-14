@@ -4,7 +4,6 @@ import com.perfan.api.common.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
-import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,11 +19,9 @@ public class MusicController {
     private static final int MAX_PAGE_SIZE = 50;
 
     private final ReviewQueryRepository reviews;
-    private final PlaylistQueryService playlists;
 
-    public MusicController(ReviewQueryRepository reviews, PlaylistQueryService playlists) {
+    public MusicController(ReviewQueryRepository reviews) {
         this.reviews = reviews;
-        this.playlists = playlists;
     }
 
     @GetMapping("/reviews")
@@ -40,16 +37,6 @@ public class MusicController {
     @GetMapping("/reviews/{id}")
     public ReviewResponse review(@PathVariable long id) {
         return reviews.findById(id).orElseThrow(() -> notFound("평론을 찾을 수 없습니다"));
-    }
-
-    @GetMapping("/playlists")
-    public List<PlaylistSummaryResponse> playlists() {
-        return playlists.findAll();
-    }
-
-    @GetMapping("/playlists/{slug}")
-    public PlaylistDetailResponse playlist(@PathVariable String slug) {
-        return playlists.findBySlug(slug).orElseThrow(() -> notFound("플레이리스트를 찾을 수 없습니다"));
     }
 
     private static ResponseStatusException notFound(String message) {

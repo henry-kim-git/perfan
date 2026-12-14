@@ -17,7 +17,7 @@ public record ReviewResponse(
             String title,
             String artistName,
             String coverUrl,
-            String spotifyId,
+            String itunesId,
             String albumTitle,
             LocalDate releaseDate) {
     }

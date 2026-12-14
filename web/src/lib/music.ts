@@ -14,7 +14,7 @@ export type Review = {
     title: string
     artistName: string
     coverUrl: string | null
-    spotifyId: string | null
+    itunesId: string | null
     albumTitle: string | null
     releaseDate: string | null
   }
@@ -26,14 +26,6 @@ export type ReviewPage = {
   size: number
   totalElements: number
   totalPages: number
-}
-
-export type PlaylistSummary = {
-  slug: string
-  title: string
-  description: string
-  spotifyUrl: string | null
-  trackCount: number
 }
 
 export type MusicFilter = {
@@ -77,6 +69,11 @@ export function musicHref(filter: Partial<MusicFilter>) {
   return query.size > 0 ? `/music?${query}` : '/music'
 }
 
+export function appleMusicHref(type: ReviewType, itunesId: string | null) {
+  if (!itunesId) return null
+  return `https://music.apple.com/us/${type === 'album' ? 'album' : 'song'}/${itunesId}`
+}
+
 export function starGlyphs(stars: number) {
   const full = Math.floor(stars)
   return '★'.repeat(full) + (stars > full ? '☆' : '')
@@ -96,6 +93,14 @@ export function fetchReviews(filter: MusicFilter) {
   return getJson<ReviewPage>(`/api/music/reviews?${query}`)
 }
 
-export function fetchPlaylists() {
-  return getJson<PlaylistSummary[]>('/api/music/playlists')
+const REVIEW_ID_PATTERN = /^[1-9]\d{0,14}$/
+
+export async function fetchReview(id: string): Promise<Review | null> {
+  if (!REVIEW_ID_PATTERN.test(id)) return null
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}`, { cache: 'no-store' })
+  if (response.status === 404) return null
+  if (!response.ok) {
+    throw new Error(`GET /api/music/reviews/${id} failed with ${response.status}`)
+  }
+  return response.json()
 }

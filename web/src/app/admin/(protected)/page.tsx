@@ -12,6 +12,9 @@ export default async function AdminHomePage() {
       <p>
         <Link href="/admin/posts">글 관리</Link>
       </p>
+      <p>
+        <Link href="/admin/music">음악 관리</Link>
+      </p>
       <LogoutButton />
     </main>
   )

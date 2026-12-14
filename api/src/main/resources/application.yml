@@ -35,9 +35,7 @@ app:
     origin: ${WEB_ORIGIN:http://localhost:3000}
     revalidate-secret: ${REVALIDATE_SECRET:local-dev-revalidate-secret}
     revalidate-timeout: 3s
-  spotify:
-    client-id: ${SPOTIFY_CLIENT_ID:}
-    client-secret: ${SPOTIFY_CLIENT_SECRET:}
+  itunes:
     timeout: 5s
 
 management:

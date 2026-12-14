@@ -39,18 +39,32 @@ public class Album {
     @Column(name = "cover_url", length = 500)
     private String coverUrl;
 
-    @Column(name = "spotify_id", length = 64)
-    private String spotifyId;
+    @Column(name = "itunes_id", length = 64)
+    private String itunesId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public Album(Artist artist, String title, LocalDate releaseDate, String coverUrl, String spotifyId) {
+    public Album(Artist artist, String title, LocalDate releaseDate, String coverUrl, String itunesId) {
         this.artist = artist;
         this.title = title;
         this.releaseDate = releaseDate;
         this.coverUrl = coverUrl;
-        this.spotifyId = spotifyId;
+        this.itunesId = itunesId;
+    }
+
+    public void creditTo(Artist artist) {
+        this.artist = artist;
+    }
+
+    public void update(String title, LocalDate releaseDate, String coverUrl) {
+        this.title = title;
+        if (releaseDate != null) {
+            this.releaseDate = releaseDate;
+        }
+        if (coverUrl != null) {
+            this.coverUrl = coverUrl;
+        }
     }
 }

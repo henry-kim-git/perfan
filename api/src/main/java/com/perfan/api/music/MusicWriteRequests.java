@@ -14,14 +14,14 @@ import java.util.List;
 public final class MusicWriteRequests {
 
     public static final String KEBAB_CASE = "^[a-z0-9]+(-[a-z0-9]+)*$";
-    public static final String SPOTIFY_ID = "^[A-Za-z0-9]+$";
+    public static final String ITUNES_ID = "^[0-9]+$";
 
     private MusicWriteRequests() {
     }
 
     public record ArtistRequest(
             @NotBlank @Size(max = 200) String name,
-            @Size(max = 64) @Pattern(regexp = SPOTIFY_ID) String spotifyId,
+            @Size(max = 64) @Pattern(regexp = ITUNES_ID) String itunesId,
             @Size(max = 500) String imageUrl) {
     }
 
@@ -29,14 +29,14 @@ public final class MusicWriteRequests {
             @NotBlank @Size(max = 300) String title,
             LocalDate releaseDate,
             @Size(max = 500) String coverUrl,
-            @Size(max = 64) @Pattern(regexp = SPOTIFY_ID) String spotifyId) {
+            @Size(max = 64) @Pattern(regexp = ITUNES_ID) String itunesId) {
     }
 
     public record TrackRequest(
             @NotBlank @Size(max = 300) String title,
             @Min(1) Integer trackNo,
             @Min(0) Integer durationMs,
-            @Size(max = 64) @Pattern(regexp = SPOTIFY_ID) String spotifyId) {
+            @Size(max = 64) @Pattern(regexp = ITUNES_ID) String itunesId) {
     }
 
     public record ReviewCreateRequest(
@@ -63,27 +63,5 @@ public final class MusicWriteRequests {
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull LocalDate listenedOn) {
-    }
-
-    public record PlaylistCreateRequest(
-            @NotNull @Pattern(regexp = KEBAB_CASE) @Size(max = 100) String slug,
-            @NotBlank @Size(max = 200) String title,
-            @NotNull String description,
-            @Size(max = 500) String spotifyUrl,
-            int sortOrder) {
-    }
-
-    public record PlaylistUpdateRequest(
-            @NotBlank @Size(max = 200) String title,
-            @NotNull String description,
-            @Size(max = 500) String spotifyUrl,
-            int sortOrder) {
-    }
-
-    public record PlaylistItemRequest(
-            @NotNull @Valid ArtistRequest artist,
-            @Valid AlbumRequest album,
-            @NotNull @Valid TrackRequest track,
-            @Size(max = 500) String comment) {
     }
 }
