@@ -1,0 +1,82 @@
+import path from 'node:path'
+import { describe, expect, test } from 'vitest'
+import { findContentProblems } from './check'
+import { createContentRoot, post, SVG_40_BY_20 } from './fixtures'
+
+const FRONTMATTER = 'title: 제목\ndate: 2026-01-01\nsummary: 요약'
+
+const problemsOf = (body: string, frontmatter = FRONTMATTER) =>
+  findContentProblems(
+    createContentRoot({
+      'posts/a-post.md': post(frontmatter, body),
+      'assets/a-post/ok.svg': SVG_40_BY_20,
+      'assets/other-post/ok.svg': SVG_40_BY_20,
+    }),
+  )
+
+describe('글 검사', () => {
+  test('문제가 없으면 빈 목록이다', async () => {
+    const body = [
+      '## 소제목',
+      '![설명](../assets/a-post/ok.svg)',
+      '![외부 이미지](https://example.com/a.png)',
+      '```bash\n# 주석은 제목이 아니다\nnpm i react@19.3.1 && curl user@example.com\n```',
+    ].join('\n\n')
+
+    expect(await problemsOf(body, `${FRONTMATTER}\ncover: ../assets/a-post/ok.svg`)).toEqual([])
+  })
+
+  test.each([
+    ['없는 이미지', '![설명](../assets/a-post/missing.svg)', /a-post\.md: .*missing\.svg/],
+    ['참조 방식의 없는 이미지', '![설명][ref]\n\n[ref]: ../assets/a-post/missing.svg', /missing\.svg/],
+    ['다른 글의 이미지', '![설명](../assets/other-post/ok.svg)', /assets[/]a-post[/]/],
+    ['형식에 맞지 않는 경로', '![설명](./ok.svg)', /assets[/]a-post[/]/],
+    ['대체 텍스트 누락', '![](../assets/a-post/ok.svg)', /대체 텍스트/],
+    ['본문 H1', '# 큰 제목', /H1/],
+    ['원시 HTML', '<div>내용</div>', /HTML/],
+    ['남은 TODO', 'TODO 수치 확인', /TODO.*7번째 줄/],
+    ['이메일 주소', '연락처 someone@company.co.kr', /이메일/],
+    ['사설 IP', '서버는 192.168.0.12 입니다', /사설 IP/],
+    ['액세스 키', 'AKIAABCDEFGHIJKLMNOP', /키/],
+    ['개인키', '-----BEGIN RSA PRIVATE KEY-----', /키/],
+  ])('%s은 문제로 알린다', async (_, body, message) => {
+    const problems = await problemsOf(body)
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatch(message)
+  })
+
+  test('민감정보 문자열 자체는 결과에 담지 않는다', async () => {
+    const [problem] = await problemsOf('someone@company.co.kr')
+
+    expect(problem).not.toContain('someone')
+  })
+
+  test('없는 cover 이미지를 알린다', async () => {
+    const problems = await problemsOf('본문', `${FRONTMATTER}\ncover: ../assets/a-post/missing.svg`)
+
+    expect(problems).toEqual([expect.stringContaining('missing.svg')])
+  })
+
+  test('글 하나가 잘못돼도 나머지 글까지 모두 검사한다', async () => {
+    const root = createContentRoot({
+      'posts/broken-front.md': post('title: 제목'),
+      'posts/broken-yaml.md': post('title: [', '본문'),
+      'posts/Bad_Name.md': post(FRONTMATTER),
+      'posts/has-heading.md': post(FRONTMATTER, '# 큰 제목'),
+    })
+
+    const problems = await findContentProblems(root)
+
+    expect(problems).toHaveLength(4)
+    for (const file of ['broken-front.md', 'broken-yaml.md', 'Bad_Name.md', 'has-heading.md']) {
+      expect(problems.filter((problem) => problem.startsWith(`${file}: `))).toHaveLength(1)
+    }
+  })
+
+  test('콘텐츠 폴더가 없으면 알린다', async () => {
+    const root = createContentRoot({})
+
+    expect(await findContentProblems(path.join(root, 'missing'))).toEqual([expect.stringContaining('posts')])
+  })
+})
