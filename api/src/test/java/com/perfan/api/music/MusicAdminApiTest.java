@@ -204,6 +204,20 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 앨범_아티스트를_고쳐도_다른_아티스트_이름은_바뀌지_않는다() throws Exception {
+        createReview(TRACK_REVIEW);
+
+        createReview(ALBUM_REVIEW.replace("\"Radiohead\", \"itunesId\": \"100\"", "\"Various Artists\""));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT ar.name FROM album al JOIN artist ar ON ar.id = al.artist_id", String.class))
+                .isEqualTo("Various Artists");
+        assertThat(jdbc.queryForObject(
+                "SELECT ar.name FROM track t JOIN artist ar ON ar.id = t.artist_id", String.class))
+                .isEqualTo("Radiohead");
+    }
+
+    @Test
     void 숫자가_아닌_itunesId는_400이다() throws Exception {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"200\"", "\"abc\""))
                 .andExpect(status().isBadRequest());

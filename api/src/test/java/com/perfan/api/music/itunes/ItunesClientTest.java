@@ -12,7 +12,6 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.perfan.api.music.MusicWriteRequests.AlbumRequest;
 import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +53,7 @@ class ItunesClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new ItunesClient(builder.build(), new ItunesProperties("us", Duration.ofSeconds(1)));
+        client = new ItunesClient(builder.build());
     }
 
     @Test

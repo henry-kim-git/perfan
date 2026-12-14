@@ -36,7 +36,6 @@ app:
     revalidate-secret: ${REVALIDATE_SECRET:local-dev-revalidate-secret}
     revalidate-timeout: 3s
   itunes:
-    country: ${ITUNES_COUNTRY:us}
     timeout: 5s
 
 management:

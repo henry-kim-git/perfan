@@ -20,29 +20,27 @@ import tools.jackson.databind.json.JsonMapper;
 public class ItunesClient {
 
     private static final String SEARCH_URL =
-            "https://itunes.apple.com/search?term={term}&country={country}&media=music&entity={entity}&limit={limit}";
+            "https://itunes.apple.com/search?term={term}&country=us&media=music&entity={entity}&limit={limit}";
     private static final int RESULT_LIMIT = 10;
     private static final List<Integer> THROTTLED_STATUSES =
             List.of(HttpStatus.FORBIDDEN.value(), HttpStatus.TOO_MANY_REQUESTS.value());
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final RestClient client;
-    private final ItunesProperties properties;
 
     @Autowired
     public ItunesClient(ItunesProperties properties) {
-        this(createClient(properties), properties);
+        this(createClient(properties));
     }
 
-    ItunesClient(RestClient client, ItunesProperties properties) {
+    ItunesClient(RestClient client) {
         this.client = client;
-        this.properties = properties;
     }
 
     public List<ItunesSearchResult> search(ItunesSearchType type, String query) {
         try {
             String body = client.get()
-                    .uri(SEARCH_URL, query, properties.country(), type.entity(), RESULT_LIMIT)
+                    .uri(SEARCH_URL, query, type.entity(), RESULT_LIMIT)
                     .retrieve()
                     .body(String.class);
             if (body == null) {

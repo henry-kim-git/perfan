@@ -2,12 +2,14 @@ package com.perfan.api.music.itunes;
 
 import com.perfan.api.music.Album;
 import com.perfan.api.music.AlbumRepository;
+import com.perfan.api.music.Artist;
 import com.perfan.api.music.ArtistRepository;
 import com.perfan.api.music.MusicWriteRequests.AlbumRequest;
 import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
 import com.perfan.api.music.Track;
 import com.perfan.api.music.TrackRepository;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,13 +43,13 @@ public class SavedMusicValues {
 
     private ArtistRequest artistOf(ItunesSearchResult result, Optional<Track> track, Optional<Album> album) {
         ArtistRequest found = result.artist();
-        Optional<String> savedName = result.track() == null
-                ? album.map(saved -> saved.getArtist().getName())
-                : track.map(saved -> saved.getArtist().getName());
-        String name = savedName
-                .or(() -> Optional.ofNullable(found.itunesId())
-                        .flatMap(artists::findByItunesId)
-                        .map(artist -> artist.getName()))
+        Optional<Artist> credited = result.track() == null
+                ? album.map(saved -> saved.getArtist())
+                : track.map(saved -> saved.getArtist());
+        String name = credited
+                .filter(artist -> Objects.equals(artist.getItunesId(), found.itunesId()))
+                .or(() -> Optional.ofNullable(found.itunesId()).flatMap(artists::findByItunesId))
+                .map(artist -> artist.getName())
                 .orElse(found.name());
         return new ArtistRequest(name, found.itunesId(), found.imageUrl());
     }

@@ -13,3 +13,4 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [결정] itunesId는 숫자만 허용 — 빈 문자열이 저장되면 unique 제약에 걸려 두 번째 저장부터 실패 (music/MusicWriteRequests)
 - [결정] 음악 검색은 Spotify 대신 iTunes — Spotify Web API는 앱 소유자 Premium이 없으면 모두 403. KR 스토어는 결과가 비어 US를 씀 (music/itunes)
 - [규칙] 아티스트 이름에 `&`나 `, `가 있으면 itunesId를 버린다 — iTunes는 합작 곡에 대표 아티스트 ID를 줘서, 저장하면 그 아티스트 이름이 합작 표기로 덮임 (music/itunes/ItunesResponses)
+- [결정] 아티스트 이름은 itunesId가 같을 때만 바꾸고, 다르면 앨범·곡을 다른 아티스트로 옮김 — 컴필레이션 앨범이 곡 아티스트 소유로 생겨 이름을 덮으면 그 아티스트의 모든 평론이 바뀜 (music/MusicCatalog)

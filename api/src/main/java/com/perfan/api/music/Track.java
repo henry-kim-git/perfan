@@ -58,6 +58,10 @@ public class Track {
         this.itunesId = itunesId;
     }
 
+    public void creditTo(Artist artist) {
+        this.artist = artist;
+    }
+
     public void update(String title, Integer trackNo, Integer durationMs) {
         this.title = title;
         if (trackNo != null) {

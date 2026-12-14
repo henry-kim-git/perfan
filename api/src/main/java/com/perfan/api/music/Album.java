@@ -54,6 +54,10 @@ public class Album {
         this.itunesId = itunesId;
     }
 
+    public void creditTo(Artist artist) {
+        this.artist = artist;
+    }
+
     public void update(String title, LocalDate releaseDate, String coverUrl) {
         this.title = title;
         if (releaseDate != null) {

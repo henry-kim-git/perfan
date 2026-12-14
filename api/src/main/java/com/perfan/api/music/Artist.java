@@ -41,6 +41,10 @@ public class Artist {
         this.imageUrl = imageUrl;
     }
 
+    public boolean isIdentifiedBy(String itunesId) {
+        return itunesId != null && itunesId.equals(this.itunesId);
+    }
+
     public void rename(String name) {
         this.name = name;
     }

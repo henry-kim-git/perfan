@@ -23,7 +23,7 @@ public class MusicCatalog {
     public Album upsertAlbum(ArtistRequest artist, AlbumRequest album) {
         return findByItunesId(album.itunesId(), albums::findByItunesId)
                 .map(existing -> {
-                    existing.getArtist().rename(artist.name());
+                    existing.creditTo(creditedArtist(existing.getArtist(), artist));
                     return updated(existing, album);
                 })
                 .orElseGet(() -> createAlbum(upsertArtist(artist), album));
@@ -46,7 +46,7 @@ public class MusicCatalog {
     }
 
     private Track updated(Track existing, ArtistRequest artist, AlbumRequest album, TrackRequest track) {
-        existing.getArtist().rename(artist.name());
+        existing.creditTo(creditedArtist(existing.getArtist(), artist));
         existing.update(track.title(), track.trackNo(), track.durationMs());
         if (album != null) {
             if (existing.getAlbum() == null) {
@@ -72,6 +72,14 @@ public class MusicCatalog {
     private Album updated(Album existing, AlbumRequest album) {
         existing.update(album.title(), album.releaseDate(), album.coverUrl());
         return existing;
+    }
+
+    private Artist creditedArtist(Artist current, ArtistRequest requested) {
+        if (current.isIdentifiedBy(requested.itunesId())) {
+            current.rename(requested.name());
+            return current;
+        }
+        return current.getName().equals(requested.name()) ? current : upsertArtist(requested);
     }
 
     private Artist upsertArtist(ArtistRequest artist) {
