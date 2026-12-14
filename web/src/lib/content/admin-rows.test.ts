@@ -8,7 +8,6 @@ const make = (slug: string, date: string): Post => ({
   date,
   summary: '요약',
   tags: [],
-  series: null,
   cover: null,
   body: '',
 })

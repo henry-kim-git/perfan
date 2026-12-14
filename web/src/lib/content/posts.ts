@@ -13,7 +13,6 @@ export type Post = {
   date: string
   summary: string
   tags: string[]
-  series: string | null
   cover: string | null
   body: string
 }
@@ -74,7 +73,6 @@ function readPost(directory: string, file: string): Post {
     date: toIsoDate(data.date) ?? fail('date는 YYYY-MM-DD 형식이어야 합니다'),
     summary: requiredText('summary'),
     tags: tags as string[],
-    series: optionalText('series'),
     cover: cover && toAssetUrl(cover),
     body: content,
   }

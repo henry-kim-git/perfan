@@ -48,12 +48,6 @@ export default async function BlogPostPage({ params }: { params: Params }) {
           <p>
             <time dateTime={post.date}>{post.date}</time> · {readingMinutes}분
             {drafts.has(post.slug) && <strong> · 미공개</strong>}
-            {post.series && (
-              <>
-                {' · '}
-                <Link href={`/blog?${new URLSearchParams({ series: post.series })}`}>{post.series}</Link>
-              </>
-            )}
           </p>
           {post.tags.length > 0 && (
             <p>

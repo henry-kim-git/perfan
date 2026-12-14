@@ -6,7 +6,7 @@
 flowchart TD
     Home["/ 랜딩<br/>소개 · 대표 프로젝트 3 · 최신 글 3 · 최근 평론 3 · 플레이리스트"]
     Portfolio["/portfolio<br/>프로젝트 4개 (정적 MD)"]
-    BlogList["/blog<br/>글 목록 · 태그/시리즈 필터"]
+    BlogList["/blog<br/>글 목록 · 태그 필터"]
     BlogPost["/blog/[slug]<br/>본문 · 목차 · 이전/다음"]
     Music["/music<br/>평론 카드 + 플레이리스트"]
     NotFound["404"]

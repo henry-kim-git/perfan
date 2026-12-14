@@ -8,16 +8,15 @@ const make = (slug: string, date: string, extra: Partial<Post> = {}): Post => ({
   date,
   summary: '요약',
   tags: [],
-  series: null,
   cover: null,
   body: '',
   ...extra,
 })
 
 const posts = [
-  make('newest', '2026-03-01', { tags: ['java'], series: '스프링' }),
+  make('newest', '2026-03-01', { tags: ['java'] }),
   make('hidden', '2026-02-15', { tags: ['java'] }),
-  make('middle', '2026-02-01', { tags: ['react'], series: '스프링' }),
+  make('middle', '2026-02-01', { tags: ['react'] }),
   make('oldest', '2026-01-01', { tags: ['java', 'react'] }),
 ]
 const visible = new Set(['newest', 'middle', 'oldest'])
@@ -29,14 +28,6 @@ describe('블로그 글 거르기', () => {
 
   test('태그로 거른다', () => {
     expect(filterPosts(posts, visible, { tag: 'react' }).map((p) => p.slug)).toEqual(['middle', 'oldest'])
-  })
-
-  test('시리즈로 거른다', () => {
-    expect(filterPosts(posts, visible, { series: '스프링' }).map((p) => p.slug)).toEqual(['newest', 'middle'])
-  })
-
-  test('태그와 시리즈를 함께 거른다', () => {
-    expect(filterPosts(posts, visible, { tag: 'java', series: '스프링' }).map((p) => p.slug)).toEqual(['newest'])
   })
 })
 

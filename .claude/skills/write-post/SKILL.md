@@ -13,9 +13,9 @@ Input: $ARGUMENTS
 
 ## Procedure
 
-1. **Prepare**: `git -C web/content pull --ff-only`. Reuse tag and series names from the existing posts in `web/content/posts`. If the input is empty, ask what to write about and stop.
+1. **Prepare**: `git -C web/content pull --ff-only`. Reuse tag names from the existing posts in `web/content/posts`. If the input is empty, ask what to write about and stop.
 2. **Ask for missing facts**: ask only for what the post needs and the input lacks. Never invent experiences, numbers, results, or quotes. Leave out anything you could not confirm.
-3. **Outline approval**: show the title, slug, post type, section headings, tags, series, and the cover concept. If a body image would help break up the post, propose at most one with its position. Get approval.
+3. **Outline approval**: show the title, slug, post type, section headings, tags, and the cover concept. If a body image would help break up the post, propose at most one with its position. Get approval.
 4. **Write**: write `web/content/posts/<slug>.md`, then create the images as described in "Images". Copy files the user supplied into `web/content/assets/<slug>/` and reference them as `![설명](../assets/<slug>/<file>)`.
 5. **Check**: `cd web && npm run check:content`. Fix the problems. If you judge one a false positive, don't work around it; tell the user with your reasoning.
 6. **Preview**: run `npm run dev` in `web` in the background and ask the user to check `http://localhost:3000/blog/<slug>`. Apply requested changes and check again. When done, stop only the server you started.
@@ -47,12 +47,11 @@ title: 제목
 date: YYYY-MM-DD
 summary: 목록에 보이는 한두 문장
 tags: [tag-a, tag-b]
-series: 연재 이름
 cover: ../assets/<slug>/cover.png
 ---
 ```
 
-- `title`, `date`, `summary`, and `cover` are required; `cover` must not be SVG. Delete the `series` line if there is none. Quote values containing `:`.
+- `title`, `date`, `summary`, and `cover` are required; `cover` must not be SVG. Quote values containing `:`.
 - The slug is the file name, lowercase kebab-case. It keys the visibility state, so never change it after publishing.
 - `date` is the writing date. The publish date is changed in the admin page. Keep `date` when editing an existing post.
 
