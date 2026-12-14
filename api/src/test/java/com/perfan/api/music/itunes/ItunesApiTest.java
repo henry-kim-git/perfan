@@ -43,7 +43,7 @@ class ItunesApiTest extends PostgresIntegrationTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        jdbc.execute("TRUNCATE playlist_item, playlist, review, track, album, artist CASCADE");
+        jdbc.execute("TRUNCATE review, track, album, artist CASCADE");
     }
 
     ResultActions searchAsAdmin(String type, String query) throws Exception {

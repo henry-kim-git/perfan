@@ -35,10 +35,6 @@ public class MusicCatalog {
                 .orElseGet(() -> createTrack(upsertArtist(artist), album, track));
     }
 
-    public Optional<Track> findTrack(long id) {
-        return tracks.findById(id);
-    }
-
     private Track createTrack(Artist artist, AlbumRequest album, TrackRequest track) {
         return tracks.save(new Track(
                 artist,

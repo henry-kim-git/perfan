@@ -64,38 +64,4 @@ public final class MusicWriteRequests {
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull LocalDate listenedOn) {
     }
-
-    public record PlaylistCreateRequest(
-            @NotNull @Pattern(regexp = KEBAB_CASE) @Size(max = 100) String slug,
-            @NotBlank @Size(max = 200) String title,
-            @NotNull String description,
-            @Size(max = 500) String spotifyUrl,
-            int sortOrder) {
-    }
-
-    public record PlaylistUpdateRequest(
-            @NotBlank @Size(max = 200) String title,
-            @NotNull String description,
-            @Size(max = 500) String spotifyUrl,
-            int sortOrder) {
-    }
-
-    public record PlaylistItemRequest(
-            Long trackId,
-            @Valid ArtistRequest artist,
-            @Valid AlbumRequest album,
-            @Valid TrackRequest track,
-            @Size(max = 500) String comment) {
-
-        @AssertTrue(message = "trackId 또는 artist와 track 중 한쪽만 보내야 합니다")
-        public boolean isSingleSongSource() {
-            return isExistingTrack()
-                    ? artist == null && album == null && track == null
-                    : artist != null && track != null;
-        }
-
-        public boolean isExistingTrack() {
-            return trackId != null;
-        }
-    }
 }
