@@ -1,23 +1,23 @@
 import type { PlaylistItem, ReviewType } from './music'
 
-export type SpotifySearchResult = {
-  artist: { name: string; spotifyId: string | null; imageUrl: string | null }
-  album: { title: string; releaseDate: string | null; coverUrl: string | null; spotifyId: string | null } | null
-  track: { title: string; trackNo: number | null; durationMs: number | null; spotifyId: string | null } | null
+export type ItunesSearchResult = {
+  artist: { name: string; itunesId: string | null; imageUrl: string | null }
+  album: { title: string; releaseDate: string | null; coverUrl: string | null; itunesId: string | null } | null
+  track: { title: string; trackNo: number | null; durationMs: number | null; itunesId: string | null } | null
 }
 
 export type TargetForm = {
   type: ReviewType
   artistName: string
-  artistSpotifyId: string
+  artistItunesId: string
   albumTitle: string
   releaseDate: string
   coverUrl: string
-  albumSpotifyId: string
+  albumItunesId: string
   trackTitle: string
   trackNo: string
   durationMs: string
-  trackSpotifyId: string
+  trackItunesId: string
 }
 
 export type ReviewFields = {
@@ -31,42 +31,42 @@ export function emptyTarget(type: ReviewType): TargetForm {
   return {
     type,
     artistName: '',
-    artistSpotifyId: '',
+    artistItunesId: '',
     albumTitle: '',
     releaseDate: '',
     coverUrl: '',
-    albumSpotifyId: '',
+    albumItunesId: '',
     trackTitle: '',
     trackNo: '',
     durationMs: '',
-    trackSpotifyId: '',
+    trackItunesId: '',
   }
 }
 
 const text = (value: string | number | null | undefined) => (value == null ? '' : String(value))
 
-export function fromSpotifyResult(type: ReviewType, { artist, album, track }: SpotifySearchResult): TargetForm {
+export function fromItunesResult(type: ReviewType, { artist, album, track }: ItunesSearchResult): TargetForm {
   return {
     type,
     artistName: artist.name,
-    artistSpotifyId: text(artist.spotifyId),
+    artistItunesId: text(artist.itunesId),
     albumTitle: text(album?.title),
     releaseDate: text(album?.releaseDate),
     coverUrl: text(album?.coverUrl),
-    albumSpotifyId: text(album?.spotifyId),
+    albumItunesId: text(album?.itunesId),
     trackTitle: text(track?.title),
     trackNo: text(track?.trackNo),
     durationMs: text(track?.durationMs),
-    trackSpotifyId: text(track?.spotifyId),
+    trackItunesId: text(track?.itunesId),
   }
 }
 
-export function detachSpotify(target: TargetForm): TargetForm {
-  return { ...target, artistSpotifyId: '', albumSpotifyId: '', trackSpotifyId: '' }
+export function detachItunes(target: TargetForm): TargetForm {
+  return { ...target, artistItunesId: '', albumItunesId: '', trackItunesId: '' }
 }
 
-export function isSpotifyLinked({ artistSpotifyId, albumSpotifyId, trackSpotifyId }: TargetForm) {
-  return Boolean(artistSpotifyId || albumSpotifyId || trackSpotifyId)
+export function isItunesLinked({ artistItunesId, albumItunesId, trackItunesId }: TargetForm) {
+  return Boolean(artistItunesId || albumItunesId || trackItunesId)
 }
 
 const optional = (value: string) => value.trim() || null
@@ -89,13 +89,13 @@ function toTargetRequest(target: TargetForm) {
   const isTrack = target.type === 'track'
   const hasAlbum = !isTrack || Boolean(target.albumTitle.trim())
   return {
-    artist: { name: target.artistName.trim(), spotifyId: optional(target.artistSpotifyId), imageUrl: null },
+    artist: { name: target.artistName.trim(), itunesId: optional(target.artistItunesId), imageUrl: null },
     album: hasAlbum
       ? {
           title: target.albumTitle.trim(),
           releaseDate: optional(target.releaseDate),
           coverUrl: optional(target.coverUrl),
-          spotifyId: optional(target.albumSpotifyId),
+          itunesId: optional(target.albumItunesId),
         }
       : null,
     track: isTrack
@@ -103,7 +103,7 @@ function toTargetRequest(target: TargetForm) {
           title: target.trackTitle.trim(),
           trackNo: optionalNumber(target.trackNo),
           durationMs: optionalNumber(target.durationMs),
-          spotifyId: optional(target.trackSpotifyId),
+          itunesId: optional(target.trackItunesId),
         }
       : null,
   }

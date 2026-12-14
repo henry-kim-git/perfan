@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import {
+  appleMusicHref,
   fetchPlaylists,
   fetchReviews,
   musicHref,
@@ -23,6 +24,7 @@ const TYPE_FILTERS = [
 
 function ReviewCard({ review, filter }: { review: Review; filter: MusicFilter }) {
   const { target } = review
+  const appleMusic = appleMusicHref(review.type, target.itunesId)
   return (
     <article>
       {target.coverUrl && (
@@ -39,6 +41,13 @@ function ReviewCard({ review, filter }: { review: Review; filter: MusicFilter })
         </span>{' '}
         <time dateTime={review.listenedOn}>{review.listenedOn}</time>
       </p>
+      {appleMusic && (
+        <p>
+          <a href={appleMusic} target="_blank" rel="noreferrer">
+            Apple Music에서 듣기
+          </a>
+        </p>
+      )}
       {review.tags.length > 0 && (
         <p>
           {review.tags.map((tag) => (

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  detachSpotify,
+  detachItunes,
   emptyTarget,
   errorMessage,
-  fromSpotifyResult,
+  fromItunesResult,
   moveItem,
   parseTags,
   todayInSeoul,
@@ -12,48 +12,48 @@ import {
   toPlaylistItemsRequest,
   toReviewCreateRequest,
   toReviewUpdateRequest,
-  type SpotifySearchResult,
+  type ItunesSearchResult,
 } from './admin-music'
 
-const artist = { name: 'Radiohead', spotifyId: 'artistSp', imageUrl: null }
-const album = { title: 'OK Computer', releaseDate: '1997-05-21', coverUrl: 'https://img/ok.jpg', spotifyId: 'albumSp' }
-const albumResult: SpotifySearchResult = { artist, album, track: null }
-const trackResult: SpotifySearchResult = {
+const artist = { name: 'Radiohead', itunesId: '100', imageUrl: null }
+const album = { title: 'OK Computer', releaseDate: '1997-05-21', coverUrl: 'https://img/ok.jpg', itunesId: '200' }
+const albumResult: ItunesSearchResult = { artist, album, track: null }
+const trackResult: ItunesSearchResult = {
   artist,
   album: { ...album, releaseDate: null },
-  track: { title: 'Airbag', trackNo: 1, durationMs: 284000, spotifyId: 'trackSp' },
+  track: { title: 'Airbag', trackNo: 1, durationMs: 284000, itunesId: '300' },
 }
 const fields = { rating: '9', body: '명반', tags: 'rock', listenedOn: '2026-12-01' }
 
-describe('fromSpotifyResult', () => {
+describe('fromItunesResult', () => {
   it('앨범 결과로 앨범 폼을 채운다', () => {
-    expect(fromSpotifyResult('album', albumResult)).toEqual({
+    expect(fromItunesResult('album', albumResult)).toEqual({
       ...emptyTarget('album'),
       artistName: 'Radiohead',
-      artistSpotifyId: 'artistSp',
+      artistItunesId: '100',
       albumTitle: 'OK Computer',
       releaseDate: '1997-05-21',
       coverUrl: 'https://img/ok.jpg',
-      albumSpotifyId: 'albumSp',
+      albumItunesId: '200',
     })
   })
 
   it('곡 결과로 곡과 앨범을 함께 채운다', () => {
-    expect(fromSpotifyResult('track', trackResult)).toMatchObject({
+    expect(fromItunesResult('track', trackResult)).toMatchObject({
       type: 'track',
       albumTitle: 'OK Computer',
       releaseDate: '',
       trackTitle: 'Airbag',
       trackNo: '1',
       durationMs: '284000',
-      trackSpotifyId: 'trackSp',
+      trackItunesId: '300',
     })
   })
 })
 
 describe('toReviewCreateRequest', () => {
   it('앨범 평론에는 track을 보내지 않는다', () => {
-    expect(toReviewCreateRequest(fromSpotifyResult('album', albumResult), fields)).toEqual({
+    expect(toReviewCreateRequest(fromItunesResult('album', albumResult), fields)).toEqual({
       artist,
       album,
       track: null,
@@ -65,25 +65,25 @@ describe('toReviewCreateRequest', () => {
   })
 
   it('곡 평론에는 track을 숫자 값과 함께 보낸다', () => {
-    const request = toReviewCreateRequest(fromSpotifyResult('track', trackResult), fields)
-    expect(request.track).toEqual({ title: 'Airbag', trackNo: 1, durationMs: 284000, spotifyId: 'trackSp' })
+    const request = toReviewCreateRequest(fromItunesResult('track', trackResult), fields)
+    expect(request.track).toEqual({ title: 'Airbag', trackNo: 1, durationMs: 284000, itunesId: '300' })
     expect(request.album?.releaseDate).toBeNull()
   })
 
   it('앨범 없이 직접 입력한 곡은 album과 빈 값을 null로 보낸다', () => {
     const target = { ...emptyTarget('track'), artistName: ' Indie ', trackTitle: 'Demo' }
     expect(toReviewCreateRequest(target, fields)).toMatchObject({
-      artist: { name: 'Indie', spotifyId: null },
+      artist: { name: 'Indie', itunesId: null },
       album: null,
-      track: { title: 'Demo', trackNo: null, durationMs: null, spotifyId: null },
+      track: { title: 'Demo', trackNo: null, durationMs: null, itunesId: null },
     })
   })
 
-  it('Spotify 연결을 해제하면 spotifyId만 비운다', () => {
-    const request = toReviewCreateRequest(detachSpotify(fromSpotifyResult('track', trackResult)), fields)
-    expect(request.artist).toMatchObject({ name: 'Radiohead', spotifyId: null })
-    expect(request.album).toMatchObject({ title: 'OK Computer', spotifyId: null })
-    expect(request.track).toMatchObject({ title: 'Airbag', spotifyId: null })
+  it('iTunes 연결을 해제하면 itunesId만 비운다', () => {
+    const request = toReviewCreateRequest(detachItunes(fromItunesResult('track', trackResult)), fields)
+    expect(request.artist).toMatchObject({ name: 'Radiohead', itunesId: null })
+    expect(request.album).toMatchObject({ title: 'OK Computer', itunesId: null })
+    expect(request.track).toMatchObject({ title: 'Airbag', itunesId: null })
   })
 })
 
@@ -136,18 +136,18 @@ describe('toPlaylistItemsRequest', () => {
     artistName: 'Indie',
     albumTitle: null,
     coverUrl: null,
-    spotifyId: null,
+    itunesId: null,
   }
 
   it('저장된 곡은 trackId로, 새 곡은 대상 정보로 순서대로 보낸다', () => {
-    const added = { key: 'added-1', comment: ' 새 곡 ', target: fromSpotifyResult('track', trackResult) }
+    const added = { key: 'added-1', comment: ' 새 곡 ', target: fromItunesResult('track', trackResult) }
 
     expect(toPlaylistItemsRequest([...toItemDrafts([saved]), added])).toEqual([
       { trackId: 7, comment: null },
       {
         artist,
         album: { ...album, releaseDate: null },
-        track: { title: 'Airbag', trackNo: 1, durationMs: 284000, spotifyId: 'trackSp' },
+        track: { title: 'Airbag', trackNo: 1, durationMs: 284000, itunesId: '300' },
         comment: '새 곡',
       },
     ])

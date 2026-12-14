@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { musicHref, parseMusicFilter, starGlyphs } from './music'
+import { appleMusicHref, musicHref, parseMusicFilter, starGlyphs } from './music'
 
 describe('starGlyphs', () => {
   it('정수 별점은 채운 별만 그린다', () => {
@@ -45,5 +45,16 @@ describe('musicHref', () => {
 
   it('선택한 값만 인코딩해 담는다', () => {
     expect(musicHref({ type: 'album', tag: 'a b', page: 2 })).toBe('/music?type=album&tag=a+b&page=2')
+  })
+})
+
+describe('appleMusicHref', () => {
+  it('평론 종류에 맞는 Apple Music 주소를 만든다', () => {
+    expect(appleMusicHref('album', '200')).toBe('https://music.apple.com/us/album/200')
+    expect(appleMusicHref('track', '300')).toBe('https://music.apple.com/us/song/300')
+  })
+
+  it('iTunes ID가 없으면 링크를 만들지 않는다', () => {
+    expect(appleMusicHref('album', null)).toBeNull()
   })
 })

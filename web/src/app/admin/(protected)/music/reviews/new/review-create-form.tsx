@@ -3,16 +3,16 @@
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import {
-  detachSpotify,
+  detachItunes,
   emptyTarget,
-  fromSpotifyResult,
-  isSpotifyLinked,
+  fromItunesResult,
+  isItunesLinked,
   sendAdmin,
   toReviewCreateRequest,
   type TargetForm,
 } from '@/lib/admin-music'
 import { ReviewFieldInputs } from '../../review-fields'
-import { SpotifySearch } from '../../spotify-search'
+import { ItunesSearch } from '../../itunes-search'
 
 export function ReviewCreateForm({ today }: { today: string }) {
   const router = useRouter()
@@ -61,17 +61,17 @@ export function ReviewCreateForm({ today }: { today: string }) {
           </label>
         ))}
       </fieldset>
-      <SpotifySearch
+      <ItunesSearch
         key={target.type}
         type={target.type}
-        onSelect={(result) => setTarget(fromSpotifyResult(target.type, result))}
+        onSelect={(result) => setTarget(fromItunesResult(target.type, result))}
       />
       <form onSubmit={save}>
-        {isSpotifyLinked(target) && (
+        {isItunesLinked(target) && (
           <p>
-            Spotify에 연결됨{' '}
-            <button type="button" onClick={() => setTarget(detachSpotify(target))}>
-              Spotify 연결 해제
+            iTunes에 연결됨{' '}
+            <button type="button" onClick={() => setTarget(detachItunes(target))}>
+              iTunes 연결 해제
             </button>
           </p>
         )}

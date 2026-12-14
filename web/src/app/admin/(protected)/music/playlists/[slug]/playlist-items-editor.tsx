@@ -2,8 +2,10 @@
 
 import { useRef, useState, type FormEvent } from 'react'
 import {
+  detachItunes,
   emptyTarget,
-  fromSpotifyResult,
+  fromItunesResult,
+  isItunesLinked,
   moveItem,
   sendAdmin,
   toItemDrafts,
@@ -12,7 +14,7 @@ import {
   type TargetForm,
 } from '@/lib/admin-music'
 import type { PlaylistDetail, PlaylistItem } from '@/lib/music'
-import { SpotifySearch } from '../../spotify-search'
+import { ItunesSearch } from '../../itunes-search'
 
 export function PlaylistItemsEditor({ slug, items }: { slug: string; items: PlaylistItem[] }) {
   const [drafts, setDrafts] = useState(() => toItemDrafts(items))
@@ -117,10 +119,18 @@ export function PlaylistItemsEditor({ slug, items }: { slug: string; items: Play
           </ol>
         )}
         <h3>곡 추가</h3>
-        <SpotifySearch type="track" onSelect={(result) => add(fromSpotifyResult('track', result))} />
+        <ItunesSearch type="track" onSelect={(result) => setManual(fromItunesResult('track', result))} />
         <form onSubmit={addManual}>
           {input('아티스트', 'artistName', true)} {input('곡 제목', 'trackTitle', true)}{' '}
-          {input('앨범 제목', 'albumTitle', false)} <button type="submit">직접 추가</button>
+          {input('앨범 제목', 'albumTitle', false)} <button type="submit">추가</button>
+          {isItunesLinked(manual) && (
+            <p>
+              iTunes에 연결됨{' '}
+              <button type="button" onClick={() => setManual(detachItunes(manual))}>
+                iTunes 연결 해제
+              </button>
+            </p>
+          )}
         </form>
         <p>
           <button type="button" onClick={save}>

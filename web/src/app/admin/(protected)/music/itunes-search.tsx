@@ -1,20 +1,20 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { CONNECTION_ERROR, errorMessage, type SpotifySearchResult } from '@/lib/admin-music'
+import { CONNECTION_ERROR, errorMessage, type ItunesSearchResult } from '@/lib/admin-music'
 import type { ReviewType } from '@/lib/music'
 
 const COVER_SIZE = 48
 
-export function SpotifySearch({
+export function ItunesSearch({
   type,
   onSelect,
 }: {
   type: ReviewType
-  onSelect: (result: SpotifySearchResult) => void
+  onSelect: (result: ItunesSearchResult) => void
 }) {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SpotifySearchResult[] | null>(null)
+  const [results, setResults] = useState<ItunesSearchResult[] | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -24,7 +24,7 @@ export function SpotifySearch({
     setError(null)
     setResults(null)
     try {
-      const response = await fetch(`/api/admin/spotify/search?${new URLSearchParams({ type, q: query })}`)
+      const response = await fetch(`/api/admin/itunes/search?${new URLSearchParams({ type, q: query })}`)
       if (response.ok) {
         setResults(await response.json())
       } else {
@@ -37,7 +37,7 @@ export function SpotifySearch({
     }
   }
 
-  function select(result: SpotifySearchResult) {
+  function select(result: ItunesSearchResult) {
     setResults(null)
     onSelect(result)
   }
@@ -46,7 +46,7 @@ export function SpotifySearch({
     <search>
       <form onSubmit={search}>
         <label>
-          Spotify 검색 <input type="search" required value={query} onChange={(event) => setQuery(event.target.value)} />
+          iTunes 검색 <input type="search" required value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>{' '}
         <button type="submit" disabled={pending}>
           검색
@@ -57,7 +57,7 @@ export function SpotifySearch({
       {results && results.length > 0 && (
         <ul>
           {results.map((result, index) => (
-            <li key={result.track?.spotifyId ?? result.album?.spotifyId ?? index}>
+            <li key={result.track?.itunesId ?? result.album?.itunesId ?? index}>
               <button type="button" onClick={() => select(result)}>
                 {result.album?.coverUrl && (
                   <img src={result.album.coverUrl} alt="" width={COVER_SIZE} height={COVER_SIZE} />

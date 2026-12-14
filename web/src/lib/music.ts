@@ -14,7 +14,7 @@ export type Review = {
     title: string
     artistName: string
     coverUrl: string | null
-    spotifyId: string | null
+    itunesId: string | null
     albumTitle: string | null
     releaseDate: string | null
   }
@@ -77,6 +77,11 @@ export function musicHref(filter: Partial<MusicFilter>) {
   return query.size > 0 ? `/music?${query}` : '/music'
 }
 
+export function appleMusicHref(type: ReviewType, itunesId: string | null) {
+  if (!itunesId) return null
+  return `https://music.apple.com/us/${type === 'album' ? 'album' : 'song'}/${itunesId}`
+}
+
 export function starGlyphs(stars: number) {
   const full = Math.floor(stars)
   return '★'.repeat(full) + (stars > full ? '☆' : '')
@@ -120,7 +125,7 @@ export type PlaylistItem = {
   artistName: string
   albumTitle: string | null
   coverUrl: string | null
-  spotifyId: string | null
+  itunesId: string | null
 }
 
 export type PlaylistDetail = PlaylistSummary & {
