@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -42,7 +43,19 @@ public class AdminPostController {
         return AdminPostResponse.from(changed);
     }
 
+    @PatchMapping("/{slug}/published-date")
+    public AdminPostResponse changePublishedDate(
+            @PathVariable @Pattern(regexp = KEBAB_CASE_SLUG) @Size(max = SLUG_MAX_LENGTH) String slug,
+            @RequestBody @Valid PublishedDateChangeRequest request) {
+        PostVisibility changed = service.changePublishedDate(slug, request.publishedDate());
+        revalidator.revalidatePosts();
+        return AdminPostResponse.from(changed);
+    }
+
     public record VisibilityChangeRequest(@NotNull Boolean visible) {
+    }
+
+    public record PublishedDateChangeRequest(@NotNull LocalDate publishedDate) {
     }
 
     public record AdminPostResponse(String slug, boolean visible, Instant publishedAt, Instant updatedAt) {

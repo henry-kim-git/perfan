@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -15,6 +17,8 @@ import lombok.NoArgsConstructor;
 @Table(name = "post_visibility")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PostVisibility {
+
+    private static final ZoneId PUBLICATION_ZONE = ZoneId.of("Asia/Seoul");
 
     @Id
     @Column(length = 200)
@@ -39,6 +43,11 @@ public class PostVisibility {
             this.publishedAt = now();
         }
         this.visible = visible;
+        this.updatedAt = now();
+    }
+
+    public void changePublishedDate(LocalDate publishedDate) {
+        this.publishedAt = publishedDate.atStartOfDay(PUBLICATION_ZONE).toInstant();
         this.updatedAt = now();
     }
 

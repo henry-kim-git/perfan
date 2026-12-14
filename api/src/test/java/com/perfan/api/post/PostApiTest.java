@@ -147,4 +147,63 @@ class PostApiTest extends PostgresIntegrationTest {
         assertThat(repository.count()).isZero();
         verify(revalidator, never()).revalidatePosts();
     }
+
+    ResultActions changePublishedDate(String slug, String body) throws Exception {
+        return mvc.perform(patch("/api/admin/posts/{slug}/published-date", slug)
+                .cookie(adminCookie())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    @Test
+    void 비로그인_게시일_변경은_401이다() throws Exception {
+        mvc.perform(patch("/api/admin/posts/{slug}/published-date", "any-post")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"publishedDate\":\"2026-03-01\"}"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(repository.findById("any-post")).isEmpty();
+        verify(revalidator, never()).revalidatePosts();
+    }
+
+    @Test
+    void 게시일을_바꾸면_서울_자정으로_저장하고_재검증한다() throws Exception {
+        savePost("dated-post", true);
+
+        changePublishedDate("dated-post", "{\"publishedDate\":\"2026-03-01\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visible").value(true))
+                .andExpect(jsonPath("$.publishedAt").value("2026-02-28T15:00:00Z"));
+
+        assertThat(repository.findById("dated-post").orElseThrow().getPublishedAt())
+                .isEqualTo(Instant.parse("2026-02-28T15:00:00Z"));
+        verify(revalidator).revalidatePosts();
+    }
+
+    @Test
+    void 행이_없는_글의_게시일을_정해_두면_미노출로_만들고_공개해도_유지한다() throws Exception {
+        changePublishedDate("planned-post", "{\"publishedDate\":\"2026-03-01\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.visible").value(false));
+
+        changeVisibility("planned-post", "{\"visible\":true}").andExpect(status().isOk());
+
+        assertThat(repository.findById("planned-post").orElseThrow().getPublishedAt())
+                .isEqualTo(Instant.parse("2026-02-28T15:00:00Z"));
+    }
+
+    @Test
+    void 잘못된_게시일이나_slug는_400_검증_실패다() throws Exception {
+        for (String body : new String[] {"{}", "{\"publishedDate\":\"2026-13-01\"}", "{\"publishedDate\":\"어제\"}"}) {
+            changePublishedDate("valid-post", body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+
+        changePublishedDate("Upper-Case", "{\"publishedDate\":\"2026-03-01\"}")
+                .andExpect(status().isBadRequest());
+
+        assertThat(repository.count()).isZero();
+        verify(revalidator, never()).revalidatePosts();
+    }
 }
