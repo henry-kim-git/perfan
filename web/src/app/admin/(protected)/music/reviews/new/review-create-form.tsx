@@ -7,6 +7,7 @@ import {
   emptyTarget,
   fromItunesResult,
   isItunesLinked,
+  renamesLinkedItem,
   sendAdmin,
   toReviewCreateRequest,
   type TargetForm,
@@ -17,6 +18,7 @@ import { ItunesSearch } from '../../itunes-search'
 export function ReviewCreateForm({ today }: { today: string }) {
   const router = useRouter()
   const [target, setTarget] = useState(emptyTarget('album'))
+  const [picked, setPicked] = useState(target)
   const [fields, setFields] = useState({ rating: '', body: '', tags: '', listenedOn: today })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +66,11 @@ export function ReviewCreateForm({ today }: { today: string }) {
       <ItunesSearch
         key={target.type}
         type={target.type}
-        onSelect={(result) => setTarget(fromItunesResult(target.type, result))}
+        onSelect={(result) => {
+          const selected = fromItunesResult(target.type, result)
+          setPicked(selected)
+          setTarget(selected)
+        }}
       />
       <form onSubmit={save}>
         {isItunesLinked(target) && (
@@ -78,9 +84,18 @@ export function ReviewCreateForm({ today }: { today: string }) {
         {input('아티스트', 'artistName', { required: true })}
         {isTrack && input('곡 제목', 'trackTitle', { required: true })}
         {isTrack && input('트랙 번호', 'trackNo', { type: 'number', min: 1 })}
-        {input('앨범 제목', 'albumTitle', { required: !isTrack })}
+        {input('앨범 제목', 'albumTitle', { required: !isTrack || Boolean(target.releaseDate || target.coverUrl) })}
         {input('발매일', 'releaseDate', { type: 'date' })}
         {input('커버 이미지 URL', 'coverUrl', { type: 'url' })}
+        {isItunesLinked(target) && <p>발매일·커버·트랙 번호를 비우면 저장해 둔 값이 유지됩니다.</p>}
+        {renamesLinkedItem(picked, target) && (
+          <p>
+            <label>
+              <input type="checkbox" required /> 같은 작품의 표기 수정입니다. 이 항목의 기존 평론에도 반영됩니다. 다른 작품이면
+              iTunes 연결을 해제하세요.
+            </label>
+          </p>
+        )}
         <ReviewFieldInputs fields={fields} onChange={setFields} />
         <button type="submit" disabled={pending}>
           저장

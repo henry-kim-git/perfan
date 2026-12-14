@@ -62,11 +62,17 @@ export function fromItunesResult(type: ReviewType, { artist, album, track }: Itu
 }
 
 export function detachItunes(target: TargetForm): TargetForm {
-  return { ...target, artistItunesId: '', albumItunesId: '', trackItunesId: '' }
+  return { ...target, artistItunesId: '', albumItunesId: '', trackItunesId: '', durationMs: '' }
 }
 
 export function isItunesLinked({ artistItunesId, albumItunesId, trackItunesId }: TargetForm) {
   return Boolean(artistItunesId || albumItunesId || trackItunesId)
+}
+
+const NAME_FIELDS = ['artistName', 'albumTitle', 'trackTitle'] as const
+
+export function renamesLinkedItem(picked: TargetForm, target: TargetForm) {
+  return isItunesLinked(target) && NAME_FIELDS.some((name) => picked[name].trim() !== target[name].trim())
 }
 
 const optional = (value: string) => value.trim() || null

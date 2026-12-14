@@ -5,6 +5,7 @@ import {
   errorMessage,
   fromItunesResult,
   parseTags,
+  renamesLinkedItem,
   todayInSeoul,
   toReviewCreateRequest,
   toReviewUpdateRequest,
@@ -80,6 +81,19 @@ describe('toReviewCreateRequest', () => {
     expect(request.artist).toMatchObject({ name: 'Radiohead', itunesId: null })
     expect(request.album).toMatchObject({ title: 'OK Computer', itunesId: null })
     expect(request.track).toMatchObject({ title: 'Airbag', itunesId: null })
+  })
+})
+
+describe('renamesLinkedItem', () => {
+  const picked = fromItunesResult('track', trackResult)
+
+  it('iTunes에 연결된 채 이름을 바꾸면 참이다', () => {
+    expect(renamesLinkedItem(picked, picked)).toBe(false)
+    expect(renamesLinkedItem(picked, { ...picked, artistName: '라디오헤드' })).toBe(true)
+  })
+
+  it('연결을 해제하면 거짓이다', () => {
+    expect(renamesLinkedItem(picked, detachItunes({ ...picked, trackTitle: 'Demo' }))).toBe(false)
   })
 })
 
