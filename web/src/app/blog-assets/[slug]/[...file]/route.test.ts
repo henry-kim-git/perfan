@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createContentRoot, SVG_40_BY_20 } from '@/lib/content/fixtures'
 
 const fetchVisibleSlugs = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/content/visibility', () => ({ fetchVisibleSlugs }))
+const isDraftPreview = vi.hoisted(() => vi.fn(() => false))
+vi.mock('@/lib/content/visibility', () => ({ fetchVisibleSlugs, isDraftPreview }))
 
 const root = createContentRoot({
   'assets/shown-post/a.svg': SVG_40_BY_20,
@@ -36,5 +37,11 @@ describe('글 에셋', () => {
     fetchVisibleSlugs.mockResolvedValue(new Set(['shown-post']))
 
     expect((await get('hidden-post')).status).toBe(404)
+  })
+
+  test('초안 미리보기에서는 미노출 글의 에셋도 내준다', async () => {
+    isDraftPreview.mockReturnValueOnce(true)
+
+    expect((await get('hidden-post')).status).toBe(200)
   })
 })

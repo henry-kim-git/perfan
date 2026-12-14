@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { filterPosts } from '@/lib/content/blog'
 import { listPosts } from '@/lib/content/posts'
-import { fetchVisibleSlugs } from '@/lib/content/visibility'
+import { fetchPostAccess } from '@/lib/content/visibility'
 
 export const metadata = { title: '블로그 | perfan' }
 
@@ -15,9 +15,10 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
   const params = await searchParams
   const tag = single(params.tag)
   const series = single(params.series)
-  const visibleSlugs = await fetchVisibleSlugs()
-  const visiblePosts = filterPosts(listPosts(), visibleSlugs)
-  const posts = filterPosts(visiblePosts, visibleSlugs, { tag, series })
+  const allPosts = listPosts()
+  const { readable, drafts } = await fetchPostAccess(allPosts.map((post) => post.slug))
+  const visiblePosts = filterPosts(allPosts, readable)
+  const posts = filterPosts(visiblePosts, readable, { tag, series })
   const allTags = [...new Set(visiblePosts.flatMap((post) => post.tags))].toSorted()
   const allSeries = [...new Set(visiblePosts.flatMap((post) => (post.series ? [post.series] : [])))].toSorted()
 
@@ -60,6 +61,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
               </Link>
               <time dateTime={post.date}>{post.date}</time>
               {post.series && <span> · {post.series}</span>}
+              {drafts.has(post.slug) && <strong> · 미공개</strong>}
               <p>{post.summary}</p>
             </li>
           ))}

@@ -1,13 +1,17 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { fetchVisibleSlugs } from './visibility'
+import { fetchPostAccess, fetchVisibleSlugs } from './visibility'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
+
+const stubVisible = (...slugs: string[]) =>
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(slugs.map((slug) => ({ slug, publishedAt: null })))))
 
 describe('노출 slug 조회', () => {
   test('노출 slug 집합을 준다', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([{ slug: 'a-post', publishedAt: null }])))
+    stubVisible('a-post')
 
     expect(await fetchVisibleSlugs()).toEqual(new Set(['a-post']))
   })
@@ -22,5 +26,37 @@ describe('노출 slug 조회', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
 
     await expect(fetchVisibleSlugs()).rejects.toThrow('fetch failed')
+  })
+})
+
+describe('글 읽기 권한', () => {
+  const slugs = ['shown-post', 'draft-post']
+
+  test('운영에서는 노출 글만 읽을 수 있고 초안 표시는 없다', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    stubVisible('shown-post')
+
+    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(['shown-post']), drafts: new Set() })
+  })
+
+  test('운영에서는 조회에 실패하면 예외를 던진다', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+
+    await expect(fetchPostAccess(slugs)).rejects.toThrow('fetch failed')
+  })
+
+  test('개발에서는 모두 읽을 수 있고 미노출 글은 초안이다', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    stubVisible('shown-post')
+
+    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(slugs), drafts: new Set(['draft-post']) })
+  })
+
+  test('개발에서는 API가 꺼져 있으면 전부 초안으로 보여준다', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')))
+
+    expect(await fetchPostAccess(slugs)).toEqual({ readable: new Set(slugs), drafts: new Set(slugs) })
   })
 })
