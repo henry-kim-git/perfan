@@ -16,6 +16,10 @@ public interface PlaylistRepository extends JpaRepository<Playlist, Long> {
             """)
     List<PlaylistSummaryResponse> findAllSummaries();
 
+    boolean existsBySlug(String slug);
+
+    Optional<Playlist> findBySlug(String slug);
+
     @EntityGraph(attributePaths = {"items", "items.track", "items.track.artist", "items.track.album"})
     Optional<Playlist> findWithItemsBySlug(String slug);
 }

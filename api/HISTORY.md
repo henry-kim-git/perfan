@@ -9,3 +9,5 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [결정] web 재검증 호출이 실패해도 PATCH는 성공 — 노출은 이미 저장됐고 web 노출 목록 캐시의 5분 시간 재검증으로 결국 반영됨, warn 로그만 (api/src/main/java/com/perfan/api/post/WebCacheRevalidator.java)
 - [규칙] RestClient.Builder 빈은 Boot 4에서 별도 모듈이라 없음 — 의존성 대신 RestClient.builder()를 직접 쓰고 타임아웃도 직접 지정 (api/src/main/java/com/perfan/api/post/WebCacheRevalidator.java)
 - [결정] 페이지 응답은 자체 PageResponse{items,page,size,totalElements,totalPages} — Spring 직렬화 형식에 API 계약이 묶이지 않게 (common/PageResponse.java)
+- [규칙] 관리자가 아닌 토큰은 403이 아니라 401(인증되지 않음으로 처리) — 관리자 API 테스트는 401로 기대 (auth/JwtCookieAuthenticationFilter)
+- [결정] spotifyId는 base62만 허용 — 빈 문자열이 저장되면 unique 제약에 걸려 두 번째 저장부터 실패 (music/MusicWriteRequests)
