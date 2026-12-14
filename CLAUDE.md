@@ -28,7 +28,8 @@ npm run dev                          # http://localhost:3000, /api → localhost
 npm run build                        # next build
 npm run lint                         # oxlint
 npm test                             # vitest run
-npm run check:content                # web/content 글 검사 (frontmatter·이미지·민감정보 패턴)
+npm run check:content                # web/content 글 검사 (frontmatter·cover·이미지·민감정보 패턴)
+npm run image -- <slug> <name> "<주제>"  # Gemini로 글 이미지 생성 (web/.env.local의 GEMINI_API_KEY, 호출당 과금)
 ```
 
 테스트(`@SpringBootTest`)는 Testcontainers가 Postgres 컨테이너를 띄우므로 Docker가 실행 중이어야 한다.

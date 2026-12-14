@@ -1,34 +1,45 @@
 ---
 name: write-post
-description: inspiration(자유 서술·메모·링크)을 블로그 글로 만들어 검사·미리보기를 거쳐 perfan-content에 등록한다. 기존 글 수정에도 쓴다.
+description: Turn an inspiration (free text, notes, links) into a blog post with a cover image, check and preview it, and publish it to perfan-content. Also used to edit existing posts.
 disable-model-invocation: true
-argument-hint: <inspiration 자유 서술·메모·링크>
+argument-hint: <inspiration: free text, notes, links>
 ---
 
-# 블로그 글 작성
+# Write a blog post
 
-사용자에게 보이는 모든 말은 한국어로 한다. 이 파일은 public 저장소에 있으므로 회사명 같은 실제 민감어를 여기에 적지 않는다.
+Write everything the user sees in Korean: replies, questions and option labels, the outline, the post (title, summary, body, alt text), and the content commit message. This file lives in a public repository, so never write real sensitive terms such as company names here.
 
-입력: $ARGUMENTS
+Input: $ARGUMENTS
 
-## 절차
+## Procedure
 
-1. **준비**: `git -C web/content pull --ff-only`. `web/content/posts`의 기존 글에서 태그·시리즈 이름을 확인해 재사용한다. 입력이 비어 있으면 무엇을 쓰고 싶은지 묻고 멈춘다.
-2. **빠진 사실 질문**: 글에 필요한데 입력에 없는 것만 묻는다. 경험·수치·결과·인용을 지어내지 않는다. 확인하지 못한 내용은 쓰지 않는다.
-3. **개요 승인**: 제목, slug, 글 유형, 소제목, 태그, 시리즈를 보여주고 승인받는다.
-4. **작성**: `web/content/posts/<slug>.md`를 쓴다. 이미지는 사용자가 준 파일을 `web/content/assets/<slug>/`로 복사하고 `![설명](../assets/<slug>/파일명)`으로 넣는다.
-5. **검사**: `cd web && npm run check:content`. 문제를 고친다. 오탐이라고 판단하면 고치지 말고 근거와 함께 사용자에게 알린다.
-6. **미리보기**: `web`에서 `npm run dev`를 백그라운드로 띄우고 `http://localhost:3000/blog/<slug>` 확인을 요청한다. 수정 요청을 반영하고 다시 검사한다. 끝나면 직접 띄운 서버만 종료한다.
-7. **등록**: 아래 민감정보 검토 결과와 올릴 파일 목록을 보여주고 **명시적 승인을 받은 뒤에만** 실행한다.
+1. **Prepare**: `git -C web/content pull --ff-only`. Reuse tag and series names from the existing posts in `web/content/posts`. If the input is empty, ask what to write about and stop.
+2. **Ask for missing facts**: ask only for what the post needs and the input lacks. Never invent experiences, numbers, results, or quotes. Leave out anything you could not confirm.
+3. **Outline approval**: show the title, slug, post type, section headings, tags, series, and the cover concept. If a body image would help break up the post, propose at most one with its position. Get approval.
+4. **Write**: write `web/content/posts/<slug>.md`, then create the images as described in "Images". Copy files the user supplied into `web/content/assets/<slug>/` and reference them as `![설명](../assets/<slug>/<file>)`.
+5. **Check**: `cd web && npm run check:content`. Fix the problems. If you judge one a false positive, don't work around it; tell the user with your reasoning.
+6. **Preview**: run `npm run dev` in `web` in the background and ask the user to check `http://localhost:3000/blog/<slug>`. Apply requested changes and check again. When done, stop only the server you started.
+7. **Publish**: show the sensitive information review below and the list of files to upload, and run this **only after explicit approval**.
    ```bash
    git -C web/content add posts/<slug>.md assets/<slug>
-   git -C web/content commit -m "post: <제목>"
+   git -C web/content commit -m "post: <title>"
    git -C web/content push
    ```
-   이미지가 없으면 `assets/<slug>`는 뺀다. 커밋 메시지에 AI 표기를 넣지 않는다.
-8. **안내**: push만으로는 사이트에 보이지 않는다. 배포 후 `/admin/posts`에서 노출을 켜고 필요하면 게시일을 바꾼다.
+   No AI attribution in the commit message.
+8. **Report**: pushing alone does not show the post on the site. After a deploy, the user turns on visibility in `/admin/posts` and changes the publish date there if needed.
 
-## 글 형식
+## Images
+
+- Every post gets a cover. Body images are made only when approved in the outline or requested by the user.
+- Generate with Gemini: `cd web && npm run image -- <slug> <name> "<subject>"`. It writes `web/content/assets/<slug>/<name>.png`; names starting with `cover` are 1200×630, others 1200 wide. Each call is billed.
+- The script needs `GEMINI_API_KEY` in `web/.env.local`. If it is missing, ask the user to add it. Never read, print, or write the key yourself.
+- The base style lives in `web/scripts/generate-image.mjs`. Write only the subject, in English: concrete objects and actions that show the post's main point, not a generic metaphor. If the user wants a different style for one image, say so in the subject; to change the default, edit the script.
+- The subject is sent to Google, so it must pass the sensitive information review.
+- Open every image with Read and check for garbled text, broken shapes, and whether it matches the post before showing it. To offer an alternative without overwriting, use a new name such as `cover-2`, and delete the unused files before publishing.
+- Ask for text only in a requested diagram, in short Korean labels, and verify every label.
+- Body images need a full-sentence alt text, which is shown as the caption.
+
+## Post format
 
 ```markdown
 ---
@@ -41,35 +52,34 @@ cover: ../assets/<slug>/cover.png
 ---
 ```
 
-- `title`, `date`, `summary`는 필수. `series`, `cover`는 없으면 줄을 지운다. 값에 `:`가 있으면 따옴표로 감싼다.
-- slug는 파일 이름이며 영문 소문자 kebab 형식. 노출 상태의 키이므로 발행한 뒤에는 바꾸지 않는다.
-- `date`는 작성일이다. 게시일은 관리자 화면에서 바꾼다. 기존 글을 고칠 때는 `date`를 유지한다.
+- `title`, `date`, `summary`, and `cover` are required; `cover` must not be SVG. Delete the `series` line if there is none. Quote values containing `:`.
+- The slug is the file name, lowercase kebab-case. It keys the visibility state, so never change it after publishing.
+- `date` is the writing date. The publish date is changed in the admin page. Keep `date` when editing an existing post.
 
-## 글쓰기 규칙
+## Writing rules
 
-- 문체는 **합니다체**.
-- 본문에 H1(`#`)을 쓰지 않고 소제목은 `##`, `###`만 쓴다. 목차가 여기서 만들어진다.
-- GFM 문법만 쓴다. 원시 HTML과 별도 callout 문법은 화면에 나오지 않는다.
-- 코드 블록에는 언어를 지정한다.
-- 이미지의 대체 텍스트는 캡션으로 보이므로 문장으로 쓴다.
-- 과장과 상투적인 도입·맺음말을 빼고, 사용자의 표현과 판단을 살린다.
+- Write the post in Korean **합니다체**.
+- No H1 (`#`) in the body; use only `##` and `###` headings. The table of contents is built from them.
+- GFM only. Raw HTML and callout syntax do not render.
+- Give code blocks a language.
+- Cut exaggeration and stock openings and closings. Keep the user's wording and judgment, and don't state conclusions more strongly than the user does.
 
-## 유형별 기본 구조
+## Default structure by type
 
-| 유형 | 흐름 |
+| Type | Flow |
 |---|---|
-| 문제 해결 | 상황 → 원인 → 시도 → 해결 → 배운 점 |
-| 설계·의사결정 | 배경 → 선택지 → 결정 이유 → 결과 |
-| 회고·에세이 | 고정 틀 없이 흐름 위주 |
+| Problem solving | situation → cause → attempts → solution → lessons |
+| Design / decision | background → options → reason for the choice → result |
+| Retrospective / essay | no fixed frame, follow the flow |
 
-소제목 이름은 위 단어를 그대로 쓰지 말고 내용에 맞게 짓는다. 해당 내용이 없는 단계는 만들지 않는다.
+Don't use these words as headings; name them after the content. Skip stages with nothing to say.
 
-## 민감정보 검토
+## Sensitive information review
 
-검사 명령은 형식이 정해진 문자열만 찾으므로 아래는 직접 읽고 판단한다.
+The check command only finds fixed-format strings, so read and judge these yourself, including text inside images.
 
-- 회사·고객·동료의 이름이나 특정할 수 있는 설명
-- 사내 코드, 내부 URL·시스템 이름, 화면 캡처 속 정보
-- 공개되지 않은 수치와 일정
+- Names of companies, customers, or colleagues, or descriptions that identify them
+- Internal code, internal URLs or system names, information in screenshots
+- Unpublished figures and schedules
 
-해당되면 일반화한 표현으로 바꾸고 무엇을 바꿨는지 알린다.
+If any apply, generalize the wording and tell the user what changed.

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "oxlint",
     "test": "vitest run",
-    "check:content": "vitest run --config vitest.content.config.mts"
+    "check:content": "vitest run --config vitest.content.config.mts",
+    "image": "node --env-file-if-exists=.env.local scripts/generate-image.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
@@ -33,6 +34,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.94.0",
+    "sharp": "^0.35.6",
     "typescript": "~7.0.2",
     "vitest": "^5.1.2"
   }
