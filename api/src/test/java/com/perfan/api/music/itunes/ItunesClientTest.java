@@ -2,6 +2,7 @@ package com.perfan.api.music.itunes;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -91,10 +92,47 @@ class ItunesClientTest {
 
         assertThat(results).containsExactly(new ItunesSearchResult(
                 new ArtistRequest("Radiohead", "657515", null),
-                new AlbumRequest("OK Computer", LocalDate.of(1997, 5, 21),
+                new AlbumRequest("OK Computer", null,
                         "https://img/a.png/600x600bb.jpg", "1097861387"),
                 new TrackRequest("Airbag", 1, 284000, "1097861769")));
         server.verify();
+    }
+
+    @Test
+    void 피처링_표기가_있는_아티스트는_itunesId를_버린다() {
+        server.expect(requestTo(startsWith(SEARCH_URL))).andRespond(withSuccess("""
+                {"results": [
+                  {"artistId": 1, "collectionId": 2, "artistName": "A feat. B", "collectionName": "C"},
+                  {"artistId": 3, "collectionId": 4, "artistName": "Daft Punk", "collectionName": "D"}
+                ]}
+                """, JAVASCRIPT));
+
+        assertThat(client.search(ItunesSearchType.ALBUM, "a"))
+                .extracting(result -> result.artist().itunesId())
+                .containsExactly(null, "3");
+    }
+
+    @Test
+    void 이름이_빠진_항목은_건너뛰고_이상한_날짜는_비운다() {
+        server.expect(requestTo(startsWith(SEARCH_URL))).andRespond(withSuccess("""
+                {"results": [
+                  {"collectionName": "No Artist"},
+                  {"artistName": "No Title"},
+                  {"artistName": "A", "collectionName": "Short", "releaseDate": "1997"},
+                  {"artistName": "A", "collectionName": "Odd", "releaseDate": "not-a-date!"}
+                ]}
+                """, JAVASCRIPT));
+
+        assertThat(client.search(ItunesSearchType.ALBUM, "a"))
+                .extracting(result -> result.album().title(), result -> result.album().releaseDate())
+                .containsExactly(tuple("Short", null), tuple("Odd", null));
+    }
+
+    @Test
+    void 결과_목록이_없으면_502() {
+        server.expect(requestTo(startsWith(SEARCH_URL))).andRespond(withSuccess("{}", JAVASCRIPT));
+
+        assertStatus(HttpStatus.BAD_GATEWAY);
     }
 
     @Test

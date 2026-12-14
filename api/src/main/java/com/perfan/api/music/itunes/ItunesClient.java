@@ -46,7 +46,12 @@ public class ItunesClient {
             if (body == null) {
                 throw new RestClientException("빈 검색 응답");
             }
-            return JSON.readValue(body, ItunesResponses.Search.class).results().stream()
+            var results = JSON.readValue(body, ItunesResponses.Search.class).results();
+            if (results == null) {
+                throw new RestClientException("결과 없는 검색 응답");
+            }
+            return results.stream()
+                    .filter(item -> item.isUsable(type))
                     .map(item -> item.toResult(type))
                     .toList();
         } catch (RestClientResponseException e) {
