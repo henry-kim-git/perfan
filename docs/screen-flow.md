@@ -53,5 +53,5 @@ flowchart TD
 | `/music` | `GET /api/music/reviews`, `GET /api/music/reviews/{id}` |
 | `/admin/login` | `GET /api/auth/oauth2/authorization/google`, `GET /api/auth/me` |
 | `/admin/posts` 글 | `GET /api/admin/posts`, `PATCH /api/admin/posts/{slug}/visibility`, `PATCH /api/admin/posts/{slug}/published-date` |
-| `/admin` 평론 | `POST/PUT/DELETE /api/admin/reviews`, `GET /api/admin/itunes/search`, `POST /api/admin/albums`, `POST /api/admin/tracks` |
+| `/admin` 평론 | `POST/PUT/DELETE /api/admin/music/reviews`, `GET /api/admin/itunes/search` |
 | 공통 | `POST /api/auth/logout` |

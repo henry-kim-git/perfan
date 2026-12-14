@@ -7,6 +7,7 @@ import {
   emptyTarget,
   fromItunesResult,
   isItunesLinked,
+  renamesLinkedArtist,
   renamesLinkedItem,
   sendAdmin,
   toReviewCreateRequest,
@@ -91,8 +92,11 @@ export function ReviewCreateForm({ today }: { today: string }) {
         {renamesLinkedItem(picked, target) && (
           <p>
             <label>
-              <input type="checkbox" required /> 같은 작품의 표기 수정입니다. 이 항목의 기존 평론에도 반영됩니다. 다른 작품이면
-              iTunes 연결을 해제하세요.
+              <input type="checkbox" required /> 같은 작품의 표기 수정입니다.{' '}
+              {renamesLinkedArtist(picked, target)
+                ? '아티스트 이름은 이 아티스트의 모든 평론에 반영됩니다.'
+                : '이 항목의 기존 평론에도 반영됩니다.'}{' '}
+              다른 작품이면 iTunes 연결을 해제하세요.
             </label>
           </p>
         )}

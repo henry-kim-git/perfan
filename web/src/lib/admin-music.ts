@@ -71,8 +71,25 @@ export function isItunesLinked({ artistItunesId, albumItunesId, trackItunesId }:
 
 const NAME_FIELDS = ['artistName', 'albumTitle', 'trackTitle'] as const
 
+type NameField = (typeof NAME_FIELDS)[number]
+
+function differs(picked: TargetForm, target: TargetForm, name: NameField) {
+  return picked[name].trim() !== target[name].trim()
+}
+
+function dropsTrackAlbum(target: TargetForm, name: NameField) {
+  return name === 'albumTitle' && target.type === 'track' && !target.albumTitle.trim()
+}
+
 export function renamesLinkedItem(picked: TargetForm, target: TargetForm) {
-  return isItunesLinked(target) && NAME_FIELDS.some((name) => picked[name].trim() !== target[name].trim())
+  return (
+    isItunesLinked(target) &&
+    NAME_FIELDS.some((name) => differs(picked, target, name) && !dropsTrackAlbum(target, name))
+  )
+}
+
+export function renamesLinkedArtist(picked: TargetForm, target: TargetForm) {
+  return Boolean(target.artistItunesId) && differs(picked, target, 'artistName')
 }
 
 const optional = (value: string) => value.trim() || null

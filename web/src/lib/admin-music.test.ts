@@ -5,6 +5,7 @@ import {
   errorMessage,
   fromItunesResult,
   parseTags,
+  renamesLinkedArtist,
   renamesLinkedItem,
   todayInSeoul,
   toReviewCreateRequest,
@@ -90,6 +91,16 @@ describe('renamesLinkedItem', () => {
   it('iTunes에 연결된 채 이름을 바꾸면 참이다', () => {
     expect(renamesLinkedItem(picked, picked)).toBe(false)
     expect(renamesLinkedItem(picked, { ...picked, artistName: '라디오헤드' })).toBe(true)
+  })
+
+  it('곡의 앨범 제목을 비우는 것은 이름 수정이 아니다', () => {
+    expect(renamesLinkedItem(picked, { ...picked, albumTitle: '' })).toBe(false)
+    expect(renamesLinkedItem(picked, { ...picked, albumTitle: '오케이 컴퓨터' })).toBe(true)
+  })
+
+  it('연결된 아티스트의 이름을 바꿀 때만 아티스트 수정으로 본다', () => {
+    expect(renamesLinkedArtist(picked, { ...picked, artistName: '라디오헤드' })).toBe(true)
+    expect(renamesLinkedArtist(picked, { ...picked, trackTitle: '에어백' })).toBe(false)
   })
 
   it('연결을 해제하면 거짓이다', () => {
