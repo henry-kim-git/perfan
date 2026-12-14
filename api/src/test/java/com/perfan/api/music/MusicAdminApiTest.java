@@ -154,6 +154,16 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void ID_없는_앨범은_제목이_다르면_덮어쓰지_않는다() throws Exception {
+        String review = TRACK_REVIEW.replace("\"200\"", "null");
+        createReview(review);
+
+        createReview(review.replace("OK Computer", "Other Collection"));
+
+        assertThat(jdbc.queryForObject("SELECT title FROM album", String.class)).isEqualTo("OK Computer");
+    }
+
+    @Test
     void 잘못된_평론_요청은_400이다() throws Exception {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 11"))
                 .andExpect(status().isBadRequest());

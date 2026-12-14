@@ -100,6 +100,21 @@ class ItunesApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 검색_결과에_아티스트_ID가_없으면_저장한_곡의_아티스트를_쓴다() throws Exception {
+        transaction.executeWithoutResult(tx -> catalog.upsertTrack(
+                new ArtistRequest("아이유", "100", null),
+                null,
+                new TrackRequest("밤편지", 9, 253000, "300")));
+        when(itunes.search(ItunesSearchType.TRACK, "night")).thenReturn(List.of(new ItunesSearchResult(
+                new ArtistRequest("IU & Friend", null, null), found().album(), found().track())));
+
+        searchAsAdmin("track", "night")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].artist.name").value("아이유"))
+                .andExpect(jsonPath("$[0].artist.itunesId").value("100"));
+    }
+
+    @Test
     void 저장해_둔_값이_비어_있으면_검색_결과로_채운다() throws Exception {
         transaction.executeWithoutResult(tx -> catalog.upsertTrack(
                 new ArtistRequest("아이유", "100", null),

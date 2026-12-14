@@ -52,11 +52,16 @@ public class MusicCatalog {
         if (album != null) {
             if (existing.getAlbum() == null) {
                 existing.attachTo(albumOfTrack(existing.getArtist(), album));
-            } else if (Objects.equals(existing.getAlbum().getItunesId(), album.itunesId())) {
+            } else if (isSameAlbum(existing.getAlbum(), album)) {
                 updated(existing.getAlbum(), album);
             }
         }
         return existing;
+    }
+
+    private static boolean isSameAlbum(Album saved, AlbumRequest requested) {
+        return Objects.equals(saved.getItunesId(), requested.itunesId())
+                && (saved.getItunesId() != null || saved.getTitle().equals(requested.title()));
     }
 
     private Album albumOfTrack(Artist trackArtist, AlbumRequest album) {

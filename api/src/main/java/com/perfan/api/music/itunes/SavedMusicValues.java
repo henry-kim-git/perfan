@@ -9,7 +9,6 @@ import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
 import com.perfan.api.music.Track;
 import com.perfan.api.music.TrackRepository;
-import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,12 +45,11 @@ public class SavedMusicValues {
         Optional<Artist> credited = result.track() == null
                 ? album.map(saved -> saved.getArtist())
                 : track.map(saved -> saved.getArtist());
-        String name = credited
-                .filter(artist -> Objects.equals(artist.getItunesId(), found.itunesId()))
+        return credited
+                .filter(artist -> found.itunesId() == null || found.itunesId().equals(artist.getItunesId()))
                 .or(() -> Optional.ofNullable(found.itunesId()).flatMap(artists::findByItunesId))
-                .map(artist -> artist.getName())
-                .orElse(found.name());
-        return new ArtistRequest(name, found.itunesId(), found.imageUrl());
+                .map(artist -> new ArtistRequest(artist.getName(), artist.getItunesId(), found.imageUrl()))
+                .orElse(found);
     }
 
     private static AlbumRequest albumOf(Album saved, AlbumRequest found) {
