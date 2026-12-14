@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { filterPosts } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
+import { PostCover } from '@/lib/content/post-cover'
 
 export const metadata = { title: '블로그 | perfan' }
 
@@ -55,6 +56,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
           {posts.map((post) => (
             <li key={post.slug}>
               <Link href={`/blog/${post.slug}`}>
+                {post.cover && <PostCover src={post.cover} displayWidth={360} />}
                 <h2>{post.title}</h2>
               </Link>
               <time dateTime={post.date}>{post.date}</time>

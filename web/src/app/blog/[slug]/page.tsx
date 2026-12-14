@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { adjacentPosts, filterPosts } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
+import { PostCover } from '@/lib/content/post-cover'
 import { renderMarkdown } from '@/lib/content/render'
+import { siteOrigin } from '@/lib/site-origin'
 
 type Params = Promise<{ slug: string }>
 
@@ -22,7 +24,14 @@ async function findReadablePost(slug: string) {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { post } = await findReadablePost((await params).slug)
-  return { title: `${post.title} | perfan`, description: post.summary }
+  const images = post.cover ? [post.cover] : []
+  return {
+    metadataBase: new URL(siteOrigin),
+    title: `${post.title} | perfan`,
+    description: post.summary,
+    openGraph: { type: 'article', title: post.title, description: post.summary, images },
+    twitter: { card: post.cover ? 'summary_large_image' : 'summary' },
+  }
 }
 
 export default async function BlogPostPage({ params }: { params: Params }) {
@@ -35,6 +44,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       <article>
         <header>
           <h1>{post.title}</h1>
+          {post.cover && <PostCover src={post.cover} displayWidth={768} />}
           <p>
             <time dateTime={post.date}>{post.date}</time> · {readingMinutes}분
             {drafts.has(post.slug) && <strong> · 미공개</strong>}

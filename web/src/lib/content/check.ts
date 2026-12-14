@@ -11,6 +11,7 @@ import { findPost, type Post } from './posts'
 import { renderMarkdown } from './render'
 
 const REMOTE_URL = /^https?:[/][/]/
+const VECTOR_IMAGE = /[.]svg$/i
 
 const FORBIDDEN_PATTERNS = [
   { label: 'TODO가 남아 있습니다', pattern: /\bTODO\b/ },
@@ -91,8 +92,13 @@ function findMarkdownProblems(post: Post, root: string) {
       checkImage(url)
     }
   })
-  if (post.cover) {
+  if (!post.cover) {
+    problems.push(`cover가 없습니다. ../assets/${post.slug}/cover.png를 넣습니다`)
+  } else {
     checkImage(post.cover)
+    if (VECTOR_IMAGE.test(post.cover)) {
+      problems.push(`cover에는 SVG를 쓸 수 없습니다. 링크 미리보기에 보이도록 PNG로 바꿉니다: ${post.cover}`)
+    }
   }
   return [...new Set(problems)]
 }

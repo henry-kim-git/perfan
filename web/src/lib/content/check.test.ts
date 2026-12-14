@@ -3,13 +3,15 @@ import { describe, expect, test } from 'vitest'
 import { findContentProblems } from './check'
 import { createContentRoot, post, SVG_40_BY_20 } from './fixtures'
 
-const FRONTMATTER = 'title: 제목\ndate: 2026-01-01\nsummary: 요약'
+const REQUIRED = 'title: 제목\ndate: 2026-01-01\nsummary: 요약'
+const FRONTMATTER = `${REQUIRED}\ncover: ../assets/a-post/cover.png`
 
 const problemsOf = (body: string, frontmatter = FRONTMATTER) =>
   findContentProblems(
     createContentRoot({
       'posts/a-post.md': post(frontmatter, body),
       'assets/a-post/ok.svg': SVG_40_BY_20,
+      'assets/a-post/cover.png': 'png',
       'assets/other-post/ok.svg': SVG_40_BY_20,
     }),
   )
@@ -23,7 +25,7 @@ describe('글 검사', () => {
       '```bash\n# 주석은 제목이 아니다\nnpm i react@19.3.1 && curl user@example.com\n```',
     ].join('\n\n')
 
-    expect(await problemsOf(body, `${FRONTMATTER}\ncover: ../assets/a-post/ok.svg`)).toEqual([])
+    expect(await problemsOf(body)).toEqual([])
   })
 
   test.each([
@@ -34,7 +36,7 @@ describe('글 검사', () => {
     ['대체 텍스트 누락', '![](../assets/a-post/ok.svg)', /대체 텍스트/],
     ['본문 H1', '# 큰 제목', /H1/],
     ['원시 HTML', '<div>내용</div>', /HTML/],
-    ['남은 TODO', 'TODO 수치 확인', /TODO.*7번째 줄/],
+    ['남은 TODO', 'TODO 수치 확인', /TODO.*8번째 줄/],
     ['이메일 주소', '연락처 someone@company.co.kr', /이메일/],
     ['사설 IP', '서버는 192.168.0.12 입니다', /사설 IP/],
     ['액세스 키', 'AKIAABCDEFGHIJKLMNOP', /키/],
@@ -53,9 +55,18 @@ describe('글 검사', () => {
   })
 
   test('없는 cover 이미지를 알린다', async () => {
-    const problems = await problemsOf('본문', `${FRONTMATTER}\ncover: ../assets/a-post/missing.svg`)
+    const problems = await problemsOf('본문', `${REQUIRED}\ncover: ../assets/a-post/missing.png`)
 
-    expect(problems).toEqual([expect.stringContaining('missing.svg')])
+    expect(problems).toEqual([expect.stringContaining('missing.png')])
+  })
+
+  test.each([
+    ['cover가 없으면', REQUIRED, /cover가 없습니다/],
+    ['cover가 SVG면', `${REQUIRED}\ncover: ../assets/a-post/ok.svg`, /SVG/],
+  ])('%s 문제로 알린다', async (_, frontmatter, message) => {
+    const problems = await problemsOf('본문', frontmatter)
+
+    expect(problems).toEqual([expect.stringMatching(message)])
   })
 
   test('글 하나가 잘못돼도 나머지 글까지 모두 검사한다', async () => {
@@ -63,7 +74,8 @@ describe('글 검사', () => {
       'posts/broken-front.md': post('title: 제목'),
       'posts/broken-yaml.md': post('title: [', '본문'),
       'posts/Bad_Name.md': post(FRONTMATTER),
-      'posts/has-heading.md': post(FRONTMATTER, '# 큰 제목'),
+      'posts/has-heading.md': post(`${REQUIRED}\ncover: ../assets/has-heading/cover.png`, '# 큰 제목'),
+      'assets/has-heading/cover.png': 'png',
     })
 
     const problems = await findContentProblems(root)
