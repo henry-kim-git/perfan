@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 final class ItunesResponses {
 
     private static final Pattern COMBINED_ARTIST_NAME = Pattern.compile(
-            " & |, |\\b(feat\\.|ft\\.|featuring )", Pattern.CASE_INSENSITIVE);
+            " & |, | x | × | with | vs\\.? |\\b(feat\\.|ft\\.|featuring )", Pattern.CASE_INSENSITIVE);
     private static final int DATE_LENGTH = 10;
     private static final String THUMBNAIL_SIZE = "100x100bb";
     private static final String COVER_SIZE = "600x600bb";

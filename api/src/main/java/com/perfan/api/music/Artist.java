@@ -45,6 +45,12 @@ public class Artist {
         return itunesId != null && itunesId.equals(this.itunesId);
     }
 
+    public void identifyBy(String itunesId) {
+        if (itunesId != null) {
+            this.itunesId = itunesId;
+        }
+    }
+
     public void rename(String name) {
         this.name = name;
     }

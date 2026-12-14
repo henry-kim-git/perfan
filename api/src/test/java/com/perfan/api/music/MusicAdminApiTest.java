@@ -129,6 +129,31 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 직접_입력과_iTunes의_같은_이름_아티스트는_하나로_합친다() throws Exception {
+        String manual = """
+                {"artist": {"name": "Radiohead"}, "album": {"title": "Demo"},
+                 "rating": 6, "body": "", "tags": [], "listenedOn": "2026-12-01"}
+                """;
+        createReview(manual);
+        createReview(ALBUM_REVIEW);
+        createReview(manual);
+
+        assertThat(count("artist")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT itunes_id FROM artist", String.class)).isEqualTo("100");
+    }
+
+    @Test
+    void 곡의_앨범과_다른_앨범_값은_덮어쓰지_않는다() throws Exception {
+        createReview(TRACK_REVIEW);
+
+        createReview(TRACK_REVIEW
+                .replace("\"200\"", "\"201\"")
+                .replace("OK Computer", "Other Collection"));
+
+        assertThat(jdbc.queryForObject("SELECT title FROM album", String.class)).isEqualTo("OK Computer");
+    }
+
+    @Test
     void 잘못된_평론_요청은_400이다() throws Exception {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 11"))
                 .andExpect(status().isBadRequest());

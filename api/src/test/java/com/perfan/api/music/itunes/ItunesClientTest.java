@@ -103,13 +103,15 @@ class ItunesClientTest {
         server.expect(requestTo(startsWith(SEARCH_URL))).andRespond(withSuccess("""
                 {"results": [
                   {"artistId": 1, "collectionId": 2, "artistName": "A feat. B", "collectionName": "C"},
-                  {"artistId": 3, "collectionId": 4, "artistName": "Daft Punk", "collectionName": "D"}
+                  {"artistId": 3, "collectionId": 4, "artistName": "Daft Punk", "collectionName": "D"},
+                  {"artistId": 5, "collectionId": 6, "artistName": "A x B", "collectionName": "E"},
+                  {"artistId": 7, "collectionId": 8, "artistName": "A with B", "collectionName": "F"}
                 ]}
                 """, JAVASCRIPT));
 
         assertThat(client.search(ItunesSearchType.ALBUM, "a"))
                 .extracting(result -> result.artist().itunesId())
-                .containsExactly(null, "3");
+                .containsExactly(null, "3", null, null);
     }
 
     @Test

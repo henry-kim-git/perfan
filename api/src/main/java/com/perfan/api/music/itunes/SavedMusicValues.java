@@ -37,8 +37,8 @@ public class SavedMusicValues {
                 .flatMap(albums::findByItunesId);
         return new ItunesSearchResult(
                 artistOf(result, track, album),
-                album.map(saved -> albumOf(saved)).orElse(result.album()),
-                track.map(saved -> trackOf(saved)).orElse(result.track()));
+                album.map(saved -> albumOf(saved, result.album())).orElse(result.album()),
+                track.map(saved -> trackOf(saved, result.track())).orElse(result.track()));
     }
 
     private ArtistRequest artistOf(ItunesSearchResult result, Optional<Track> track, Optional<Album> album) {
@@ -54,11 +54,23 @@ public class SavedMusicValues {
         return new ArtistRequest(name, found.itunesId(), found.imageUrl());
     }
 
-    private static AlbumRequest albumOf(Album album) {
-        return new AlbumRequest(album.getTitle(), album.getReleaseDate(), album.getCoverUrl(), album.getItunesId());
+    private static AlbumRequest albumOf(Album saved, AlbumRequest found) {
+        return new AlbumRequest(
+                saved.getTitle(),
+                savedOrFound(saved.getReleaseDate(), found.releaseDate()),
+                savedOrFound(saved.getCoverUrl(), found.coverUrl()),
+                saved.getItunesId());
     }
 
-    private static TrackRequest trackOf(Track track) {
-        return new TrackRequest(track.getTitle(), track.getTrackNo(), track.getDurationMs(), track.getItunesId());
+    private static TrackRequest trackOf(Track saved, TrackRequest found) {
+        return new TrackRequest(
+                saved.getTitle(),
+                savedOrFound(saved.getTrackNo(), found.trackNo()),
+                savedOrFound(saved.getDurationMs(), found.durationMs()),
+                saved.getItunesId());
+    }
+
+    private static <T> T savedOrFound(T saved, T found) {
+        return saved != null ? saved : found;
     }
 }

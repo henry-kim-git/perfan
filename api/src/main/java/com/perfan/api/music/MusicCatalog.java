@@ -3,6 +3,7 @@ package com.perfan.api.music;
 import com.perfan.api.music.MusicWriteRequests.AlbumRequest;
 import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
@@ -51,7 +52,7 @@ public class MusicCatalog {
         if (album != null) {
             if (existing.getAlbum() == null) {
                 existing.attachTo(albumOfTrack(existing.getArtist(), album));
-            } else {
+            } else if (Objects.equals(existing.getAlbum().getItunesId(), album.itunesId())) {
                 updated(existing.getAlbum(), album);
             }
         }
@@ -86,6 +87,7 @@ public class MusicCatalog {
         return findSaved(artist)
                 .map(existing -> {
                     existing.rename(artist.name());
+                    existing.identifyBy(artist.itunesId());
                     return existing;
                 })
                 .orElseGet(() -> artists.save(new Artist(artist.name(), artist.itunesId(), artist.imageUrl())));
@@ -93,8 +95,9 @@ public class MusicCatalog {
 
     private Optional<Artist> findSaved(ArtistRequest artist) {
         return artist.itunesId() == null
-                ? artists.findFirstByNameAndItunesIdIsNullOrderById(artist.name())
-                : artists.findByItunesId(artist.itunesId());
+                ? artists.findFirstByNameOrderById(artist.name())
+                : artists.findByItunesId(artist.itunesId())
+                        .or(() -> artists.findFirstByNameAndItunesIdIsNullOrderById(artist.name()));
     }
 
     private static <T> Optional<T> findByItunesId(String itunesId, Function<String, Optional<T>> finder) {

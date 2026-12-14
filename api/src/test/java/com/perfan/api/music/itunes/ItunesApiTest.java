@@ -98,4 +98,21 @@ class ItunesApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$[0].track.title").value("밤편지"))
                 .andExpect(jsonPath("$[0].track.itunesId").value("300"));
     }
+
+    @Test
+    void 저장해_둔_값이_비어_있으면_검색_결과로_채운다() throws Exception {
+        transaction.executeWithoutResult(tx -> catalog.upsertTrack(
+                new ArtistRequest("아이유", "100", null),
+                new AlbumRequest("팔레트", null, null, "200"),
+                new TrackRequest("밤편지", null, null, "300")));
+        when(itunes.search(ItunesSearchType.TRACK, "night")).thenReturn(List.of(found()));
+
+        searchAsAdmin("track", "night")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].album.title").value("팔레트"))
+                .andExpect(jsonPath("$[0].album.releaseDate").value("2017-04-21"))
+                .andExpect(jsonPath("$[0].album.coverUrl").value("https://img/itunes"))
+                .andExpect(jsonPath("$[0].track.trackNo").value(9))
+                .andExpect(jsonPath("$[0].track.durationMs").value(253000));
+    }
 }

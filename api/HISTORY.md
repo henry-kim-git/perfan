@@ -12,6 +12,7 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [규칙] 관리자가 아닌 토큰은 403이 아니라 401(인증되지 않음으로 처리) — 관리자 API 테스트는 401로 기대 (auth/JwtCookieAuthenticationFilter)
 - [결정] itunesId는 숫자만 허용 — 빈 문자열이 저장되면 unique 제약에 걸려 두 번째 저장부터 실패 (music/MusicWriteRequests)
 - [결정] 음악 검색은 Spotify 대신 iTunes — Spotify Web API는 앱 소유자 Premium이 없으면 모두 403. KR 스토어는 결과가 비어 US를 씀 (music/itunes)
-- [규칙] 아티스트 이름에 `&`, `, `, `feat.`가 있으면 itunesId를 버린다 — iTunes는 합작 곡에 대표 아티스트 ID를 줘서, 저장하면 그 아티스트 이름이 합작 표기로 덮임 (music/itunes/ItunesResponses)
+- [규칙] 아티스트 이름에 `&`, `, `, `feat.`, ` x `, ` × `, ` with `, ` vs `가 있으면 itunesId를 버린다 — iTunes는 합작 곡에 대표 아티스트 ID를 줘서, 저장하면 그 아티스트 이름이 합작 표기로 덮임 (music/itunes/ItunesResponses)
 - [결정] 아티스트 이름은 itunesId가 같을 때만 바꾸고, 다르면 앨범·곡을 다른 아티스트로 옮김 — 컴필레이션 앨범이 곡 아티스트 소유로 생겨 이름을 덮으면 그 아티스트의 모든 평론이 바뀜 (music/MusicCatalog)
 - [결정] 곡 검색 결과의 releaseDate는 앨범에 쓰지 않음 — 선공개 싱글은 곡 날짜가 앨범 발매일보다 앞섬 (music/itunes/ItunesResponses)
+- [결정] 아티스트는 itunesId가 없으면 이름으로도 연결한다 — 직접 입력과 iTunes가 따로 생기면 이름 수정이 일부 평론에만 반영됨, 동명이인 합쳐짐은 감수 (music/MusicCatalog)
