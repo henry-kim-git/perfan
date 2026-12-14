@@ -42,19 +42,33 @@ public class Track {
     @Column(name = "duration_ms")
     private Integer durationMs;
 
-    @Column(name = "spotify_id", length = 64)
-    private String spotifyId;
+    @Column(name = "itunes_id", length = 64)
+    private String itunesId;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public Track(Artist artist, Album album, String title, Integer trackNo, Integer durationMs, String spotifyId) {
+    public Track(Artist artist, Album album, String title, Integer trackNo, Integer durationMs, String itunesId) {
         this.artist = artist;
         this.album = album;
         this.title = title;
         this.trackNo = trackNo;
         this.durationMs = durationMs;
-        this.spotifyId = spotifyId;
+        this.itunesId = itunesId;
+    }
+
+    public void update(String title, Integer trackNo, Integer durationMs) {
+        this.title = title;
+        if (trackNo != null) {
+            this.trackNo = trackNo;
+        }
+        if (durationMs != null) {
+            this.durationMs = durationMs;
+        }
+    }
+
+    public void attachTo(Album album) {
+        this.album = album;
     }
 }

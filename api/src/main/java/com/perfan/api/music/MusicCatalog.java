@@ -5,7 +5,6 @@ import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,33 +21,73 @@ public class MusicCatalog {
     }
 
     public Album upsertAlbum(ArtistRequest artist, AlbumRequest album) {
-        return findOrCreate(album.spotifyId(), albums::findBySpotifyId, () -> albums.save(new Album(
-                upsertArtist(artist), album.title(), album.releaseDate(), album.coverUrl(), album.spotifyId())));
+        return findByItunesId(album.itunesId(), albums::findByItunesId)
+                .map(existing -> {
+                    existing.getArtist().rename(artist.name());
+                    return updated(existing, album);
+                })
+                .orElseGet(() -> createAlbum(upsertArtist(artist), album));
     }
 
     public Track upsertTrack(ArtistRequest artist, AlbumRequest album, TrackRequest track) {
-        return findOrCreate(track.spotifyId(), tracks::findBySpotifyId, () -> tracks.save(new Track(
-                upsertArtist(artist),
-                album == null ? null : upsertAlbum(artist, album),
-                track.title(),
-                track.trackNo(),
-                track.durationMs(),
-                track.spotifyId())));
+        return findByItunesId(track.itunesId(), tracks::findByItunesId)
+                .map(existing -> updated(existing, artist, album, track))
+                .orElseGet(() -> createTrack(upsertArtist(artist), album, track));
     }
 
     public Optional<Track> findTrack(long id) {
         return tracks.findById(id);
     }
 
-    private Artist upsertArtist(ArtistRequest artist) {
-        return findOrCreate(artist.spotifyId(), artists::findBySpotifyId,
-                () -> artists.save(new Artist(artist.name(), artist.spotifyId(), artist.imageUrl())));
+    private Track createTrack(Artist artist, AlbumRequest album, TrackRequest track) {
+        return tracks.save(new Track(
+                artist,
+                album == null ? null : albumOfTrack(artist, album),
+                track.title(),
+                track.trackNo(),
+                track.durationMs(),
+                track.itunesId()));
     }
 
-    private static <T> T findOrCreate(String spotifyId, Function<String, Optional<T>> finder, Supplier<T> creator) {
-        if (spotifyId == null) {
-            return creator.get();
+    private Track updated(Track existing, ArtistRequest artist, AlbumRequest album, TrackRequest track) {
+        existing.getArtist().rename(artist.name());
+        existing.update(track.title(), track.trackNo(), track.durationMs());
+        if (album != null) {
+            if (existing.getAlbum() == null) {
+                existing.attachTo(albumOfTrack(existing.getArtist(), album));
+            } else {
+                updated(existing.getAlbum(), album);
+            }
         }
-        return finder.apply(spotifyId).orElseGet(creator);
+        return existing;
+    }
+
+    private Album albumOfTrack(Artist trackArtist, AlbumRequest album) {
+        return findByItunesId(album.itunesId(), albums::findByItunesId)
+                .map(existing -> updated(existing, album))
+                .orElseGet(() -> createAlbum(trackArtist, album));
+    }
+
+    private Album createAlbum(Artist artist, AlbumRequest album) {
+        return albums.save(new Album(
+                artist, album.title(), album.releaseDate(), album.coverUrl(), album.itunesId()));
+    }
+
+    private Album updated(Album existing, AlbumRequest album) {
+        existing.update(album.title(), album.releaseDate(), album.coverUrl());
+        return existing;
+    }
+
+    private Artist upsertArtist(ArtistRequest artist) {
+        return findByItunesId(artist.itunesId(), artists::findByItunesId)
+                .map(existing -> {
+                    existing.rename(artist.name());
+                    return existing;
+                })
+                .orElseGet(() -> artists.save(new Artist(artist.name(), artist.itunesId(), artist.imageUrl())));
+    }
+
+    private static <T> Optional<T> findByItunesId(String itunesId, Function<String, Optional<T>> finder) {
+        return itunesId == null ? Optional.empty() : finder.apply(itunesId);
     }
 }

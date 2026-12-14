@@ -31,7 +31,7 @@ public record PlaylistDetailResponse(
             String artistName,
             String albumTitle,
             String coverUrl,
-            String spotifyId) {
+            String itunesId) {
 
         static Item from(PlaylistItem item) {
             Track track = item.getTrack();
@@ -44,7 +44,7 @@ public record PlaylistDetailResponse(
                     track.getArtist().getName(),
                     album == null ? null : album.getTitle(),
                     album == null ? null : album.getCoverUrl(),
-                    track.getSpotifyId());
+                    track.getItunesId());
         }
     }
 }

@@ -37,8 +37,8 @@ class MusicApiTest extends PostgresIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         jdbc.execute("TRUNCATE playlist_item, playlist, review, track, album, artist CASCADE");
         artist = artists.save(new Artist("Radiohead", "artist-sp", null));
-        album = albums.save(new Album(artist, "OK Computer", LocalDate.of(1997, 5, 21), "https://img/ok.jpg", "album-sp"));
-        track = tracks.save(new Track(artist, album, "Airbag", 1, 284_000, "track-sp"));
+        album = albums.save(new Album(artist, "OK Computer", LocalDate.of(1997, 5, 21), "https://img/ok.jpg", "1001"));
+        track = tracks.save(new Track(artist, album, "Airbag", 1, 284_000, "2001"));
     }
 
     Review albumReview(int rating, LocalDate listenedOn, String... tags) {
@@ -83,7 +83,7 @@ class MusicApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.items[0].target.title").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].target.artistName").value("Radiohead"))
                 .andExpect(jsonPath("$.items[0].target.coverUrl").value("https://img/ok.jpg"))
-                .andExpect(jsonPath("$.items[0].target.spotifyId").value("album-sp"))
+                .andExpect(jsonPath("$.items[0].target.itunesId").value("1001"))
                 .andExpect(jsonPath("$.items[0].target.albumTitle").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].target.releaseDate").value("1997-05-21"));
     }
@@ -95,7 +95,7 @@ class MusicApiTest extends PostgresIntegrationTest {
         mvc.perform(get("/api/music/reviews"))
                 .andExpect(jsonPath("$.items[0].type").value("track"))
                 .andExpect(jsonPath("$.items[0].target.title").value("Airbag"))
-                .andExpect(jsonPath("$.items[0].target.spotifyId").value("track-sp"))
+                .andExpect(jsonPath("$.items[0].target.itunesId").value("2001"))
                 .andExpect(jsonPath("$.items[0].target.albumTitle").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].target.coverUrl").value("https://img/ok.jpg"));
     }
@@ -178,7 +178,7 @@ class MusicApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.items[0].artistName").value("Radiohead"))
                 .andExpect(jsonPath("$.items[0].albumTitle").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].coverUrl").value("https://img/ok.jpg"))
-                .andExpect(jsonPath("$.items[0].spotifyId").value("track-sp"))
+                .andExpect(jsonPath("$.items[0].itunesId").value("2001"))
                 .andExpect(jsonPath("$.items[1].coverUrl").doesNotExist());
 
         mvc.perform(get("/api/music/playlists/{slug}", "missing"))

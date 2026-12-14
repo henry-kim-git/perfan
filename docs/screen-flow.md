@@ -37,7 +37,7 @@ flowchart TD
     Admin --> Posts["/admin/posts 글 목록 + 노출 토글 · 게시일"]
     Admin --> Reviews["평론 목록/작성/수정/삭제"]
     Admin --> Playlists["플레이리스트 편집"]
-    Reviews --> Search["Spotify 검색"]
+    Reviews --> Search["iTunes 검색"]
     Playlists --> Search
     Search -->|선택 → 폼 자동 채우기| Reviews
     Search -->|선택 → 곡 추가| Playlists
@@ -56,6 +56,6 @@ flowchart TD
 | `/music` | `GET /api/music/reviews`, `GET /api/music/reviews/{id}`, `GET /api/music/playlists`, `GET /api/music/playlists/{slug}` |
 | `/admin/login` | `GET /api/auth/oauth2/authorization/google`, `GET /api/auth/me` |
 | `/admin/posts` 글 | `GET /api/admin/posts`, `PATCH /api/admin/posts/{slug}/visibility`, `PATCH /api/admin/posts/{slug}/published-date` |
-| `/admin` 평론 | `POST/PUT/DELETE /api/admin/reviews`, `GET /api/admin/spotify/search`, `POST /api/admin/albums`, `POST /api/admin/tracks` |
-| `/admin` 플레이리스트 | `POST/PUT/DELETE /api/admin/playlists`, `PUT /api/admin/playlists/{id}/items`, Spotify 검색·`POST /api/admin/tracks` |
+| `/admin` 평론 | `POST/PUT/DELETE /api/admin/reviews`, `GET /api/admin/itunes/search`, `POST /api/admin/albums`, `POST /api/admin/tracks` |
+| `/admin` 플레이리스트 | `POST/PUT/DELETE /api/admin/playlists`, `PUT /api/admin/playlists/{id}/items`, iTunes 검색·`POST /api/admin/tracks` |
 | 공통 | `POST /api/auth/logout` |

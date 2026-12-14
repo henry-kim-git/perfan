@@ -41,9 +41,9 @@
 | `PUT /api/admin/playlists/{id}` | 메타 수정 |
 | `DELETE /api/admin/playlists/{id}` | 삭제(항목 cascade) |
 | `PUT /api/admin/playlists/{id}/items` | 항목 일괄 교체 `[{trackId, position, comment}]` (순서 재배치 포함) |
-| `GET /api/admin/spotify/search?q=&type=album\|track` | 서버가 Spotify(client-credentials)로 검색, 폼 자동 채우기용 결과 반환. 시크릿은 환경변수만 |
-| `POST /api/admin/albums` | 앨범 등록/upsert (`spotifyId` 기준). 수동 입력 폴백 겸용. 아티스트 upsert 포함 |
-| `POST /api/admin/tracks` | 곡 등록/upsert (`spotifyId` 기준) |
+| `GET /api/admin/itunes/search?q=&type=album\|track` | 서버가 iTunes Search API(US 스토어, 키 없음)로 검색, 저장해 둔 곡·앨범은 고친 값으로 반환 |
+| `POST /api/admin/albums` | 앨범 등록/upsert (`itunesId` 기준). 수동 입력 폴백 겸용. 아티스트 upsert 포함 |
+| `POST /api/admin/tracks` | 곡 등록/upsert (`itunesId` 기준) |
 
 ## 구현 시 주의
 - `SecurityConfig`는 `GET /api/**`를 `permitAll`하므로 `/api/admin/**` → `hasRole('ADMIN')` 규칙이 그 **앞에** 있어야 한다.

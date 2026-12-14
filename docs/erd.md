@@ -22,7 +22,7 @@ erDiagram
     ARTIST {
         bigint id PK
         varchar name
-        varchar spotify_id UK
+        varchar itunes_id UK
         varchar image_url
         timestamptz created_at
     }
@@ -32,7 +32,7 @@ erDiagram
         varchar title
         date release_date
         varchar cover_url
-        varchar spotify_id UK
+        varchar itunes_id UK
         timestamptz created_at
     }
     TRACK {
@@ -42,7 +42,7 @@ erDiagram
         varchar title
         int track_no
         int duration_ms
-        varchar spotify_id UK
+        varchar itunes_id UK
         timestamptz created_at
     }
     REVIEW {
@@ -80,9 +80,9 @@ erDiagram
 | 테이블 | 제약 / 인덱스 |
 |---|---|
 | `post_visibility` | PK(slug). `visible` 기본 false. **행이 없으면 미노출** |
-| `artist` | `spotify_id` UNIQUE (NULL 허용 = 수동 입력) |
-| `album` | FK `artist_id` RESTRICT, `spotify_id` UNIQUE |
-| `track` | FK `artist_id` RESTRICT, FK `album_id` RESTRICT (NULL 허용 = 싱글/수동), `spotify_id` UNIQUE |
+| `artist` | `itunes_id` UNIQUE (NULL 허용 = 수동 입력) |
+| `album` | FK `artist_id` RESTRICT, `itunes_id` UNIQUE |
+| `track` | FK `artist_id` RESTRICT, FK `album_id` RESTRICT (NULL 허용 = 싱글/수동), `itunes_id` UNIQUE |
 | `review` | `CHECK (num_nonnulls(album_id, track_id) = 1)` — 앨범 XOR 곡. `CHECK (rating BETWEEN 1 AND 10)` — 0.5점 단위를 ×2로 저장(화면 표시는 `/2`). FK RESTRICT. 인덱스: `listened_on DESC`, `GIN(tags)`, `album_id`, `track_id` |
 | `playlist` | `slug` UNIQUE. 시즌 컬렉션은 정의하지 않음(필요해지면 확장) |
 | `playlist_item` | FK `playlist_id` ON DELETE CASCADE, FK `track_id` RESTRICT. `UNIQUE(playlist_id, position) DEFERRABLE INITIALLY DEFERRED` — 한 트랜잭션에서 순서 재배치 가능 |
