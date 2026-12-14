@@ -4,6 +4,7 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.ErrorResponse;
@@ -30,6 +31,12 @@ public class GlobalExceptionHandler {
                 .map(GlobalExceptionHandler::describe)
                 .collect(Collectors.joining(", "));
         return ResponseEntity.badRequest().body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, message));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody() {
+        return ResponseEntity.badRequest()
+                .body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, "요청 본문을 읽을 수 없습니다"));
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,5 +1,6 @@
 package com.perfan.api.post;
 
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -27,9 +28,20 @@ public class PostVisibilityService {
 
     @Transactional
     public PostVisibility changeVisible(String slug, boolean visible) {
-        PostVisibility post = repository.findById(slug)
-                .orElseGet(() -> repository.save(new PostVisibility(slug)));
+        PostVisibility post = findOrCreate(slug);
         post.changeVisible(visible);
         return post;
+    }
+
+    @Transactional
+    public PostVisibility changePublishedDate(String slug, LocalDate publishedDate) {
+        PostVisibility post = findOrCreate(slug);
+        post.changePublishedDate(publishedDate);
+        return post;
+    }
+
+    private PostVisibility findOrCreate(String slug) {
+        return repository.findById(slug)
+                .orElseGet(() -> repository.save(new PostVisibility(slug)));
     }
 }

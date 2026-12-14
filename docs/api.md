@@ -33,6 +33,7 @@
 |---|---|
 | `GET /api/admin/posts` | 글 slug별 노출 상태(`post_visibility`) 목록 |
 | `PATCH /api/admin/posts/{slug}/visibility` | `{ "visible": true }` — 행이 없으면 생성, 공개 시 `published_at` 기록, 웹 캐시 재검증 트리거 |
+| `PATCH /api/admin/posts/{slug}/published-date` | `{ "publishedDate": "YYYY-MM-DD" }` — Asia/Seoul 0시로 `published_at` 저장, 행이 없으면 미노출로 생성, 웹 캐시 재검증 트리거. 블로그는 이 날짜를 표시·정렬에 사용 |
 | `POST /api/admin/reviews` | 평론 작성 `{ albumId | trackId, rating, body, tags[], listenedOn }` (둘 중 정확히 하나) |
 | `PUT /api/admin/reviews/{id}` | 평론 수정 |
 | `DELETE /api/admin/reviews/{id}` | 평론 삭제 |

@@ -9,7 +9,7 @@ describe('글 로더', () => {
   test('날짜 최신순으로 목록을 주고 선택 값은 기본값을 채운다', () => {
     const root = createContentRoot({
       'posts/older-post.md': post(valid('2026-01-02')),
-      'posts/newer-post.md': post(valid('2026-03-04', '\ntags: [java, spring]\nseries: 연재\ncover: ../assets/newer-post/a.png')),
+      'posts/newer-post.md': post(valid('2026-03-04', '\ntags: [java, spring]\ncover: ../assets/newer-post/a.png')),
       'posts/.gitkeep': '',
     })
 
@@ -19,10 +19,9 @@ describe('글 로더', () => {
     expect(posts[0]).toMatchObject({
       date: '2026-03-04',
       tags: ['java', 'spring'],
-      series: '연재',
       cover: '/blog-assets/newer-post/a.png',
     })
-    expect(posts[1]).toMatchObject({ title: '제목', summary: '요약', tags: [], series: null, cover: null })
+    expect(posts[1]).toMatchObject({ title: '제목', summary: '요약', tags: [], cover: null })
   })
 
   test('콘텐츠 폴더가 없거나 비어 있으면 빈 목록이다', () => {

@@ -13,7 +13,6 @@ export type Post = {
   date: string
   summary: string
   tags: string[]
-  series: string | null
   cover: string | null
   body: string
 }
@@ -26,8 +25,10 @@ export function listPosts(root = defaultContentRoot()): Post[] {
   return readdirSync(directory)
     .filter((file) => file.endsWith(POST_EXTENSION))
     .map((file) => readPost(directory, file))
-    .toSorted((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug))
+    .toSorted(byNewest)
 }
+
+export const byNewest = (a: Post, b: Post) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug)
 
 export function findPost(slug: string, root = defaultContentRoot()): Post | null {
   const directory = path.join(root, 'posts')
@@ -72,7 +73,6 @@ function readPost(directory: string, file: string): Post {
     date: toIsoDate(data.date) ?? fail('date는 YYYY-MM-DD 형식이어야 합니다'),
     summary: requiredText('summary'),
     tags: tags as string[],
-    series: optionalText('series'),
     cover: cover && toAssetUrl(cover),
     body: content,
   }

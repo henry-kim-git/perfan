@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { adjacentPosts, filterPosts } from '@/lib/content/blog'
-import { findPost, listPosts } from '@/lib/content/posts'
+import { loadBlog } from '@/lib/content/load-blog'
+import { PostCover } from '@/lib/content/post-cover'
 import { renderMarkdown } from '@/lib/content/render'
-import { fetchVisibleSlugs } from '@/lib/content/visibility'
+import { siteOrigin } from '@/lib/site-origin'
 
 type Params = Promise<{ slug: string }>
 
@@ -12,23 +13,30 @@ export function generateStaticParams() {
   return []
 }
 
-async function findVisiblePost(slug: string) {
-  const post = findPost(slug)
-  if (!post || !(await fetchVisibleSlugs()).has(slug)) {
+async function findReadablePost(slug: string) {
+  const blog = await loadBlog()
+  const post = blog.posts.find((each) => each.slug === slug)
+  if (!post || !blog.readable.has(slug)) {
     notFound()
   }
-  return post
+  return { post, ...blog }
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const post = await findVisiblePost((await params).slug)
-  return { title: `${post.title} | perfan`, description: post.summary }
+  const { post } = await findReadablePost((await params).slug)
+  const images = post.cover ? [post.cover] : []
+  return {
+    metadataBase: new URL(siteOrigin),
+    title: `${post.title} | perfan`,
+    description: post.summary,
+    openGraph: { type: 'article', title: post.title, description: post.summary, images },
+    twitter: { card: post.cover ? 'summary_large_image' : 'summary' },
+  }
 }
 
 export default async function BlogPostPage({ params }: { params: Params }) {
-  const post = await findVisiblePost((await params).slug)
-  const visibleSlugs = await fetchVisibleSlugs()
-  const { newer, older } = adjacentPosts(filterPosts(listPosts(), visibleSlugs), post.slug)
+  const { post, posts, readable, drafts } = await findReadablePost((await params).slug)
+  const { newer, older } = adjacentPosts(filterPosts(posts, readable), post.slug)
   const { content, toc, readingMinutes } = await renderMarkdown(post.body)
 
   return (
@@ -36,14 +44,10 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       <article>
         <header>
           <h1>{post.title}</h1>
+          {post.cover && <PostCover src={post.cover} displayWidth={768} />}
           <p>
             <time dateTime={post.date}>{post.date}</time> · {readingMinutes}분
-            {post.series && (
-              <>
-                {' · '}
-                <Link href={`/blog?${new URLSearchParams({ series: post.series })}`}>{post.series}</Link>
-              </>
-            )}
+            {drafts.has(post.slug) && <strong> · 미공개</strong>}
           </p>
           {post.tags.length > 0 && (
             <p>
