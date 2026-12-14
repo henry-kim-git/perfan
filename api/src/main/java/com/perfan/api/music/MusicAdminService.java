@@ -64,13 +64,20 @@ public class MusicAdminService {
         playlist.clearItems();
         int position = FIRST_POSITION;
         for (PlaylistItemRequest request : requests) {
-            Track track = catalog.upsertTrack(request.artist(), request.album(), request.track());
-            playlist.addItem(track, position++, request.comment());
+            playlist.addItem(trackOf(request), position++, request.comment());
         }
     }
 
     public void deletePlaylist(String slug) {
         playlists.delete(findPlaylist(slug));
+    }
+
+    private Track trackOf(PlaylistItemRequest request) {
+        if (!request.isExistingTrack()) {
+            return catalog.upsertTrack(request.artist(), request.album(), request.track());
+        }
+        return catalog.findTrack(request.trackId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "곡을 찾을 수 없습니다"));
     }
 
     private Playlist findPlaylist(String slug) {

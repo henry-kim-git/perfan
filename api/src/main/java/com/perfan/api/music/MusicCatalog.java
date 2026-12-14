@@ -36,6 +36,10 @@ public class MusicCatalog {
                 track.spotifyId())));
     }
 
+    public Optional<Track> findTrack(long id) {
+        return tracks.findById(id);
+    }
+
     private Artist upsertArtist(ArtistRequest artist) {
         return findOrCreate(artist.spotifyId(), artists::findBySpotifyId,
                 () -> artists.save(new Artist(artist.name(), artist.spotifyId(), artist.imageUrl())));

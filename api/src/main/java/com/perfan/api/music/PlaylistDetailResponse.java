@@ -7,6 +7,7 @@ public record PlaylistDetailResponse(
         String title,
         String description,
         String spotifyUrl,
+        int sortOrder,
         int trackCount,
         List<Item> items) {
 
@@ -17,11 +18,13 @@ public record PlaylistDetailResponse(
                 playlist.getTitle(),
                 playlist.getDescription(),
                 playlist.getSpotifyUrl(),
+                playlist.getSortOrder(),
                 items.size(),
                 items);
     }
 
     public record Item(
+            long trackId,
             int position,
             String comment,
             String title,
@@ -34,6 +37,7 @@ public record PlaylistDetailResponse(
             Track track = item.getTrack();
             Album album = track.getAlbum();
             return new Item(
+                    track.getId(),
                     item.getPosition(),
                     item.getComment(),
                     track.getTitle(),

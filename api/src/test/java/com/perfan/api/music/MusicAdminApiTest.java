@@ -43,6 +43,10 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
              "rating": 8, "body": "", "tags": [], "listenedOn": "2026-12-02"}
             """;
 
+    static final String MANUAL_ITEM = """
+            [{"artist": {"name": "Indie"}, "track": {"title": "Demo Song", "trackNo": 3}}]
+            """;
+
     @Autowired WebApplicationContext context;
     @Autowired JwtTokenProvider tokenProvider;
     @Autowired JdbcTemplate jdbc;
@@ -234,5 +238,60 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         asAdmin(put("/api/admin/music/playlists/{slug}/items", "carols"), """
                 [{"artist": {"name": "Wham!"}}]
                 """).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 플레이리스트_응답은_sortOrder와_trackId를_담는다() throws Exception {
+        createCarols();
+
+        replaceItems(MANUAL_ITEM)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sortOrder").value(1))
+                .andExpect(jsonPath("$.items[0].trackId").isNumber());
+    }
+
+    @Test
+    void trackId로_보낸_항목은_기존_곡을_재사용한다() throws Exception {
+        createCarols();
+        int trackId = firstTrackId(replaceItems(MANUAL_ITEM));
+
+        replaceItems("[{\"trackId\": %d, \"comment\": \"다시\"}]".formatted(trackId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].trackId").value(trackId))
+                .andExpect(jsonPath("$.items[0].title").value("Demo Song"))
+                .andExpect(jsonPath("$.items[0].comment").value("다시"));
+
+        assertThat(count("track")).isEqualTo(1);
+        assertThat(count("artist")).isEqualTo(1);
+    }
+
+    @Test
+    void 잘못된_곡_참조는_400이고_기존_항목을_유지한다() throws Exception {
+        createCarols();
+        int trackId = firstTrackId(replaceItems(MANUAL_ITEM));
+
+        replaceItems("[{\"trackId\": 999999}]").andExpect(status().isBadRequest());
+        replaceItems("""
+                [{"trackId": %d, "artist": {"name": "Indie"}, "track": {"title": "Demo Song"}}]
+                """.formatted(trackId))
+                .andExpect(status().isBadRequest());
+        replaceItems("[{\"comment\": \"곡 없음\"}]").andExpect(status().isBadRequest());
+
+        assertThat(count("playlist_item")).isEqualTo(1);
+        assertThat(count("track")).isEqualTo(1);
+    }
+
+    void createCarols() throws Exception {
+        asAdmin(post("/api/admin/music/playlists"), """
+                {"slug": "carols", "title": "캐럴", "description": "", "sortOrder": 1}
+                """).andExpect(status().isCreated());
+    }
+
+    ResultActions replaceItems(String body) throws Exception {
+        return asAdmin(put("/api/admin/music/playlists/{slug}/items", "carols"), body);
+    }
+
+    int firstTrackId(ResultActions playlist) throws Exception {
+        return JsonPath.read(playlist.andReturn().getResponse().getContentAsString(), "$.items[0].trackId");
     }
 }

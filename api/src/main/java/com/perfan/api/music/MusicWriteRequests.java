@@ -81,9 +81,21 @@ public final class MusicWriteRequests {
     }
 
     public record PlaylistItemRequest(
-            @NotNull @Valid ArtistRequest artist,
+            Long trackId,
+            @Valid ArtistRequest artist,
             @Valid AlbumRequest album,
-            @NotNull @Valid TrackRequest track,
+            @Valid TrackRequest track,
             @Size(max = 500) String comment) {
+
+        @AssertTrue(message = "trackId 또는 artist와 track 중 한쪽만 보내야 합니다")
+        public boolean isSingleSongSource() {
+            return isExistingTrack()
+                    ? artist == null && album == null && track == null
+                    : artist != null && track != null;
+        }
+
+        public boolean isExistingTrack() {
+            return trackId != null;
+        }
     }
 }
