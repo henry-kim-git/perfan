@@ -99,3 +99,15 @@ export function fetchReviews(filter: MusicFilter) {
 export function fetchPlaylists() {
   return getJson<PlaylistSummary[]>('/api/music/playlists')
 }
+
+const REVIEW_ID_PATTERN = /^[1-9]\d{0,14}$/
+
+export async function fetchReview(id: string): Promise<Review | null> {
+  if (!REVIEW_ID_PATTERN.test(id)) return null
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}`, { cache: 'no-store' })
+  if (response.status === 404) return null
+  if (!response.ok) {
+    throw new Error(`GET /api/music/reviews/${id} failed with ${response.status}`)
+  }
+  return response.json()
+}
