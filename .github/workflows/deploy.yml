@@ -11,12 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Checkout private content
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.repository_owner }}/perfan-content
-          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
-          path: web/content
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -53,6 +47,22 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           source: deploy/Caddyfile,deploy/docker-compose.prod.yml
           target: ~/perfan
+      - name: Checkout private content
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/perfan-content
+          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          path: content-source
+      - name: Replace content on server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: content-source/posts,content-source/assets
+          target: ~/perfan/content
+          strip_components: 1
+          rm: true
       - name: Restart stack
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -66,6 +76,7 @@ jobs:
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
+            docker compose -f docker-compose.prod.yml up -d --force-recreate --no-deps web
             docker image prune -f
       - name: Smoke test
         run: |
