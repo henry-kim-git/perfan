@@ -83,12 +83,18 @@ public class MusicCatalog {
     }
 
     private Artist upsertArtist(ArtistRequest artist) {
-        return findByItunesId(artist.itunesId(), artists::findByItunesId)
+        return findSaved(artist)
                 .map(existing -> {
                     existing.rename(artist.name());
                     return existing;
                 })
                 .orElseGet(() -> artists.save(new Artist(artist.name(), artist.itunesId(), artist.imageUrl())));
+    }
+
+    private Optional<Artist> findSaved(ArtistRequest artist) {
+        return artist.itunesId() == null
+                ? artists.findFirstByNameAndItunesIdIsNullOrderById(artist.name())
+                : artists.findByItunesId(artist.itunesId());
     }
 
     private static <T> Optional<T> findByItunesId(String itunesId, Function<String, Optional<T>> finder) {

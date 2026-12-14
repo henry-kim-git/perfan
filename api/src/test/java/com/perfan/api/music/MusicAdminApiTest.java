@@ -116,7 +116,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void itunesId가_없으면_새로_만든다() throws Exception {
+    void itunesId가_없으면_이름이_같은_아티스트만_재사용한다() throws Exception {
         String withoutItunesId = """
                 {"artist": {"name": "Indie"}, "album": {"title": "Demo"},
                  "rating": 6, "body": "", "tags": [], "listenedOn": "2026-12-01"}
@@ -124,7 +124,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         createReview(withoutItunesId);
         createReview(withoutItunesId);
 
-        assertThat(count("artist")).isEqualTo(2);
+        assertThat(count("artist")).isEqualTo(1);
         assertThat(count("album")).isEqualTo(2);
     }
 
