@@ -38,11 +38,15 @@ jobs:
       - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy to Vercel
         id: deploy
-        run: echo "url=$(npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})" >> "$GITHUB_OUTPUT"
+        run: |
+          url=$(npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}) || exit 1
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test
+        env:
+          BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         run: |
           for i in $(seq 1 12); do
-            if curl -fsS "${{ steps.deploy.outputs.url }}/" > /dev/null; then
+            if curl -fsS -H "x-vercel-protection-bypass: $BYPASS_SECRET" "${{ steps.deploy.outputs.url }}/" > /dev/null; then
               echo "OK /"
               exit 0
             fi

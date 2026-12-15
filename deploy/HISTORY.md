@@ -11,3 +11,4 @@
 - [규칙] 로그인 리다이렉트는 상대 경로(use-relative-redirects)로 내려 브라우저의 Vercel 도메인 기준으로 풀리게 하고, 구글 redirect_uri는 프록시를 두 번 거쳐 forwarded 헤더를 믿기 어려우므로 OAUTH_REDIRECT_URI로 고정 (api/src/main/resources/application.yml)
 - [주의] /internal/revalidate는 Vercel에서 Caddy 차단이 없다 — REVALIDATE_SECRET으로만 보호됨 (web/src/app/internal/revalidate/route.ts)
 - [주의] Render 무료는 15분 무요청 시 잠들어 첫 접속이 1분 정도 느리고 512MB라 JAVA_TOOL_OPTIONS로 힙을 제한 (render.yaml)
+- [규칙] 배포 URL 스모크 테스트는 Deployment Protection에 막힐 수 있어 보호를 켰다면 VERCEL_AUTOMATION_BYPASS_SECRET 시크릿 등록 (.github/workflows/deploy.yml)
