@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import localFont from 'next/font/local'
+import { SiteFooter } from '@/components/layout/site-footer'
+import { SiteHeader } from '@/components/layout/site-header'
 import { Providers } from '@/lib/providers'
 import './globals.css'
 
@@ -15,8 +17,12 @@ const pretendard = localFont({
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className={pretendard.variable}>
-      <body>
-        <Providers>{children}</Providers>
+      <body className="flex min-h-dvh flex-col">
+        <SiteHeader />
+        <div className="flex-1">
+          <Providers>{children}</Providers>
+        </div>
+        <SiteFooter />
       </body>
     </html>
   )
