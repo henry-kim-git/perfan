@@ -32,7 +32,11 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - name: Check content
-        run: npm run check:content > /dev/null 2>&1 || { echo "글 검사 실패: 로컬에서 npm run check:content 로 확인하세요 (파일 이름은 공개 로그에 남기지 않음)"; exit 1; }
+        run: |
+          if ! npm run check:content > /dev/null 2>&1; then
+            echo "글 검사 실패. 로컬에서 npm run check:content 로 확인하세요 (파일 이름은 공개 로그에 남기지 않음)"
+            exit 1
+          fi
       - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy to Vercel
