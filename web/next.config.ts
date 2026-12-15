@@ -5,6 +5,7 @@ const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080'
 const nextConfig: NextConfig = {
   output: 'standalone',
   images: { minimumCacheTTL: 60 },
+  outputFileTracingIncludes: { '/**': ['./content/**/*'] },
   // 개발 시 /api 를 Spring Boot 로 프록시 (운영은 Caddy 가 라우팅)
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]

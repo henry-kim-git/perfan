@@ -1,4 +1,4 @@
-# 운영(EC2) 및 로컬 통합 확인용. 이미지는 ghcr.io 에서 받는다.
+# EC2 이전용(지금 배포는 Vercel+Render+Neon) 및 로컬 통합 확인용. 이미지는 ghcr.io 에서 받는다.
 # 필요 환경변수(.env): IMAGE_PREFIX, TAG, DB_PASSWORD, SITE_ADDRESS(기본 :80 = IP 접속용 HTTP, 도메인을 넣으면 자동 HTTPS), SENTRY_DSN(선택),
 #   JWT_SECRET(32바이트 이상), ADMIN_EMAIL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, AUTH_COOKIE_SECURE(HTTPS 도메인이면 true),
 #   REVALIDATE_SECRET(api→web 캐시 재검증용 공유 시크릿)

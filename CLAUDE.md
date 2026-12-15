@@ -9,7 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `api/` — Spring Boot 4.2 (Java 21, Gradle, 패키지 `com.perfan.api`). Web MVC, JPA, Validation, Actuator, Flyway, PostgreSQL, Lombok, Security(+OAuth2 client, JJWT), Sentry. 인증은 `config/SecurityConfig`(현재 GET /api/** 및 health만 공개, JWT·Google 로그인은 미구현).
 - `web/` — Next.js 16 (App Router) + React 19 + TypeScript + TanStack Query. 린터는 oxlint, 테스트는 Vitest. `output: standalone`.
 - `docker-compose.yml` — 로컬 개발용 PostgreSQL 17만 띄운다 (api/web은 각자 로컬 실행).
-- `deploy/` — 운영용 `docker-compose.prod.yml`(caddy+web+api+postgres)와 `Caddyfile`(`/api/*`→api, 나머지→web). `.github/workflows/` — `ci.yml`(테스트/린트/빌드), `deploy.yml`(ghcr.io 푸시 + SSH 배포; EC2_HOST/EC2_USER/EC2_SSH_KEY 시크릿 필요). 블로그 MD 원문은 private 저장소 `perfan-content`에 있고 `web/content`(gitignore)로 체크아웃한다. web 이미지는 누구나 받을 수 있으므로 원문을 넣지 않는다. deploy는 `CONTENT_DEPLOY_KEY` 시크릿으로 받아 서버 `~/perfan/content`에 복사하고 web에 읽기 전용으로 마운트하며, CI와 이미지 빌드에는 콘텐츠가 없다. 로컬에서는 `web/content`에 직접 clone한다. 새 글은 `/write-post <inspiration>` 스킬로 작성해 등록하고, 노출·게시일은 `/admin/posts`에서 바꾼다.
+- 배포(현재, 무료): web은 Vercel(`.github/workflows/deploy.yml`이 main push마다 빌드·배포; VERCEL_TOKEN/VERCEL_ORG_ID/VERCEL_PROJECT_ID 시크릿), api는 Render 무료(`render.yaml` Blueprint, main push 때 Render가 직접 빌드), DB는 Neon. 브라우저는 Vercel 도메인만 보고 `/api/*`는 `next.config.ts` rewrites(API_ORIGIN=Render 주소)가 Render로 프록시한다. `ci.yml`은 테스트/린트/빌드.
+- `deploy/` — EC2 이전용으로 남겨 둔 `docker-compose.prod.yml`(caddy+web+api+postgres)와 `Caddyfile`. 지금은 쓰지 않는다.
+- 블로그 MD 원문은 private 저장소 `perfan-content`에 있고 `web/content`(gitignore)로 체크아웃한다. deploy 워크플로가 `CONTENT_DEPLOY_KEY` 시크릿으로 받아 `check:content` 검사 후 Vercel 빌드에 포함하므로 Vercel 프로젝트는 Git 연동 없이 만들고, CI에는 콘텐츠가 없다. 로컬에서는 `web/content`에 직접 clone한다. 새 글은 `/write-post <inspiration>` 스킬로 작성해 등록하고, 노출·게시일은 `/admin/posts`에서 바꾼다.
 
 ## 명령어
 
@@ -39,9 +41,9 @@ npm run image -- <slug> <name> "<주제>"  # Gemini로 글 이미지 생성 (web
 - 단순 CRUD는 JPA, 검색·통계 조회는 직접 SQL.
 - 스키마는 Flyway 마이그레이션(`api/src/main/resources/db/migration/V1__*.sql`)으로 직접 작성하고 `ddl-auto: validate`다. 엔티티를 추가/변경하면 반드시 대응하는 마이그레이션을 함께 작성해야 기동된다.
 - DB 접속 정보는 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` 환경변수로 덮어쓸 수 있다 (기본값은 로컬 docker-compose 설정).
-- 프론트는 API를 항상 `/api` 접두사로 호출한다 (dev는 next.config.ts rewrites, 운영은 Caddy 라우팅). actuator는 `health`만 노출.
+- 프론트는 API를 항상 `/api` 접두사로 호출한다 (dev는 next.config.ts rewrites, 운영은 Vercel rewrites, EC2 이전 후엔 Caddy 라우팅). actuator는 `health`만 노출.
 - 각 scope 폴더의 `HISTORY.md`는 시도 실패·코드에 없는 규칙·교정된 습관을 담는다.
-- 배포(예정): EC2 1대 + Docker Compose(Caddy + api + postgres), 이미지는 ghcr.io, GitHub Actions SSH 배포.
+- 배포: 지금은 Vercel + Render + Neon 무료. 프로젝트가 어느 정도 완성되면 EC2 1대 + Docker Compose(`deploy/`)로 옮길 예정.
 
 ## 주석 금지
 
