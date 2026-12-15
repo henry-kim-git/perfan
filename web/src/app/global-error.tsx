@@ -1,6 +1,7 @@
 'use client'
 
-import { RetryPanel } from '@/lib/retry-panel'
+import { RetryPanel } from '@/components/ui/retry-panel'
+import '@/app/globals.css'
 
 export default function GlobalErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (

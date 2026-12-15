@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { connection } from 'next/server'
+import { EmptyState, UnavailableState } from '@/components/ui/state-panel'
 import { loadBlog } from '@/lib/content/load-blog'
 import { listProjects } from '@/lib/content/portfolio'
 import { pickLatestPosts, settle, type Settled } from '@/lib/home'
@@ -10,17 +11,9 @@ const INTRODUCTION =
 
 const SECTION_SIZE = 3
 
-function Unavailable() {
-  return <p>불러오지 못했습니다.</p>
-}
-
-function Empty() {
-  return <p>준비 중입니다.</p>
-}
-
 function orFallback<T>(result: Settled<T[]>, render: (items: T[]) => React.ReactNode) {
-  if (!result.ok) return <Unavailable />
-  return result.value.length === 0 ? <Empty /> : render(result.value)
+  if (!result.ok) return <UnavailableState />
+  return result.value.length === 0 ? <EmptyState /> : render(result.value)
 }
 
 export default async function Home() {
@@ -57,9 +50,9 @@ export default async function Home() {
       <section aria-labelledby="posts-heading">
         <h2 id="posts-heading">최신 글</h2>
         {!blog.ok ? (
-          <Unavailable />
+          <UnavailableState />
         ) : blog.value.posts.length === 0 ? (
-          <Empty />
+          <EmptyState />
         ) : (
           <ul>
             {blog.value.posts.map((post) => (
