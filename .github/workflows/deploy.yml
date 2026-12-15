@@ -53,13 +53,15 @@ jobs:
           repository: ${{ github.repository_owner }}/perfan-content
           ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           path: content-source
+      - name: Ensure content folders exist
+        run: mkdir -p content-source/posts content-source/assets content-source/portfolio
       - name: Replace content on server
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: content-source/posts,content-source/assets
+          source: content-source/posts,content-source/assets,content-source/portfolio
           target: ~/perfan/content
           strip_components: 1
           rm: true

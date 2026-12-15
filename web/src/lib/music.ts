@@ -93,6 +93,11 @@ export function fetchReviews(filter: MusicFilter) {
   return getJson<ReviewPage>(`/api/music/reviews?${query}`)
 }
 
+export async function fetchLatestReviews(limit: number) {
+  const page = await getJson<ReviewPage>(`/api/music/reviews?${new URLSearchParams({ page: '0', size: String(limit) })}`)
+  return page.items
+}
+
 const REVIEW_ID_PATTERN = /^[1-9]\d{0,14}$/
 
 export async function fetchReview(id: string): Promise<Review | null> {

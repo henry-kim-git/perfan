@@ -1,12 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import type { Root } from 'mdast'
+import type { Nodes, Root } from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 import { findAssetByUrl, toAssetUrl } from './assets'
 import { defaultContentRoot, isValidSlug } from './paths'
+import { findOrderConflicts, findProject, readProjectEntries, type Project } from './portfolio'
 import { findPost, type Post } from './posts'
 import { renderMarkdown } from './render'
 
@@ -29,26 +30,49 @@ export async function findContentProblems(root = defaultContentRoot()) {
   if (!existsSync(directory)) {
     return [`${directory}: posts 폴더가 없습니다`]
   }
-  const files = readdirSync(directory).filter((file) => file.endsWith('.md'))
-  const problems = await Promise.all(files.map((file) => findPostProblems(root, file)))
-  return problems.flat()
+  const [postProblems, portfolioProblems] = await Promise.all([
+    findFolderProblems(root, 'posts', '', (slug) => findPost(slug, root), findMarkdownProblems),
+    findFolderProblems(root, 'portfolio', 'portfolio/', (slug) => findProject(slug, root), findProjectProblems),
+  ])
+  return [...postProblems, ...portfolioProblems, ...findDuplicateOrderProblems(root)]
 }
 
-async function findPostProblems(root: string, file: string) {
-  const prefixed = (reason: string) => (reason.startsWith(`${file}: `) ? reason : `${file}: ${reason}`)
-  const slug = path.basename(file, '.md')
-  if (!isValidSlug(slug)) {
-    return [prefixed('slug(파일 이름)는 소문자 kebab 형식이어야 합니다')]
+function findDuplicateOrderProblems(root: string) {
+  return findOrderConflicts(readProjectEntries(root)).map((problem) => `portfolio: ${problem}`)
+}
+
+async function findFolderProblems<T extends { body: string }>(
+  root: string,
+  folder: string,
+  labelPrefix: string,
+  find: (slug: string) => T | null,
+  findStructureProblems: (item: T, root: string) => string[],
+) {
+  const directory = path.join(root, folder)
+  if (!existsSync(directory)) {
+    return []
   }
-  try {
-    const post = findPost(slug, root)!
-    const source = readFileSync(path.join(root, 'posts', file), 'utf8')
-    const problems = [...findForbiddenText(source), ...findMarkdownProblems(post, root)]
-    await renderMarkdown(post.body, root)
-    return problems.map(prefixed)
-  } catch (error) {
-    return [prefixed(error instanceof Error ? error.message : String(error))]
-  }
+  const files = readdirSync(directory).filter((file) => file.endsWith('.md'))
+  const problems = await Promise.all(
+    files.map(async (file) => {
+      const prefixed = (reason: string) =>
+        reason.startsWith(`${file}: `) ? `${labelPrefix}${reason}` : `${labelPrefix}${file}: ${reason}`
+      const slug = path.basename(file, '.md')
+      if (!isValidSlug(slug)) {
+        return [prefixed('slug(파일 이름)는 소문자 kebab 형식이어야 합니다')]
+      }
+      try {
+        const item = find(slug)!
+        const source = readFileSync(path.join(directory, file), 'utf8')
+        const found = [...findForbiddenText(source), ...findStructureProblems(item, root)]
+        await renderMarkdown(item.body, root)
+        return found.map(prefixed)
+      } catch (error) {
+        return [prefixed(error instanceof Error ? error.message : String(error))]
+      }
+    }),
+  )
+  return problems.flat()
 }
 
 function findForbiddenText(source: string) {
@@ -57,6 +81,28 @@ function findForbiddenText(source: string) {
     const index = lines.findIndex((line) => pattern.test(line))
     return index < 0 ? [] : [`${label} (${index + 1}번째 줄)`]
   })
+}
+
+function findStructureProblem(node: Nodes) {
+  if (node.type === 'heading' && node.depth === 1) {
+    return '본문에 H1(#)이 있습니다. 제목은 title을 쓰고 소제목은 ##부터 씁니다'
+  }
+  return node.type === 'html' ? '원시 HTML은 화면에서 사라집니다' : null
+}
+
+function findProjectProblems(project: Project) {
+  const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(project.body)
+  const problems: string[] = []
+  visit(tree, (node) => {
+    const problem = findStructureProblem(node)
+    if (problem) {
+      problems.push(problem)
+    }
+    if (node.type === 'image' || node.type === 'imageReference') {
+      problems.push('포트폴리오 본문에는 이미지를 쓸 수 없습니다')
+    }
+  })
+  return [...new Set(problems)]
 }
 
 function findMarkdownProblems(post: Post, root: string) {
@@ -80,11 +126,9 @@ function findMarkdownProblems(post: Post, root: string) {
   }
 
   visit(tree, (node) => {
-    if (node.type === 'heading' && node.depth === 1) {
-      problems.push('본문에 H1(#)이 있습니다. 제목은 title을 쓰고 소제목은 ##부터 씁니다')
-    }
-    if (node.type === 'html') {
-      problems.push('원시 HTML은 화면에서 사라집니다')
+    const structureProblem = findStructureProblem(node)
+    if (structureProblem) {
+      problems.push(structureProblem)
     }
     if (node.type === 'image' || node.type === 'imageReference') {
       const url = node.type === 'image' ? node.url : (definitions.get(node.identifier) ?? '')

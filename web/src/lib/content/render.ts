@@ -17,12 +17,12 @@ const CODE_THEME = 'github-dark'
 
 export type TocEntry = { id: string; text: string; depth: 2 | 3 }
 
-export async function renderMarkdown(markdown: string, root = defaultContentRoot()) {
+export async function renderMarkdown(markdown: string, root = defaultContentRoot(), headingIdPrefix = '') {
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype)
-    .use(rehypeSlug)
+    .use(rehypeSlug, { prefix: headingIdPrefix })
     .use(rehypeImages, { root })
   const tree = await processor.run(processor.parse(markdown))
   const readingMinutes = estimateReadingMinutes(tree)
