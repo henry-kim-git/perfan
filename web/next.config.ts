@@ -5,6 +5,11 @@ const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080'
 const nextConfig: NextConfig = {
   output: 'standalone',
   images: { minimumCacheTTL: 60 },
+  turbopack: {
+    rules: {
+      '*.css': { loaders: ['@tailwindcss/turbopack'] },
+    },
+  },
   outputFileTracingIncludes: { '/**': ['./content/**/*'] },
   outputFileTracingExcludes: { '/**': ['./content/.git/**'] },
   // 개발 시 /api 를 Spring Boot 로 프록시 (운영은 Caddy 가 라우팅)
