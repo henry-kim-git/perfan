@@ -13,3 +13,4 @@
 - [주의] Render 무료는 15분 무요청 시 잠들어 첫 접속이 1분 정도 느리고 512MB라 JAVA_TOOL_OPTIONS로 힙을 제한 (render.yaml)
 - [규칙] 배포 URL 스모크 테스트는 Deployment Protection에 막힐 수 있어 보호를 켰다면 VERCEL_AUTOMATION_BYPASS_SECRET 시크릿 등록 (.github/workflows/deploy.yml)
 - [시도실패] 워크플로 최상위 env에서 secrets 참조 — Actions가 파일 검증에서 0초 만에 실패시키고 workflow_dispatch도 등록 안 됨 / job 단위 env로 이동 (.github/workflows/deploy.yml)
+- [시도실패] 워크플로 run 값에 `: `(콜론+공백)이 든 한 줄 문자열 — YAML 문법 오류로 파일 전체가 실행 거부됨(Actions는 0초 실패로만 표시) / 블록 스칼라(|)로 작성하고 push 전에 web의 js-yaml로 파싱 확인 (.github/workflows/deploy.yml)
