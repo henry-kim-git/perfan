@@ -26,8 +26,10 @@ jobs:
           repository: ${{ github.repository_owner }}/perfan-content
           ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           path: web/content
-      - name: Ensure content folders exist
-        run: mkdir -p content/posts content/assets content/portfolio
+      - name: Prepare content
+        run: |
+          rm -rf content/.git
+          mkdir -p content/posts content/assets content/portfolio
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
