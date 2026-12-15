@@ -1,5 +1,21 @@
-import { describe, expect, it } from 'vitest'
-import { appleMusicHref, musicHref, parseMusicFilter, starGlyphs } from './music'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { appleMusicHref, fetchLatestReviews, musicHref, parseMusicFilter, starGlyphs } from './music'
+
+describe('fetchLatestReviews', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('size만 지정해 첫 페이지를 요청한다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchLatestReviews(3)
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/music\/reviews\?page=0&size=3$/)
+  })
+
+  it('응답이 실패하면 던진다', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }))
+    await expect(fetchLatestReviews(3)).rejects.toThrow('500')
+  })
+})
 
 describe('starGlyphs', () => {
   it('정수 별점은 채운 별만 그린다', () => {
