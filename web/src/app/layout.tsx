@@ -1,13 +1,28 @@
 import type { ReactNode } from 'react'
+import localFont from 'next/font/local'
+import { SiteFooter } from '@/components/layout/site-footer'
+import { SiteHeader } from '@/components/layout/site-header'
 import { Providers } from '@/lib/providers'
+import './globals.css'
 
 export const metadata = { title: 'perfan' }
 
+const pretendard = localFont({
+  src: './fonts/PretendardVariable.woff2',
+  variable: '--font-pretendard',
+  weight: '45 920',
+  display: 'swap',
+})
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko">
-      <body>
-        <Providers>{children}</Providers>
+    <html lang="ko" className={pretendard.variable}>
+      <body className="flex min-h-dvh flex-col">
+        <SiteHeader />
+        <div className="flex-1">
+          <Providers>{children}</Providers>
+        </div>
+        <SiteFooter />
       </body>
     </html>
   )
