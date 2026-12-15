@@ -14,3 +14,4 @@
 - [규칙] 배포 URL 스모크 테스트는 Deployment Protection에 막힐 수 있어 보호를 켰다면 VERCEL_AUTOMATION_BYPASS_SECRET 시크릿 등록 (.github/workflows/deploy.yml)
 - [시도실패] 워크플로 최상위 env에서 secrets 참조 — Actions가 파일 검증에서 0초 만에 실패시키고 workflow_dispatch도 등록 안 됨 / job 단위 env로 이동 (.github/workflows/deploy.yml)
 - [시도실패] 워크플로 run 값에 `: `(콜론+공백)이 든 한 줄 문자열 — YAML 문법 오류로 파일 전체가 실행 거부됨(Actions는 0초 실패로만 표시) / 블록 스칼라(|)로 작성하고 push 전에 web의 js-yaml로 파싱 확인 (.github/workflows/deploy.yml)
+- [시도실패] outputFileTracingIncludes로 content/**를 넣었더니 체크아웃된 content/.git까지 번들에 들어가 vercel deploy가 "version-control files" 오류로 거부 / 워크플로에서 content/.git을 지우고 outputFileTracingExcludes로도 제외 (web/next.config.ts, .github/workflows/deploy.yml)
