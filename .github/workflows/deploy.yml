@@ -59,7 +59,7 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: content-source/posts,content-source/assets
+          source: content-source/posts,content-source/assets,content-source/portfolio
           target: ~/perfan/content
           strip_components: 1
           rm: true

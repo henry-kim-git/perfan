@@ -38,6 +38,14 @@ describe('MD 렌더링', () => {
     }
   })
 
+  test('헤딩 id 접두사를 주면 같은 제목도 문서마다 다른 id가 된다', async () => {
+    const render = async (prefix: string) =>
+      renderToStaticMarkup((await renderMarkdown('## 회고', root, prefix)).content)
+
+    expect(await render('first-')).toContain('id="first-회고"')
+    expect(await render('second-')).toContain('id="second-회고"')
+  })
+
   test('읽는 시간은 분 단위로 올림하고 최소 1분이다', async () => {
     expect((await render('짧은 글')).readingMinutes).toBe(1)
     expect((await render('가'.repeat(1001))).readingMinutes).toBe(3)
