@@ -25,8 +25,8 @@ function orFallback<T>(result: Settled<T[]>, render: (items: T[]) => React.React
 
 export default async function Home() {
   await connection()
-  const projects = listProjects().slice(0, SECTION_SIZE)
-  const [blog, reviews] = await Promise.all([
+  const [projects, blog, reviews] = await Promise.all([
+    settle(Promise.resolve().then(() => listProjects().slice(0, SECTION_SIZE))),
     settle(loadBlog().then(({ posts, readable, drafts }) => ({ posts: pickLatestPosts(posts, readable, SECTION_SIZE), drafts }))),
     settle(fetchLatestReviews(SECTION_SIZE)),
   ])
@@ -38,11 +38,9 @@ export default async function Home() {
 
       <section aria-labelledby="projects-heading">
         <h2 id="projects-heading">프로젝트</h2>
-        {projects.length === 0 ? (
-          <Empty />
-        ) : (
+        {orFallback(projects, (items) => (
           <ul>
-            {projects.map((project) => (
+            {items.map((project) => (
               <li key={project.slug}>
                 <Link href={`/portfolio#${project.slug}`}>
                   <h3>{project.title}</h3>
@@ -52,7 +50,7 @@ export default async function Home() {
               </li>
             ))}
           </ul>
-        )}
+        ))}
         <Link href="/portfolio">포트폴리오 전체 보기</Link>
       </section>
 
