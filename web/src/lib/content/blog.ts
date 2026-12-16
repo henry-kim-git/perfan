@@ -1,11 +1,51 @@
 import { byNewest, type Post } from './posts'
 import { toPublicationDate } from './publication'
+import { readingMinutes } from './reading-time'
 
 export type BlogFilter = { tag?: string | null }
 
 export function filterPosts(posts: Post[], visibleSlugs: ReadonlySet<string>, { tag }: BlogFilter = {}) {
   return posts.filter((post) => visibleSlugs.has(post.slug) && (!tag || post.tags.includes(tag)))
 }
+
+const RECENT_DAYS = 3
+const MS_PER_DAY = 86_400_000
+
+export { readingMinutes }
+
+export function postDateLabel(date: string, today: string) {
+  const daysAgo = Math.round((Date.parse(today) - Date.parse(date)) / MS_PER_DAY)
+  if (daysAgo === 0) {
+    return '오늘'
+  }
+  return daysAgo > 0 && daysAgo <= RECENT_DAYS ? `${daysAgo}일 전` : date
+}
+
+export type CardPost = {
+  slug: string
+  title: string
+  summary: string
+  tags: string[]
+  cover: string | null
+  dateLabel: string
+  minutes: number
+  draft: boolean
+}
+
+export function toCardPost(post: Post, draft: boolean, today: string): CardPost {
+  return {
+    slug: post.slug,
+    title: post.title,
+    summary: post.summary,
+    tags: post.tags,
+    cover: post.cover,
+    dateLabel: postDateLabel(post.date, today),
+    minutes: readingMinutes(post.body),
+    draft,
+  }
+}
+
+export { blogTabs, cardSpan, tagHref, visibleCount } from './blog-tabs'
 
 export function adjacentPosts(posts: Post[], slug: string) {
   const index = posts.findIndex((post) => post.slug === slug)

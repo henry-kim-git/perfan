@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { AdjacentPosts } from '@/components/blog/adjacent-posts'
+import { PostHeader } from '@/components/blog/post-header'
+import { PostToc } from '@/components/blog/post-toc'
+import { ReadingProgress } from '@/components/blog/reading-progress'
 import { adjacentPosts, filterPosts } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
-import { PostCover } from '@/lib/content/post-cover'
+import { POST_ARTICLE_ID } from '@/lib/content/post-detail'
 import { renderMarkdown } from '@/lib/content/render'
 import { siteOrigin } from '@/lib/site-origin'
 
@@ -40,53 +43,30 @@ export default async function BlogPostPage({ params }: { params: Params }) {
   const { content, toc, readingMinutes } = await renderMarkdown(post.body)
 
   return (
-    <main>
-      <article>
-        <header>
-          <h1>{post.title}</h1>
-          {post.cover && <PostCover src={post.cover} displayWidth={768} />}
-          <p>
-            <time dateTime={post.date}>{post.date}</time> · {readingMinutes}분
-            {drafts.has(post.slug) && <strong> · 미공개</strong>}
-          </p>
-          {post.tags.length > 0 && (
-            <p>
-              {post.tags.map((tag) => (
-                <Link key={tag} href={`/blog?${new URLSearchParams({ tag })}`}>
-                  #{tag}{' '}
-                </Link>
-              ))}
-            </p>
-          )}
-        </header>
+    <main className="pb-24">
+      <ReadingProgress />
+      <PostHeader
+        title={post.title}
+        date={post.date}
+        minutes={readingMinutes}
+        tags={post.tags}
+        cover={post.cover}
+        draft={drafts.has(post.slug)}
+      />
+      <div className="mx-auto max-w-tv px-gutter xl:grid xl:grid-cols-[1fr_minmax(0,var(--container-prose))_1fr] xl:gap-x-12">
+        <article
+          id={POST_ARTICLE_ID}
+          className="prose mx-auto w-full max-w-prose xl:col-start-2 xl:row-start-1"
+        >
+          {content}
+        </article>
         {toc.length > 0 && (
-          <nav aria-label="목차">
-            <ul>
-              {toc.map((entry) => (
-                <li key={entry.id} style={{ marginLeft: entry.depth === 3 ? '1em' : 0 }}>
-                  <a href={`#${entry.id}`}>{entry.text}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <aside className="hidden xl:col-start-3 xl:row-start-1 xl:block">
+            <PostToc toc={toc} />
+          </aside>
         )}
-        {content}
-      </article>
-      <nav aria-label="이전/다음 글">
-        {older && (
-          <p>
-            이전 글: <Link href={`/blog/${older.slug}`}>{older.title}</Link>
-          </p>
-        )}
-        {newer && (
-          <p>
-            다음 글: <Link href={`/blog/${newer.slug}`}>{newer.title}</Link>
-          </p>
-        )}
-        <p>
-          <Link href="/blog">목록으로</Link>
-        </p>
-      </nav>
+      </div>
+      <AdjacentPosts older={older} newer={newer} />
     </main>
   )
 }

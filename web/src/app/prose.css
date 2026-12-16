@@ -1,0 +1,221 @@
+@layer components {
+  .prose {
+    --prose-h2-size: var(--text-prose-h2);
+    --prose-h3-size: var(--text-prose-h3);
+    font-size: calc(var(--text-prose) * var(--prose-scale));
+    line-height: var(--text-prose--line-height);
+    color: var(--color-prose);
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 40rem) {
+    .prose {
+      --prose-h2-size: 1.5rem;
+      --prose-h3-size: 1.25rem;
+    }
+  }
+
+  .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .prose p {
+    margin: 1.5em 0 0.5em;
+  }
+
+  .prose h2,
+  .prose h3 {
+    position: relative;
+    color: var(--color-prose-strong);
+    font-weight: 700;
+    scroll-margin-top: calc(var(--spacing-header) + 1rem);
+  }
+
+  .prose h2 {
+    margin: 2.5rem 0 0.25rem;
+    font-size: calc(var(--prose-h2-size) * var(--prose-scale));
+    line-height: var(--text-prose-h2--line-height);
+  }
+
+  .prose h3 {
+    margin: 1.5rem 0 0.25rem;
+    font-size: calc(var(--prose-h3-size) * var(--prose-scale));
+    line-height: var(--text-prose-h3--line-height);
+  }
+
+  .prose .heading-anchor {
+    margin-left: 0.4em;
+    color: var(--color-muted);
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+
+  .prose h2:hover .heading-anchor,
+  .prose h3:hover .heading-anchor {
+    opacity: 1;
+  }
+
+  .prose strong {
+    font-weight: 700;
+  }
+
+  .prose a {
+    color: var(--color-muted);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .prose :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border: 1px solid rgb(0 27 55 / 0.1);
+    border-radius: 3px;
+    background-color: rgb(2 32 71 / 0.05);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  .prose blockquote {
+    position: relative;
+    margin: 1.5em 0;
+    padding-left: 1.25rem;
+    color: var(--color-prose-strong);
+    font-size: calc(var(--text-prose-quote) * var(--prose-scale));
+    font-weight: 700;
+    line-height: var(--text-prose-quote--line-height);
+  }
+
+  .prose blockquote::before {
+    content: '';
+    position: absolute;
+    inset: 0.25rem auto 0.25rem 0;
+    width: 2px;
+    background-color: var(--color-prose);
+  }
+
+  .prose blockquote > :first-child {
+    margin-top: 0;
+  }
+
+  .prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  .prose ul,
+  .prose ol {
+    margin: 1.5em 0 0.5em;
+    padding: 0;
+    list-style: none;
+    counter-reset: prose-item;
+  }
+
+  .prose li {
+    position: relative;
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+    counter-increment: prose-item;
+  }
+
+  .prose li:last-child {
+    margin-bottom: 0;
+  }
+
+  .prose li > :first-child {
+    margin-top: 0;
+  }
+
+  .prose li ul,
+  .prose li ol {
+    margin-top: 1rem;
+  }
+
+  .prose ul > li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    font-weight: 500;
+  }
+
+  .prose ol > li::before {
+    content: counter(prose-item) '.';
+    position: absolute;
+    left: 0;
+    font-weight: 500;
+  }
+
+  .prose figure {
+    margin: 1.5em 0 0.5em;
+    text-align: center;
+  }
+
+  .prose img {
+    display: inline-block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 16px;
+  }
+
+  .prose figcaption {
+    display: block;
+    margin-top: 6px;
+    color: var(--color-muted);
+    font-size: calc(var(--text-prose-caption) * var(--prose-scale));
+    line-height: var(--text-prose-caption--line-height);
+  }
+
+  .prose .table-scroll {
+    margin: 1.5em 0 0.5em;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background-color: var(--color-surface);
+  }
+
+  .prose table {
+    width: 100%;
+    min-width: max-content;
+    border-collapse: collapse;
+    font-size: 0.9375em;
+  }
+
+  .prose th,
+  .prose td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  .prose tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .prose th {
+    background-color: var(--color-active-soft);
+    color: var(--color-prose-strong);
+    font-weight: 700;
+  }
+
+  .prose figure[data-rehype-pretty-code-figure] {
+    margin: 1.5em 0 0.5em;
+    text-align: left;
+  }
+
+  .prose pre {
+    overflow-x: auto;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background-color: var(--color-surface);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    line-height: 1.7;
+  }
+
+  .prose pre code {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+  }
+}
