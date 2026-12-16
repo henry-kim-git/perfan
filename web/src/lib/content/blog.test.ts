@@ -7,6 +7,7 @@ import {
   postDateLabel,
   readingMinutes,
   toCardPost,
+  visibleCount,
   withPublishedDates,
 } from './blog'
 import type { Post } from './posts'
@@ -128,6 +129,12 @@ describe('카드용 글', () => {
       minutes: 2,
       draft: true,
     })
+  })
+})
+
+describe('점진 렌더링 개수', () => {
+  test('첫 화면은 13개이고 이후 9개씩 늘어난다', () => {
+    expect([0, 1, 2].map(visibleCount)).toEqual([13, 22, 31])
   })
 })
 

@@ -7,7 +7,7 @@ import { NAV_ITEMS } from './nav-items'
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg">
-      <div className="mx-auto grid max-w-tv grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter py-4">
+      <div className="mx-auto grid max-w-tv grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter h-header">
         <p className="text-caption hidden text-muted md:block">FrontEnd Developer</p>
         <Link href="/" aria-label="perfan 홈" className="col-start-2 md:col-start-2">
           <Image src="/logo.svg" alt="perfan" width={240} height={64} unoptimized priority className="h-7 w-auto 3xl:h-9" />

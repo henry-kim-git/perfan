@@ -42,7 +42,10 @@
   --text-display--line-height: 0.95;
   --text-display--letter-spacing: -0.04em;
 
+  --spacing-header: 3.75rem;
+
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-shimmer: shimmer 1.4s linear infinite;
   --animate-progress: progress 1.2s ease-in-out infinite;
@@ -74,6 +77,12 @@
     50% {
       transform: translateY(-0.6rem);
     }
+  }
+}
+
+@media (min-width: 120rem) {
+  :root {
+    --spacing-header: 4.25rem;
   }
 }
 
