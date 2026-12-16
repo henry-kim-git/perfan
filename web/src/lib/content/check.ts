@@ -14,6 +14,8 @@ import { renderMarkdown } from './render'
 const REMOTE_URL = /^https?:[/][/]/
 const VECTOR_IMAGE = /[.]svg$/i
 const MAX_TITLE_LENGTH = 32
+const MAX_HEADING_DEPTH = 3
+const CAPTION = /^그림 (\d+)[.] .*[.]$/
 
 const FORBIDDEN_PATTERNS = [
   { label: 'TODO가 남아 있습니다', pattern: /\bTODO\b/ },
@@ -106,6 +108,28 @@ function findProjectProblems(project: Project) {
   return [...new Set(problems)]
 }
 
+function findPostStyleProblem(node: Nodes) {
+  if (node.type === 'heading' && node.depth > MAX_HEADING_DEPTH) {
+    return '#### 이하 제목이 있습니다. 소제목은 ##와 ###만 씁니다'
+  }
+  if (node.type === 'thematicBreak') {
+    return '구분선이 있습니다. 섹션은 제목으로만 나눕니다'
+  }
+  if (node.type === 'emphasis') {
+    return '기울임이 있습니다. 강조는 굵게만 씁니다'
+  }
+  const isNestedList = node.type === 'listItem' && node.children.some((child) => child.type === 'list')
+  return isNestedList ? '중첩 목록이 있습니다. 목록은 한 단계로 씁니다' : null
+}
+
+function findCaptionProblem(alt: string, order: number) {
+  const number = CAPTION.exec(alt)?.[1]
+  if (!number) {
+    return `캡션은 "그림 N. 한 문장." 형식으로 씁니다: ${alt}`
+  }
+  return Number(number) === order ? null : `캡션 번호는 그림 ${order}이어야 합니다: ${alt}`
+}
+
 function findMarkdownProblems(post: Post, root: string) {
   const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(post.body)
   const problems: string[] = []
@@ -120,14 +144,17 @@ function findMarkdownProblems(post: Post, root: string) {
       problems.push(problem)
     }
   }
+  let imageCount = 0
   const checkAlt = (alt: string | null | undefined, url: string) => {
-    if (!alt?.trim()) {
-      problems.push(`이미지에 대체 텍스트가 없습니다: ${url}`)
+    imageCount += 1
+    const problem = alt?.trim() ? findCaptionProblem(alt, imageCount) : `이미지에 대체 텍스트가 없습니다: ${url}`
+    if (problem) {
+      problems.push(problem)
     }
   }
 
   visit(tree, (node) => {
-    const structureProblem = findStructureProblem(node)
+    const structureProblem = findStructureProblem(node) ?? findPostStyleProblem(node)
     if (structureProblem) {
       problems.push(structureProblem)
     }

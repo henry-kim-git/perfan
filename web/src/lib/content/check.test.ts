@@ -20,8 +20,13 @@ describe('글 검사', () => {
   test('문제가 없으면 빈 목록이다', async () => {
     const body = [
       '## 소제목',
-      '![설명](../assets/a-post/ok.svg)',
-      '![외부 이미지](https://example.com/a.png)',
+      '![그림 1. 구조도입니다.](../assets/a-post/ok.svg)',
+      '![그림 2. 외부 이미지입니다.](https://example.com/a.png)',
+      '### 작은 소제목',
+      '**핵심 구절**과 `npm` 명령입니다.',
+      '> 도입부 인용',
+      '- 한 단계 목록\n- 두 번째 항목',
+      '| 항목 | 값 |\n| --- | --- |\n| 시간 | 16분 |',
       '```bash\n# 주석은 제목이 아니다\nnpm i react@19.3.1 && curl user@example.com\n```',
     ].join('\n\n')
 
@@ -29,13 +34,19 @@ describe('글 검사', () => {
   })
 
   test.each([
-    ['없는 이미지', '![설명](../assets/a-post/missing.svg)', /a-post\.md: .*missing\.svg/],
-    ['참조 방식의 없는 이미지', '![설명][ref]\n\n[ref]: ../assets/a-post/missing.svg', /missing\.svg/],
-    ['다른 글의 이미지', '![설명](../assets/other-post/ok.svg)', /assets[/]a-post[/]/],
-    ['형식에 맞지 않는 경로', '![설명](./ok.svg)', /assets[/]a-post[/]/],
+    ['없는 이미지', '![그림 1. 설명.](../assets/a-post/missing.svg)', /a-post\.md: .*missing\.svg/],
+    ['참조 방식의 없는 이미지', '![그림 1. 설명.][ref]\n\n[ref]: ../assets/a-post/missing.svg', /missing\.svg/],
+    ['다른 글의 이미지', '![그림 1. 설명.](../assets/other-post/ok.svg)', /assets[/]a-post[/]/],
+    ['형식에 맞지 않는 경로', '![그림 1. 설명.](./ok.svg)', /assets[/]a-post[/]/],
     ['대체 텍스트 누락', '![](../assets/a-post/ok.svg)', /대체 텍스트/],
     ['본문 H1', '# 큰 제목', /H1/],
     ['원시 HTML', '<div>내용</div>', /HTML/],
+    ['4단계 제목', '#### 더 작은 제목', /####/],
+    ['구분선', '앞 문단\n\n---\n\n뒤 문단', /구분선/],
+    ['기울임', '여기는 *강조*입니다', /기울임/],
+    ['중첩 목록', '- 바깥\n  - 안쪽', /중첩/],
+    ['번호 없는 캡션', '![구조도](../assets/a-post/ok.svg)', /그림 N/],
+    ['마침표 없는 캡션', '![그림 1. 구조도](../assets/a-post/ok.svg)', /그림 N/],
     ['남은 TODO', 'TODO 수치 확인', /TODO.*8번째 줄/],
     ['이메일 주소', '연락처 someone@company.co.kr', /이메일/],
     ['사설 IP', '서버는 192.168.0.12 입니다', /사설 IP/],
@@ -46,6 +57,12 @@ describe('글 검사', () => {
 
     expect(problems).toHaveLength(1)
     expect(problems[0]).toMatch(message)
+  })
+
+  test('캡션 번호가 1부터 차례대로가 아니면 알린다', async () => {
+    const body = '![그림 1. 첫째.](../assets/a-post/ok.svg)\n\n![그림 3. 둘째.](../assets/a-post/ok.svg)'
+
+    expect(await problemsOf(body)).toEqual([expect.stringMatching(/그림 2/)])
   })
 
   test('민감정보 문자열 자체는 결과에 담지 않는다', async () => {
