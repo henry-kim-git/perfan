@@ -23,7 +23,7 @@ export function BlogPostCard({ post, index, onTagSelect }: BlogPostCardProps) {
         >
           →
         </span>
-        <div className="relative -mt-5 flex flex-1 flex-col gap-3 px-6 pb-6">
+        <div className="z-[1] -mt-5 flex flex-1 flex-col gap-3 px-6 pb-6">
           <h2 className="text-title font-semibold">
             <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0">
               {post.title}
@@ -37,9 +37,9 @@ export function BlogPostCard({ post, index, onTagSelect }: BlogPostCardProps) {
             {post.draft && <DraftBadge />}
           </p>
           {post.tags.length > 0 && (
-            <ul className="relative z-10 mt-auto flex flex-wrap gap-2 pt-1">
+            <ul className="pointer-events-none relative z-10 mt-auto flex flex-wrap gap-2 pt-1">
               {post.tags.map((tag) => (
-                <li key={tag}>
+                <li key={tag} className="pointer-events-auto">
                   <Tag href={tagHref(tag)} onSelect={() => onTagSelect(tag)}>
                     #{tag}
                   </Tag>
