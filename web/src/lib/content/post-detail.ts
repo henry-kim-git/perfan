@@ -9,7 +9,10 @@ export function formatPostDate(date: string) {
   return `${year}년 ${month}월 ${day}일`
 }
 
-export function activeHeadingId(headings: HeadingOffset[], line: number) {
+export function activeHeadingId(headings: HeadingOffset[], line: number, atBottom = false) {
+  if (atBottom) {
+    return headings.at(-1)?.id ?? null
+  }
   const passed = headings.filter((heading) => heading.top <= line)
   return (passed.at(-1) ?? headings[0])?.id ?? null
 }

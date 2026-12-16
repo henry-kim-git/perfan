@@ -35,8 +35,8 @@ export function ReadingProgress() {
   }, [])
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-header z-40 h-0.5">
-      <div ref={bar} className="h-full origin-left scale-x-0 bg-active" />
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-[calc(var(--spacing-header)+1px)] z-40 h-[3px] bg-border/60">
+      <div ref={bar} style={{ transform: 'scaleX(0)' }} className="h-full origin-left bg-active" />
     </div>
   )
 }

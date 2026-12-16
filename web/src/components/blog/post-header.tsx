@@ -4,6 +4,7 @@ import { COVER_SIZE } from '@/lib/content/post-cover'
 import { formatPostDate } from '@/lib/content/post-detail'
 import { DraftBadge } from '../ui/draft-badge'
 import { Tag } from '../ui/tag'
+import { BackButton } from './back-button'
 
 type PostHeaderProps = {
   title: string
@@ -30,6 +31,7 @@ export function PostHeader({ title, date, minutes, tags, cover, draft }: PostHea
         </div>
       )}
       <div className="prose-column flex flex-col gap-5 pt-16 pb-10 md:pt-24">
+        <BackButton />
         {tags.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {tags.map((tag) => (

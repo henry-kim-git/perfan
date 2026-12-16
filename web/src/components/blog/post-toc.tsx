@@ -5,9 +5,10 @@ import type { TocEntry } from '@/lib/content/render'
 import { activeHeadingId } from '@/lib/content/post-detail'
 
 const READING_LINE_OFFSET_PX = 140
+const BOTTOM_TOLERANCE_PX = 4
 
 export function PostToc({ toc }: { toc: TocEntry[] }) {
-  const [activeId, setActiveId] = useState(toc[0]?.id ?? null)
+  const [activeId, setActiveId] = useState<string | null>(toc[0]?.id ?? null)
 
   useEffect(() => {
     let frame = 0
@@ -17,7 +18,8 @@ export function PostToc({ toc }: { toc: TocEntry[] }) {
         const element = document.getElementById(id)
         return element ? [{ id, top: element.getBoundingClientRect().top + window.scrollY }] : []
       })
-      setActiveId(activeHeadingId(headings, window.scrollY + READING_LINE_OFFSET_PX))
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - BOTTOM_TOLERANCE_PX
+      setActiveId(activeHeadingId(headings, window.scrollY + READING_LINE_OFFSET_PX, atBottom))
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update)

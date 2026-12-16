@@ -16,7 +16,7 @@ const pretendard = localFont({
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ko" className={pretendard.variable}>
+    <html lang="ko" className={pretendard.variable} data-scroll-behavior="smooth">
       <body className="flex min-h-dvh flex-col">
         <SiteHeader />
         <div className="flex-1">

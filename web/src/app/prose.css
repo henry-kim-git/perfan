@@ -167,26 +167,31 @@
   .prose .table-scroll {
     margin: 1.5em 0 0.5em;
     overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background-color: var(--color-surface);
   }
 
   .prose table {
     width: 100%;
     min-width: max-content;
     border-collapse: collapse;
-    border-top: 1px solid var(--color-border);
-    border-left: 1px solid var(--color-border);
+    font-size: 0.9375em;
   }
 
   .prose th,
   .prose td {
-    min-height: 34px;
-    padding: 7px 9px;
-    border-right: 1px solid var(--color-border);
+    padding: 10px 14px;
     border-bottom: 1px solid var(--color-border);
     text-align: left;
   }
 
+  .prose tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
   .prose th {
+    background-color: var(--color-active-soft);
     color: var(--color-prose-strong);
     font-weight: 700;
   }

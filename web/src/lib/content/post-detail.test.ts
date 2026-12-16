@@ -27,6 +27,11 @@ describe('activeHeadingId', () => {
   test('헤딩이 없으면 null이다', () => {
     expect(activeHeadingId([], 100)).toBeNull()
   })
+
+  test('페이지 끝에 닿으면 기준선에 못 닿은 마지막 헤딩을 고른다', () => {
+    expect(activeHeadingId(headings, 600, true)).toBe('c')
+    expect(activeHeadingId([], 600, true)).toBeNull()
+  })
 })
 
 describe('readingProgress', () => {
