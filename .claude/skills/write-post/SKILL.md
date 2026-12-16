@@ -16,7 +16,7 @@ Input: $ARGUMENTS
 1. **Prepare**: `git -C web/content pull --ff-only`. Reuse tag names from the existing posts in `web/content/posts`. If the input is empty, ask what to write about and stop.
 2. **Ask for missing facts**: ask only for what the post needs and the input lacks. Never invent experiences, numbers, results, or quotes. Leave out anything you could not confirm.
 3. **Outline approval**: show the title, slug, post type, section headings, tags, and the cover concept. Propose body images only where the reader needs one to understand the post (a flow, a structure, a comparison of numbers), each with its position and reason. Get approval.
-4. **Write**: write `web/content/posts/<slug>.md`, then create the images as described in "Images". Copy files the user supplied into `web/content/assets/<slug>/` and reference them as `![설명](../assets/<slug>/<file>)`.
+4. **Write**: write `web/content/posts/<slug>.md`, then create the images as described in "Images". Copy files the user supplied into `web/content/assets/<slug>/` and reference them as `![그림 N. 한 문장.](../assets/<slug>/<file>)`, each on its own line with a blank line above and below.
 5. **Check**: `cd web && npm run check:content`. Fix the problems. If you judge one a false positive, don't work around it; tell the user with your reasoning. Then check the post against "Recommended patterns" yourself, and fix what misses or tell the user why you kept it.
 6. **Preview**: run `npm run dev` in `web` in the background and ask the user to check `http://localhost:3000/blog/<slug>`. Apply requested changes and check again. When done, stop only the server you started.
 7. **Publish**: show the sensitive information review below and the list of files to upload, and run this **only after explicit approval**.
@@ -31,7 +31,7 @@ Input: $ARGUMENTS
 ## Images
 
 - Every post gets a cover. Generate a body image only when the post needs it to be understood and the user approved it in the outline, or when the user asks for one. Use images the user supplied as they are.
-- Put each body image right after the paragraph it explains. Its alt text is shown as the caption: write it as `그림 N. 한 문장.`, numbered from 1 in order of appearance.
+- Put each body image right after the paragraph it explains, as its own paragraph (blank lines around it). Its alt text is shown as the caption: write it as `그림 N. 한 문장.`, numbered from 1 in order of appearance.
 - Generate with Gemini: `cd web && npm run image -- <slug> <name> "<subject>"`. It writes `web/content/assets/<slug>/<name>.png`; names starting with `cover` are 1200×630, others 1200 wide. Each call is billed.
 - The script needs `GEMINI_API_KEY` in `web/.env.local`. If it is missing, ask the user to add it. Never read, print, or write the key yourself.
 - The base style lives in `web/scripts/generate-image.mjs`. Write only the subject, in English: concrete objects and actions that show the post's main point, not a generic metaphor. If the user wants a different style for one image, say so in the subject; to change the default, edit the script.

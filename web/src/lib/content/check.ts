@@ -122,6 +122,16 @@ function findPostStyleProblem(node: Nodes) {
   return isNestedList ? '중첩 목록이 있습니다. 목록은 한 단계로 씁니다' : null
 }
 
+function isSetextHeading(node: Nodes, body: string) {
+  return node.type === 'heading' && body[node.position!.start.offset!] !== '#'
+}
+
+function findStandaloneImages(tree: Root) {
+  return new Set<Nodes>(
+    tree.children.flatMap((block) => (block.type === 'paragraph' && block.children.length === 1 ? block.children : [])),
+  )
+}
+
 function findCaptionProblem(alt: string, order: number) {
   const number = CAPTION.exec(alt)?.[1]
   if (!number) {
@@ -144,6 +154,7 @@ function findMarkdownProblems(post: Post, root: string) {
       problems.push(problem)
     }
   }
+  const standaloneImages = findStandaloneImages(tree)
   let imageCount = 0
   const checkAlt = (alt: string | null | undefined, url: string) => {
     imageCount += 1
@@ -162,6 +173,12 @@ function findMarkdownProblems(post: Post, root: string) {
       const url = node.type === 'image' ? node.url : (definitions.get(node.identifier) ?? '')
       checkAlt(node.alt, url)
       checkImage(url)
+      if (!standaloneImages.has(node)) {
+        problems.push(`이미지는 위아래를 빈 줄로 띄워 단독 문단에 둬야 캡션이 보입니다: ${url}`)
+      }
+    }
+    if (isSetextHeading(node, post.body)) {
+      problems.push('글자 바로 아랫줄의 ---나 ===는 윗줄을 제목으로 바꿉니다. 구분선은 쓰지 않고 소제목은 ##와 ###로 씁니다')
     }
   })
   if (post.title.length > MAX_TITLE_LENGTH) {
