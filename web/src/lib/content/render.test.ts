@@ -46,6 +46,27 @@ describe('MD 렌더링', () => {
     expect(await render('second-')).toContain('id="second-회고"')
   })
 
+  test('코드 블록은 밝은 테마를 쓰고 배경은 CSS에 맡긴다', async () => {
+    const { html } = await render('```ts\nconst a = 1\n```')
+
+    expect(html).toContain('data-theme="github-light"')
+    expect(html).not.toContain('background-color')
+  })
+
+  test('h2·h3 끝에 자기 자신을 가리키는 앵커 링크를 붙이되 목차 글자에는 넣지 않는다', async () => {
+    const { html, toc } = await render('## 시작\n\n### 세부')
+
+    expect(html).toContain('<a class="heading-anchor" href="#시작" aria-hidden="true" tabindex="-1">#</a>')
+    expect(html).toContain('href="#세부"')
+    expect(toc.map((entry) => entry.text)).toEqual(['시작', '세부'])
+  })
+
+  test('표는 가로 스크롤 래퍼로 감싼다', async () => {
+    const { html } = await render('| a | b |\n|---|---|\n| 1 | 2 |')
+
+    expect(html).toMatch(/<div class="table-scroll"><table>/)
+  })
+
   test('읽는 시간은 분 단위로 올림하고 최소 1분이다', async () => {
     expect((await render('짧은 글')).readingMinutes).toBe(1)
     expect((await render('가'.repeat(1001))).readingMinutes).toBe(3)

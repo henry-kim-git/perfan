@@ -11,9 +11,10 @@ import { visit } from 'unist-util-visit'
 import { defaultContentRoot } from './paths'
 import { PostImage } from './post-image'
 import { rehypeImages } from './rehype-images'
+import { rehypeProse } from './rehype-prose'
 
 const CHARACTERS_PER_MINUTE = 500
-const CODE_THEME = 'github-dark'
+const CODE_THEME = 'github-light'
 
 export type TocEntry = { id: string; text: string; depth: 2 | 3 }
 
@@ -27,7 +28,10 @@ export async function renderMarkdown(markdown: string, root = defaultContentRoot
   const tree = await processor.run(processor.parse(markdown))
   const readingMinutes = estimateReadingMinutes(tree)
   const toc = collectToc(tree)
-  const highlighted = await unified().use(rehypePrettyCode, { theme: CODE_THEME }).run(tree)
+  const highlighted = await unified()
+    .use(rehypePrettyCode, { theme: CODE_THEME, keepBackground: false })
+    .use(rehypeProse)
+    .run(tree)
 
   return {
     content: toJsxRuntime(highlighted, { Fragment, jsx, jsxs, components: { img: PostImage } }),

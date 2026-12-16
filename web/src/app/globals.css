@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './prose.css';
 
 @theme {
   --color-*: initial;
@@ -23,7 +24,7 @@
   --breakpoint-4xl: 160rem;
 
   --container-content: 80rem;
-  --container-prose: 46rem;
+  --container-prose: 46.25rem;
   --container-wide: 120rem;
   --container-tv: 160rem;
 
@@ -41,6 +42,22 @@
   --text-display: clamp(2.75rem, 1rem + 9vw, 16rem);
   --text-display--line-height: 0.95;
   --text-display--letter-spacing: -0.04em;
+
+  --color-prose: #35312b;
+  --color-prose-strong: #1a1814;
+
+  --text-post-title: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --text-post-title--line-height: 1.25;
+  --text-prose: 1.0625rem;
+  --text-prose--line-height: 1.6;
+  --text-prose-h2: 1.875rem;
+  --text-prose-h2--line-height: 1.55;
+  --text-prose-h3: 1.5rem;
+  --text-prose-h3--line-height: 1.6;
+  --text-prose-quote: 1.1875rem;
+  --text-prose-quote--line-height: 1.6;
+  --text-prose-caption: 0.8125rem;
+  --text-prose-caption--line-height: 1.7;
 
   --spacing-header: 3.75rem;
 
@@ -80,9 +97,20 @@
   }
 }
 
+:root {
+  --prose-scale: 1;
+}
+
 @media (min-width: 120rem) {
   :root {
     --spacing-header: 4.25rem;
+    --prose-scale: 1.15;
+  }
+}
+
+@media (min-width: 160rem) {
+  :root {
+    --prose-scale: 1.35;
   }
 }
 

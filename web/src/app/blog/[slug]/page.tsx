@@ -70,7 +70,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             </ul>
           </nav>
         )}
-        {content}
+        <div className="prose mx-auto max-w-prose">{content}</div>
       </article>
       <nav aria-label="이전/다음 글">
         {older && (
