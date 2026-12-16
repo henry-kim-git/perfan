@@ -54,6 +54,13 @@ describe('글 검사', () => {
     expect(problem).not.toContain('someone')
   })
 
+  test('제목은 32자까지 허용하고 넘으면 알린다', async () => {
+    const withTitle = (title: string) => `title: ${title}\ndate: 2026-01-01\nsummary: 요약\ncover: ../assets/a-post/cover.png`
+
+    expect(await problemsOf('본문', withTitle('가'.repeat(32)))).toEqual([])
+    expect(await problemsOf('본문', withTitle('가'.repeat(33)))).toEqual([expect.stringMatching(/제목.*32자/)])
+  })
+
   test('없는 cover 이미지를 알린다', async () => {
     const problems = await problemsOf('본문', `${REQUIRED}\ncover: ../assets/a-post/missing.png`)
 

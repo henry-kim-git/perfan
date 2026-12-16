@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useState } from 'react'
 import { COVER_SIZE } from '@/lib/content/post-cover'
 
-const FRAME = 'relative aspect-[1200/630] w-full overflow-hidden bg-active-soft mask-b-from-45%'
+const FRAME = 'relative aspect-[12/5] w-full overflow-hidden bg-active-soft opacity-60 mask-b-from-20%'
 
 export function CoverImage({ src, sizes }: { src: string | null; sizes: string }) {
   const [loaded, setLoaded] = useState(false)

@@ -13,6 +13,7 @@ import { renderMarkdown } from './render'
 
 const REMOTE_URL = /^https?:[/][/]/
 const VECTOR_IMAGE = /[.]svg$/i
+const MAX_TITLE_LENGTH = 32
 
 const FORBIDDEN_PATTERNS = [
   { label: 'TODO가 남아 있습니다', pattern: /\bTODO\b/ },
@@ -136,6 +137,9 @@ function findMarkdownProblems(post: Post, root: string) {
       checkImage(url)
     }
   })
+  if (post.title.length > MAX_TITLE_LENGTH) {
+    problems.push(`제목이 ${post.title.length}자입니다. ${MAX_TITLE_LENGTH}자 이내로 줄입니다`)
+  }
   if (!post.cover) {
     problems.push(`cover가 없습니다. ../assets/${post.slug}/cover.png를 넣습니다`)
   } else {

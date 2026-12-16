@@ -52,6 +52,7 @@ cover: ../assets/<slug>/cover.png
 ```
 
 - `title`, `date`, `summary`, and `cover` are required; `cover` must not be SVG. Quote values containing `:`.
+- `title` is at most 32 characters including spaces (it must fit two lines on desktop); `check:content` fails above that.
 - The slug is the file name, lowercase kebab-case. It keys the visibility state, so never change it after publishing.
 - `date` is the writing date. The publish date is changed in the admin page. Keep `date` when editing an existing post.
 
