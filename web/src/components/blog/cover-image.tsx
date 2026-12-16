@@ -4,17 +4,12 @@ import Image from 'next/image'
 import { useState } from 'react'
 import { COVER_SIZE } from '@/lib/content/post-cover'
 
-const FRAME = 'relative aspect-[1200/630] w-full overflow-hidden bg-active-soft'
-const FADE_INTO_CARD = 'absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-surface to-transparent'
+const FRAME = 'relative aspect-[1200/630] w-full overflow-hidden bg-active-soft mask-b-from-45%'
 
 export function CoverImage({ src, sizes }: { src: string | null; sizes: string }) {
   const [loaded, setLoaded] = useState(false)
   if (!src) {
-    return (
-      <div className={FRAME}>
-        <div className={FADE_INTO_CARD} />
-      </div>
-    )
+    return <div className={FRAME} />
   }
   return (
     <div className={FRAME}>
@@ -36,7 +31,6 @@ export function CoverImage({ src, sizes }: { src: string | null; sizes: string }
           loaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
-      <div className={FADE_INTO_CARD} />
     </div>
   )
 }

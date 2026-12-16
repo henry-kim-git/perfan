@@ -52,7 +52,7 @@ export function BlogExplorer({ posts }: { posts: CardPost[] }) {
 
   return (
     <div ref={anchor} className="flex scroll-mt-header flex-col gap-10">
-      <div className="sticky top-header z-30 -mx-gutter bg-bg pt-2 md:mx-0">
+      <div className="sticky top-header z-30 -mx-gutter pt-2 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-bg md:mx-0">
         <Tabs items={tabs} label="태그" onSelect={go} pinFirst />
       </div>
       {shown.length === 0 ? (

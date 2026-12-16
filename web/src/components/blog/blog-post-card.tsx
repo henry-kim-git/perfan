@@ -23,13 +23,13 @@ export function BlogPostCard({ post, index, onTagSelect }: BlogPostCardProps) {
         >
           →
         </span>
-        <div className="relative -mt-10 flex flex-1 flex-col gap-3 px-6 pb-6">
+        <div className="relative -mt-5 flex flex-1 flex-col gap-3 px-6 pb-6">
           <h2 className="text-title font-semibold">
             <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0">
               {post.title}
             </Link>
           </h2>
-          <p className="line-clamp-2 text-muted">{post.summary}</p>
+          <p className="line-clamp-2 text-muted max-sm:hidden">{post.summary}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
             <time>{post.dateLabel}</time>
             <span aria-hidden className="h-3 w-px bg-border" />
