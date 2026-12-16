@@ -10,7 +10,7 @@ const BASE = 'inline-flex items-center rounded-full border px-3 py-1 text-captio
 export function Tag({ href, active = false, onSelect, children }: TagProps) {
   const tone = active
     ? 'border-active bg-active text-inverse'
-    : 'border-border text-fg hover:border-active hover:bg-active hover:text-inverse'
+    : 'border-border text-fg hover:border-active hover:text-active'
   if (!href) {
     return <span className={`${BASE} ${tone}`}>{children}</span>
   }

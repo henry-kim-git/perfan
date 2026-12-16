@@ -19,7 +19,7 @@ export function PostHeader({ title, date, minutes, tags, cover, draft }: PostHea
   return (
     <header className="relative isolate">
       {cover && (
-        <div aria-hidden className="absolute inset-0 -z-10 opacity-40 mask-b-from-30%">
+        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-full opacity-40 mask-b-from-30% max-sm:h-60 max-sm:mask-b-from-10%">
           <Image
             src={cover}
             alt=""
@@ -30,17 +30,22 @@ export function PostHeader({ title, date, minutes, tags, cover, draft }: PostHea
           />
         </div>
       )}
-      <div className="prose-column flex flex-col gap-5 pt-16 pb-10 md:pt-24">
-        <BackButton />
-        {tags.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {tags.map((tag) => (
-              <li key={tag}>
-                <Tag href={tagHref(tag)}>#{tag}</Tag>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="prose-column flex flex-col gap-5 pt-20 pb-12 md:pt-24 md:pb-10">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          {tags.length > 0 && (
+            <>
+              <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
+              <ul className="flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <li key={tag}>
+                    <Tag href={tagHref(tag)}>#{tag}</Tag>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
         <h1 className="text-post-title font-bold text-prose-strong">{title}</h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
           <time dateTime={date}>{formatPostDate(date)}</time>

@@ -114,6 +114,26 @@
   }
 }
 
+@property --ring-progress {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@utility ring-fill {
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: conic-gradient(var(--color-active) var(--ring-progress), transparent 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  transition: --ring-progress 700ms var(--ease-soft);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 @utility prose-column {
   width: 100%;
   max-width: calc(var(--container-prose) + 2 * var(--spacing-gutter));
