@@ -1,20 +1,30 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-type TagProps = { href?: string; active?: boolean; children: ReactNode }
+type TagProps = { href?: string; active?: boolean; onSelect?: () => void; children: ReactNode }
 
 const BASE = 'inline-flex items-center rounded-full border px-3 py-1 text-caption font-medium transition-colors'
 
-export function Tag({ href, active = false, children }: TagProps) {
+export function Tag({ href, active = false, onSelect, children }: TagProps) {
   const tone = active
     ? 'border-active bg-active text-inverse'
     : 'border-border text-fg hover:border-active hover:text-active'
-  const className = `${BASE} ${tone}`
   if (!href) {
-    return <span className={className}>{children}</span>
+    return <span className={`${BASE} ${tone}`}>{children}</span>
   }
   return (
-    <Link href={href} aria-current={active ? 'true' : undefined} className={className}>
+    <Link
+      href={href}
+      scroll={!onSelect}
+      onClick={(event) => {
+        if (onSelect) {
+          event.preventDefault()
+          onSelect()
+        }
+      }}
+      aria-current={active ? 'true' : undefined}
+      className={`${BASE} ${tone} cursor-pointer ${active ? '' : 'bg-bg hover:bg-active-soft'}`}
+    >
       {children}
     </Link>
   )

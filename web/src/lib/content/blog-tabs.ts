@@ -1,0 +1,13 @@
+const WIDE_CARD_COUNT = 4
+
+export const cardSpan = (index: number) => (index < WIDE_CARD_COUNT ? 'wide' : 'narrow')
+
+export const tagHref = (tag: string) => `/blog?${new URLSearchParams({ tag })}`
+
+export function blogTabs(tags: string[], activeTag: string | null) {
+  const sorted = [...new Set(tags)].toSorted()
+  return [
+    { label: '전체', href: '/blog', active: activeTag === null },
+    ...sorted.map((tag) => ({ label: tag, href: tagHref(tag), active: tag === activeTag })),
+  ]
+}

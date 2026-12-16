@@ -1,5 +1,14 @@
 import { describe, expect, test } from 'vitest'
-import { adjacentPosts, blogTabs, cardSpan, filterPosts, withPublishedDates } from './blog'
+import {
+  adjacentPosts,
+  blogTabs,
+  cardSpan,
+  filterPosts,
+  postDateLabel,
+  readingMinutes,
+  toCardPost,
+  withPublishedDates,
+} from './blog'
 import type { Post } from './posts'
 
 const make = (slug: string, date: string, extra: Partial<Post> = {}): Post => ({
@@ -58,6 +67,67 @@ describe('블로그 탭', () => {
 describe('카드 칸 수', () => {
   test('앞 4개는 넓은 칸, 이후는 좁은 칸이다', () => {
     expect([0, 3, 4, 10].map(cardSpan)).toEqual(['wide', 'wide', 'narrow', 'narrow'])
+  })
+})
+
+describe('읽는 시간', () => {
+  test('빈 본문도 최소 1분이다', () => {
+    expect(readingMinutes('')).toBe(1)
+  })
+
+  test('공백 제외 500자까지는 1분, 넘으면 올림한다', () => {
+    expect(readingMinutes('가'.repeat(500))).toBe(1)
+    expect(readingMinutes('가'.repeat(501))).toBe(2)
+    expect(readingMinutes('가 '.repeat(500))).toBe(1)
+  })
+
+  test('코드블록과 이미지 문법은 세지 않는다', () => {
+    const body = `${'가'.repeat(500)}\n\`\`\`ts\n${'x'.repeat(2000)}\n\`\`\`\n![그림](../assets/a/b.png)`
+    expect(readingMinutes(body)).toBe(1)
+  })
+})
+
+describe('게시 날짜 표시', () => {
+  const today = '2026-03-10'
+
+  test('같은 날은 오늘이다', () => {
+    expect(postDateLabel('2026-03-10', today)).toBe('오늘')
+  })
+
+  test('3일 전까지는 N일 전이다', () => {
+    expect(postDateLabel('2026-03-09', today)).toBe('1일 전')
+    expect(postDateLabel('2026-03-07', today)).toBe('3일 전')
+  })
+
+  test('4일 전부터는 날짜 그대로다', () => {
+    expect(postDateLabel('2026-03-06', today)).toBe('2026-03-06')
+  })
+
+  test('월과 연 경계도 날 수로 센다', () => {
+    expect(postDateLabel('2026-02-28', '2026-03-02')).toBe('2일 전')
+    expect(postDateLabel('2026-02-26', '2026-03-02')).toBe('2026-02-26')
+    expect(postDateLabel('2025-12-31', '2026-01-02')).toBe('2일 전')
+  })
+
+  test('미래 날짜는 날짜 그대로다', () => {
+    expect(postDateLabel('2026-03-11', today)).toBe('2026-03-11')
+  })
+})
+
+describe('카드용 글', () => {
+  test('본문은 빠지고 표시용 값이 채워진다', () => {
+    const card = toCardPost(make('a', '2026-03-09', { body: '가'.repeat(501), tags: ['java'] }), true, '2026-03-10')
+
+    expect(card).toEqual({
+      slug: 'a',
+      title: 'a',
+      summary: '요약',
+      tags: ['java'],
+      cover: null,
+      dateLabel: '1일 전',
+      minutes: 2,
+      draft: true,
+    })
   })
 })
 
