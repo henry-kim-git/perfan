@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { adjacentPosts, filterPosts, withPublishedDates } from './blog'
+import { adjacentPosts, blogTabs, cardSpan, filterPosts, withPublishedDates } from './blog'
 import type { Post } from './posts'
 
 const make = (slug: string, date: string, extra: Partial<Post> = {}): Post => ({
@@ -28,6 +28,36 @@ describe('블로그 글 거르기', () => {
 
   test('태그로 거른다', () => {
     expect(filterPosts(posts, visible, { tag: 'react' }).map((p) => p.slug)).toEqual(['middle', 'oldest'])
+  })
+})
+
+describe('블로그 탭', () => {
+  const tags = ['react', 'ai', 'react', 'java']
+
+  test('전체가 맨 앞이고 태그는 중복 없이 가나다순이다', () => {
+    expect(blogTabs(tags, null).map((tab) => tab.label)).toEqual(['전체', 'ai', 'java', 'react'])
+  })
+
+  test('태그를 고르지 않으면 전체만 활성이다', () => {
+    expect(blogTabs(tags, null).filter((tab) => tab.active).map((tab) => tab.label)).toEqual(['전체'])
+  })
+
+  test('고른 태그만 활성이다', () => {
+    expect(blogTabs(tags, 'java').filter((tab) => tab.active).map((tab) => tab.label)).toEqual(['java'])
+  })
+
+  test('없는 태그면 활성 탭이 없다', () => {
+    expect(blogTabs(tags, 'go').some((tab) => tab.active)).toBe(false)
+  })
+
+  test('링크는 전체는 /blog, 태그는 쿼리다', () => {
+    expect(blogTabs(['a b'], null).map((tab) => tab.href)).toEqual(['/blog', '/blog?tag=a+b'])
+  })
+})
+
+describe('카드 칸 수', () => {
+  test('앞 4개는 넓은 칸, 이후는 좁은 칸이다', () => {
+    expect([0, 3, 4, 10].map(cardSpan)).toEqual(['wide', 'wide', 'narrow', 'narrow'])
   })
 })
 

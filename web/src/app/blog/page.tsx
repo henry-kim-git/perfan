@@ -1,7 +1,9 @@
-import Link from 'next/link'
-import { filterPosts } from '@/lib/content/blog'
+import { BlogBanner } from '@/components/blog/blog-banner'
+import { BlogPostCard } from '@/components/blog/blog-post-card'
+import { EmptyState } from '@/components/ui/state-panel'
+import { Tabs } from '@/components/ui/tabs'
+import { blogTabs, filterPosts } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
-import { PostCover } from '@/lib/content/post-cover'
 
 export const metadata = { title: '블로그 | perfan' }
 
@@ -9,48 +11,27 @@ type SearchParams = Promise<{ tag?: string | string[] }>
 
 const single = (value: string | string[] | undefined) => (typeof value === 'string' && value ? value : null)
 
-const tagHref = (tag: string) => `/blog?${new URLSearchParams({ tag })}`
-
 export default async function BlogPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const tag = single(params.tag)
   const { posts: allPosts, readable, drafts } = await loadBlog()
   const visiblePosts = filterPosts(allPosts, readable)
   const posts = filterPosts(visiblePosts, readable, { tag })
-  const allTags = [...new Set(visiblePosts.flatMap((post) => post.tags))].toSorted()
+  const tabs = blogTabs(
+    visiblePosts.flatMap((post) => post.tags),
+    tag,
+  )
 
   return (
-    <main>
-      <h1>블로그</h1>
-      <nav aria-label="필터">
-        <p>
-          <Link href="/blog">전체</Link>
-        </p>
-        {allTags.length > 0 && (
-          <p>
-            태그:{' '}
-            {allTags.map((name) => (
-              <Link key={name} href={tagHref(name)} aria-current={name === tag ? 'page' : undefined}>
-                #{name}{' '}
-              </Link>
-            ))}
-          </p>
-        )}
-      </nav>
+    <main className="mx-auto flex w-full max-w-wide flex-col gap-10 px-gutter py-10">
+      <BlogBanner />
+      <Tabs items={tabs} label="태그" keepScroll />
       {posts.length === 0 ? (
-        <p>글이 없습니다.</p>
+        <EmptyState message="글이 없습니다." />
       ) : (
-        <ul>
-          {posts.map((post) => (
-            <li key={post.slug}>
-              <Link href={`/blog/${post.slug}`}>
-                {post.cover && <PostCover src={post.cover} displayWidth={360} />}
-                <h2>{post.title}</h2>
-              </Link>
-              <time dateTime={post.date}>{post.date}</time>
-              {drafts.has(post.slug) && <strong> · 미공개</strong>}
-              <p>{post.summary}</p>
-            </li>
+        <ul className="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-6">
+          {posts.map((post, index) => (
+            <BlogPostCard key={post.slug} post={post} index={index} draft={drafts.has(post.slug)} />
           ))}
         </ul>
       )}
