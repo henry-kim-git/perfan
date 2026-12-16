@@ -114,6 +114,13 @@
   }
 }
 
+@utility prose-column {
+  width: 100%;
+  max-width: calc(var(--container-prose) + 2 * var(--spacing-gutter));
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter);
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
 
