@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { isModifiedClick } from '@/lib/modified-click'
 
 type TagProps = { href?: string; active?: boolean; onSelect?: () => void; children: ReactNode }
 
@@ -19,7 +20,7 @@ export function Tag({ href, active = false, onSelect, children }: TagProps) {
       href={href}
       scroll={!onSelect}
       onClick={(event) => {
-        if (onSelect) {
+        if (onSelect && !isModifiedClick(event)) {
           event.preventDefault()
           onSelect()
         }

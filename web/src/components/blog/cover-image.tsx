@@ -18,7 +18,7 @@ export function CoverImage({ src, sizes }: { src: string | null; sizes: string }
       )}
       <Image
         ref={(image) => {
-          if (image?.complete) {
+          if (image?.complete && image.naturalWidth > 0) {
             setLoaded(true)
           }
         }}

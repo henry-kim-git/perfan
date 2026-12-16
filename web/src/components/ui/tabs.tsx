@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { isModifiedClick } from '@/lib/modified-click'
 import { ScrollRow } from './scroll-row'
 
 export type TabItem = { label: string; href: string; active: boolean }
@@ -17,7 +18,7 @@ export function Tabs({ items, label, onSelect, pinFirst = false }: TabsProps) {
       href={item.href}
       scroll={!onSelect}
       onClick={(event) => {
-        if (onSelect) {
+        if (onSelect && !isModifiedClick(event)) {
           event.preventDefault()
           onSelect(item.href)
         }

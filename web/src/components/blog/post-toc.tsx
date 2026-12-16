@@ -18,7 +18,8 @@ export function PostToc({ toc }: { toc: TocEntry[] }) {
         const element = document.getElementById(id)
         return element ? [{ id, top: element.getBoundingClientRect().top + window.scrollY }] : []
       })
-      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - BOTTOM_TOLERANCE_PX
+      const atBottom =
+        window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - BOTTOM_TOLERANCE_PX
       setActiveId(activeHeadingId(headings, window.scrollY + READING_LINE_OFFSET_PX, atBottom))
     }
     const schedule = () => {

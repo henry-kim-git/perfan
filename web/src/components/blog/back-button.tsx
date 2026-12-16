@@ -6,7 +6,7 @@ import { RingIcon } from '../ui/ring-icon'
 export function BackButton() {
   const router = useRouter()
   const goBack = () => {
-    if (window.history.length > 1) {
+    if (document.referrer.startsWith(window.location.origin)) {
       router.back()
     } else {
       router.push('/blog')

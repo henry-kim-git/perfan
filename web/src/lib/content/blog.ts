@@ -1,5 +1,6 @@
 import { byNewest, type Post } from './posts'
 import { toPublicationDate } from './publication'
+import { readingMinutes } from './reading-time'
 
 export type BlogFilter = { tag?: string | null }
 
@@ -7,18 +8,10 @@ export function filterPosts(posts: Post[], visibleSlugs: ReadonlySet<string>, { 
   return posts.filter((post) => visibleSlugs.has(post.slug) && (!tag || post.tags.includes(tag)))
 }
 
-const CHARS_PER_MINUTE = 500
 const RECENT_DAYS = 3
 const MS_PER_DAY = 86_400_000
-const CODE_BLOCK = /```[\s\S]*?```/g
-const IMAGE_SYNTAX = /!\[[^\]]*\]\([^)]*\)/g
-const WHITESPACE = /\s/g
-const MARKDOWN_SYMBOLS = /[#*_>`~\-|[\]()]/g
 
-export function readingMinutes(body: string) {
-  const text = body.replace(CODE_BLOCK, '').replace(IMAGE_SYNTAX, '').replace(MARKDOWN_SYMBOLS, '').replace(WHITESPACE, '')
-  return Math.max(1, Math.ceil(text.length / CHARS_PER_MINUTE))
-}
+export { readingMinutes }
 
 export function postDateLabel(date: string, today: string) {
   const daysAgo = Math.round((Date.parse(today) - Date.parse(date)) / MS_PER_DAY)

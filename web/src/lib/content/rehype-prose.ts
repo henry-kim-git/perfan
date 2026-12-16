@@ -6,7 +6,7 @@ const ANCHORED_HEADINGS = new Set(['h2', 'h3'])
 export function rehypeProse() {
   return (tree: Root) => {
     visit(tree, 'element', (element, index, parent) => {
-      if (ANCHORED_HEADINGS.has(element.tagName)) {
+      if (ANCHORED_HEADINGS.has(element.tagName) && element.properties.id) {
         element.children.push(anchorTo(String(element.properties.id)))
       }
       if (element.tagName === 'table' && parent && index !== undefined) {
