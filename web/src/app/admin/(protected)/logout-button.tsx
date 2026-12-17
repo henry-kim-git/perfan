@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/admin/ui'
 import { LOGOUT_PATH } from '@/lib/auth-paths'
 
 export function LogoutButton() {
@@ -13,8 +14,8 @@ export function LogoutButton() {
   }
 
   return (
-    <button type="button" onClick={logout}>
+    <Button size="sm" onClick={logout}>
       로그아웃
-    </button>
+    </Button>
   )
 }

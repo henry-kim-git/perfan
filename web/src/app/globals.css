@@ -11,9 +11,11 @@
   --color-active: #133d0a;
   --color-active-soft: rgb(19 61 10 / 0.12);
   --color-point: #d3486f;
-  --color-score-low: #c4473a;
+  --color-score-bottom: #c4473a;
+  --color-score-low: #d9752b;
   --color-score-mid: #c99a1c;
   --color-score-high: #3f7d2a;
+  --color-score-top: #2f5fa8;
   --color-inverse: #eeeae4;
   --color-ink: #222222;
   --color-white: #ffffff;
@@ -158,6 +160,7 @@
     background-color: var(--color-bg);
     color: var(--color-fg);
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -170,6 +173,32 @@
     word-break: keep-all;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(34 34 34 / 0.2);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(34 34 34 / 0.4);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(34 34 34 / 0.25) transparent;
+    }
   }
 
   ::selection {

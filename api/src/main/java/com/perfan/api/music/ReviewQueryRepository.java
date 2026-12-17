@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,7 +18,9 @@ import org.springframework.stereotype.Repository;
 public class ReviewQueryRepository {
 
     private static final String SELECT_REVIEW = """
-            SELECT r.id, r.rating, r.body, r.tags, r.listened_on,
+            SELECT r.id, r.rating, r.body, r.tags, r.genres,
+                   ARRAY(SELECT c.role FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_roles,
+                   ARRAY(SELECT c.name FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_names,
                    CASE WHEN r.album_id IS NOT NULL THEN 'album' ELSE 'track' END AS type,
                    COALESCE(a.title, t.title) AS title,
                    ar.name AS artist_name,
@@ -35,23 +38,61 @@ public class ReviewQueryRepository {
             JOIN artist ar ON ar.id = COALESCE(a.artist_id, t.artist_id)
             """;
 
-    private static final String NEWEST_LISTENED_FIRST = " ORDER BY r.listened_on DESC, r.id DESC";
+    private static final String WITH_BASE_REVIEW = """
+            WITH base AS (
+                SELECT COALESCE(a.artist_id, t.artist_id) AS artist_id, r.tags
+                FROM review r
+                LEFT JOIN album a ON a.id = r.album_id
+                LEFT JOIN track t ON t.id = r.track_id
+                WHERE r.id = :id
+            )
+            """;
+
+    private static final String RELATED_ORDER = """
+             CROSS JOIN base
+            WHERE r.id <> :id
+            ORDER BY (ar.id = base.artist_id) DESC,
+                     (SELECT COUNT(*) FROM unnest(r.tags) AS tag WHERE tag = ANY(base.tags)) DESC,
+                     r.rating DESC,
+                     r.created_at DESC,
+                     r.id DESC
+            LIMIT :limit
+            """;
+
+    private static final String RELEASE_YEAR =
+            "CAST(EXTRACT(YEAR FROM COALESCE(a.release_date, ta.release_date)) AS INTEGER)";
 
     private final JdbcClient jdbc;
+
+    private static final String SELECT_VIBES = """
+            SELECT vibe AS name, COUNT(*) AS uses
+            FROM review, unnest(review.tags) AS vibe
+            GROUP BY vibe
+            ORDER BY uses DESC, name
+            """;
 
     public ReviewQueryRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    public PageResponse<ReviewResponse> search(ReviewType type, String tag, int page, int size) {
+    public PageResponse<ReviewResponse> search(ReviewCriteria criteria, ReviewSort sort, int page, int size) {
         List<String> conditions = new ArrayList<>();
         Map<String, Object> params = new HashMap<>();
-        if (type != null) {
-            conditions.add(type.sqlCondition());
+        if (criteria.type() != null) {
+            conditions.add(criteria.type().sqlCondition());
         }
-        if (tag != null) {
+        if (criteria.tag() != null) {
             conditions.add(":tag = ANY(r.tags)");
-            params.put("tag", tag);
+            params.put("tag", criteria.tag());
+        }
+        if (criteria.keyword() != null) {
+            conditions.add("(COALESCE(a.title, t.title) ILIKE :keyword OR ar.name ILIKE :keyword"
+                    + " OR COALESCE(a.title, ta.title) ILIKE :keyword)");
+            params.put("keyword", criteria.containsPattern());
+        }
+        if (criteria.releaseYear() != null) {
+            conditions.add(RELEASE_YEAR + " = :year");
+            params.put("year", criteria.releaseYear());
         }
         String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
 
@@ -59,13 +100,34 @@ public class ReviewQueryRepository {
                 .params(params)
                 .query(Long.class)
                 .single();
-        List<ReviewResponse> items = jdbc.sql(SELECT_REVIEW + FROM_REVIEW + where + NEWEST_LISTENED_FIRST + " LIMIT :limit OFFSET :offset")
+        List<ReviewResponse> items = jdbc.sql(SELECT_REVIEW + FROM_REVIEW + where + sort.orderByClause() + " LIMIT :limit OFFSET :offset")
                 .params(params)
                 .param("limit", size)
                 .param("offset", (long) page * size)
                 .query(ReviewQueryRepository::toResponse)
                 .list();
         return PageResponse.of(items, page, size, total);
+    }
+
+    public List<ReviewResponse> related(long id, int limit) {
+        return jdbc.sql(WITH_BASE_REVIEW + SELECT_REVIEW + FROM_REVIEW + RELATED_ORDER)
+                .param("id", id)
+                .param("limit", limit)
+                .query(ReviewQueryRepository::toResponse)
+                .list();
+    }
+
+    public List<VibeResponse> vibes() {
+        return jdbc.sql(SELECT_VIBES)
+                .query((rs, rowNum) -> new VibeResponse(rs.getString("name"), rs.getLong("uses")))
+                .list();
+    }
+
+    public List<Integer> releaseYears() {
+        return jdbc.sql("SELECT DISTINCT " + RELEASE_YEAR + " AS release_year " + FROM_REVIEW
+                        + " WHERE COALESCE(a.release_date, ta.release_date) IS NOT NULL ORDER BY release_year DESC")
+                .query(Integer.class)
+                .list();
     }
 
     public Optional<ReviewResponse> findById(long id) {
@@ -88,11 +150,19 @@ public class ReviewQueryRepository {
                 rs.getLong("id"),
                 rs.getString("type"),
                 rating,
-                Review.starsOf(rating),
                 rs.getString("body"),
                 toList(rs.getArray("tags")),
-                rs.getObject("listened_on", LocalDate.class),
+                toList(rs.getArray("genres")),
+                toCredits(rs),
                 target);
+    }
+
+    private static List<Credit> toCredits(ResultSet rs) throws SQLException {
+        List<String> roles = toList(rs.getArray("credit_roles"));
+        List<String> names = toList(rs.getArray("credit_names"));
+        return IntStream.range(0, roles.size())
+                .mapToObj(index -> new Credit(roles.get(index), names.get(index)))
+                .toList();
     }
 
     private static List<String> toList(Array array) throws SQLException {

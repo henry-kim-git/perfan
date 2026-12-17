@@ -38,9 +38,9 @@ export function MobileMenu() {
       <div
         id="mobile-menu"
         hidden={!open}
-        className="fixed inset-0 z-50 flex flex-col bg-bg px-gutter py-4 text-fg"
+        className="fixed inset-0 z-50 flex flex-col bg-bg px-gutter pb-4 text-fg"
       >
-        <div className="flex justify-end">
+        <div className="flex h-header shrink-0 items-center justify-end">
           <button
             type="button"
             onClick={() => setOpen(false)}

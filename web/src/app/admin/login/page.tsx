@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { buttonClass, cardClass, Notice } from '@/components/admin/ui'
 import { fetchMe } from '@/lib/auth'
 import { GOOGLE_LOGIN_PATH } from '@/lib/auth-paths'
 
@@ -19,10 +20,14 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const errorMessage = typeof error === 'string' ? LOGIN_ERROR_MESSAGES[error] : undefined
 
   return (
-    <main>
-      <h1>로그인</h1>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
-      <a href={GOOGLE_LOGIN_PATH}>Google로 로그인</a>
+    <main className="px-gutter py-section">
+      <div className={`${cardClass} mx-auto flex max-w-sm flex-col gap-4 p-6 text-center`}>
+        <h1 className="text-title font-bold">로그인</h1>
+        {errorMessage && <Notice tone="error">{errorMessage}</Notice>}
+        <a href={GOOGLE_LOGIN_PATH} className={buttonClass({ variant: 'primary' })}>
+          Google로 로그인
+        </a>
+      </div>
     </main>
   )
 }

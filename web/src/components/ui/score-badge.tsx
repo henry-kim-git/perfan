@@ -1,28 +1,27 @@
-import { starGlyphs } from '@/lib/music'
+const SCORE_TONES = [
+  { min: 90, tone: 'bg-score-top text-white' },
+  { min: 70, tone: 'bg-score-high text-white' },
+  { min: 50, tone: 'bg-score-mid text-ink' },
+  { min: 30, tone: 'bg-score-low text-ink' },
+  { min: 0, tone: 'bg-score-bottom text-white' },
+]
 
-const POINTS_PER_RATING = 10
-const HIGH_SCORE = 70
-const MID_SCORE = 50
-
-type ScoreBadgeProps = { rating: number; stars: number; size?: 'sm' | 'lg' }
-
-function toneOf(score: number) {
-  if (score >= HIGH_SCORE) return 'bg-score-high'
-  if (score >= MID_SCORE) return 'bg-score-mid'
-  return 'bg-score-low'
+const SIZES = {
+  sm: 'h-11 min-w-11 rounded-md px-1.5 text-title',
+  corner: 'h-11 min-w-11 rounded-tr-xl rounded-bl-lg px-1.5 text-title',
+  fluid: 'h-[clamp(1.75rem,18cqw,3rem)] min-w-[clamp(1.75rem,18cqw,3rem)] rounded-bl-lg px-1 text-[clamp(0.8125rem,9cqw,1.5rem)]',
+  lg: 'h-20 min-w-20 rounded-md px-3 text-heading 3xl:h-28 3xl:min-w-28',
 }
 
-export function ScoreBadge({ rating, stars, size = 'sm' }: ScoreBadgeProps) {
-  const score = rating * POINTS_PER_RATING
-  const dimension = size === 'lg' ? 'size-20 text-heading 3xl:size-28' : 'size-11 text-title'
+type ScoreBadgeProps = { rating: number; size?: keyof typeof SIZES }
+
+export function ScoreBadge({ rating, size = 'sm' }: ScoreBadgeProps) {
+  const tone = SCORE_TONES.find(({ min }) => rating >= min)?.tone
   return (
-    <div className="inline-flex flex-col items-center gap-1" role="img" aria-label={`10점 만점에 ${rating}점`}>
-      <span
-        className={`${dimension} ${toneOf(score)} inline-flex items-center justify-center rounded-md font-bold text-white tabular-nums`}
-      >
-        {score}
+    <span className="inline-flex flex-col items-center gap-1" role="img" aria-label={`100점 만점에 ${rating}점`}>
+      <span className={`${SIZES[size]} ${tone} inline-flex items-center justify-center font-bold tabular-nums`}>
+        {rating}
       </span>
-      {size === 'lg' && <span className="text-caption text-muted">{starGlyphs(stars)}</span>}
-    </div>
+    </span>
   )
 }

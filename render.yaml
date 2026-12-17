@@ -34,3 +34,5 @@ services:
         sync: false
       - key: SENTRY_DSN
         sync: false
+      - key: MUSICBRAINZ_USER_AGENT
+        sync: false

@@ -1,9 +1,10 @@
-import type { ReviewType } from './music'
+import type { Credit, ReviewType } from './music'
 
 export type ItunesSearchResult = {
   artist: { name: string; itunesId: string | null; imageUrl: string | null }
   album: { title: string; releaseDate: string | null; coverUrl: string | null; itunesId: string | null } | null
   track: { title: string; trackNo: number | null; durationMs: number | null; itunesId: string | null } | null
+  genre: string | null
 }
 
 export type TargetForm = {
@@ -23,8 +24,9 @@ export type TargetForm = {
 export type ReviewFields = {
   rating: string
   body: string
-  tags: string
-  listenedOn: string
+  tags: string[]
+  genres: string
+  credits: string
 }
 
 export function emptyTarget(type: ReviewType): TargetForm {
@@ -105,16 +107,51 @@ const optional = (value: string) => value.trim() || null
 
 const optionalNumber = (value: string) => (value.trim() ? Number(value) : null)
 
-export function parseTags(value: string) {
-  const tags = value
+function parseList(value: string) {
+  const items = value
     .split(',')
-    .map((tag) => tag.trim().toLowerCase())
+    .map((item) => item.trim())
     .filter(Boolean)
-  return [...new Set(tags)]
+  return [...new Set(items)]
 }
 
-export function toReviewUpdateRequest({ rating, body, tags, listenedOn }: ReviewFields) {
-  return { rating: Number(rating), body, tags: parseTags(tags), listenedOn }
+export function parseGenres(value: string) {
+  return parseList(value)
+}
+
+const CREDIT_SEPARATOR = /[:：]/
+
+function parseCreditLine(line: string): Credit | null {
+  const separator = line.search(CREDIT_SEPARATOR)
+  if (separator < 0) return null
+  const role = line.slice(0, separator).trim()
+  const name = line.slice(separator + 1).trim()
+  return role && name ? { role, name } : null
+}
+
+export function parseCredits(value: string): Credit[] {
+  return value.split('\n').flatMap((line) => parseCreditLine(line) ?? [])
+}
+
+export function unreadableCreditLines(value: string) {
+  return value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !parseCreditLine(line))
+}
+
+export function formatCredits(credits: Credit[]) {
+  return credits.map(({ role, name }) => `${role}: ${name}`).join('\n')
+}
+
+export function toReviewUpdateRequest({ rating, body, tags, genres, credits }: ReviewFields) {
+  return {
+    rating: Number(rating),
+    body,
+    tags,
+    genres: parseGenres(genres),
+    credits: parseCredits(credits),
+  }
 }
 
 function toTargetRequest(target: TargetForm) {
@@ -175,6 +212,64 @@ export async function sendAdmin(
   }
 }
 
-export function todayInSeoul(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now)
+export type MusicBrainzCandidate = {
+  mbid: string
+  title: string
+  artist: string
+  date: string | null
+  country: string | null
+  detail: string
+}
+
+export type MusicBrainzDetails = { genres: string[]; credits: Credit[] }
+
+const MAX_GENRES = 10
+
+export function applyMusicBrainz(fields: ReviewFields, { genres, credits }: MusicBrainzDetails): ReviewFields {
+  const current = parseGenres(fields.genres)
+  const known = new Set(current.map((genre) => genre.toLowerCase()))
+  const added = genres.filter((genre) => !known.has(genre.toLowerCase()))
+  return {
+    ...fields,
+    genres: [...current, ...added].slice(0, MAX_GENRES).join(', '),
+    credits: credits.length ? formatCredits(credits) : fields.credits,
+  }
+}
+
+export function clearWorkMetadata(fields: ReviewFields): ReviewFields {
+  return { ...fields, genres: '', credits: '' }
+}
+
+export function workKey({ type, albumItunesId, trackItunesId }: TargetForm) {
+  return `${type}:${albumItunesId}:${trackItunesId}`
+}
+
+export type Vibe = { name: string; count: number }
+
+const MAX_VIBE_LENGTH = 50
+const MAX_SUGGESTIONS = 8
+
+export function normalizeVibe(value: string) {
+  const vibe = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-/, '')
+    .slice(0, MAX_VIBE_LENGTH)
+    .replace(/-$/, '')
+  return vibe || null
+}
+
+export function suggestVibes(vibes: Vibe[], query: string, selected: string[]) {
+  const remaining = vibes.filter(({ name }) => !selected.includes(name))
+  if (!query.trim()) return remaining.slice(0, MAX_SUGGESTIONS)
+  const keyword = normalizeVibe(query)
+  if (!keyword) return []
+  const rank = (name: string) => (name === keyword ? 0 : name.startsWith(keyword) ? 1 : 2)
+  return remaining
+    .filter(({ name }) => name.includes(keyword))
+    .sort((a, b) => rank(a.name) - rank(b.name))
+    .slice(0, MAX_SUGGESTIONS)
 }

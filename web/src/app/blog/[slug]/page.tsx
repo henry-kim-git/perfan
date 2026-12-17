@@ -50,7 +50,6 @@ export default async function BlogPostPage({ params }: { params: Params }) {
         date={post.date}
         minutes={readingMinutes}
         tags={post.tags}
-        cover={post.cover}
         draft={drafts.has(post.slug)}
       />
       <div className="mx-auto max-w-tv px-gutter xl:grid xl:grid-cols-[1fr_minmax(0,var(--container-prose))_1fr] xl:gap-x-12">

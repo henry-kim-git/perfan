@@ -1,0 +1,96 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { musicHref, SORT_OPTIONS, TYPE_FILTERS, type MusicFilter, type ReviewSort } from '@/lib/music'
+import { SearchField } from '../ui/search-field'
+import { Select } from '../ui/select'
+import { Tag } from '../ui/tag'
+import { Tabs } from '../ui/tabs'
+import { useSearchDraft } from './use-search-draft'
+import type { ViewMode } from './use-view-mode'
+
+const TYPING_TARGETS = 'input, textarea, [contenteditable="true"]'
+
+const VIEW_OPTIONS = [
+  { value: 'grid', label: '그리드' },
+  { value: 'list', label: '리스트' },
+]
+
+type MusicToolbarProps = {
+  filter: MusicFilter
+  years: number[]
+  view: ViewMode
+  onViewChange: (view: ViewMode) => void
+  onSelect: (href: string) => void
+  onSearch: (keyword: string | null) => void
+}
+
+function useSlashFocus() {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const focus = (event: KeyboardEvent) => {
+      const typing = event.target instanceof Element && event.target.closest(TYPING_TARGETS)
+      if (event.key !== '/' || typing || event.ctrlKey || event.metaKey || event.altKey) {
+        return
+      }
+      event.preventDefault()
+      input.current?.focus()
+    }
+    window.addEventListener('keydown', focus)
+    return () => window.removeEventListener('keydown', focus)
+  }, [])
+  return input
+}
+
+export function MusicToolbar({ filter, years, view, onViewChange, onSelect, onSearch }: MusicToolbarProps) {
+  const [draft, setDraft] = useSearchDraft(filter.q, onSearch)
+  const searchInput = useSlashFocus()
+  const tabs = TYPE_FILTERS.map(({ type, label }) => ({
+    label,
+    href: musicHref({ ...filter, type }),
+    active: filter.type === type,
+  }))
+  const yearOptions = filter.year && !years.includes(filter.year) ? [filter.year, ...years] : years
+
+  return (
+    <div className="sticky top-header z-30 -mx-gutter flex flex-col gap-3 pt-2 pb-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-bg md:mx-0">
+      <Tabs items={tabs} label="종류" onSelect={onSelect} />
+      <div className="flex flex-col gap-2 px-gutter md:flex-row md:items-center md:gap-8 md:px-0">
+        <SearchField
+          ref={searchInput}
+          value={draft}
+          onChange={setDraft}
+          label="평론 검색"
+          shortcut="/"
+          placeholder="제목, 아티스트 검색"
+          className="w-full md:w-72"
+        />
+        <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1">
+        <Select
+          label="발매연도"
+          value={String(filter.year ?? '')}
+          options={[{ value: '', label: '전체 연도' }, ...yearOptions.map((year) => ({ value: String(year), label: `${year}년` }))]}
+          onChange={(year) => onSelect(musicHref({ ...filter, year: year ? Number(year) : null }))}
+        />
+        <Select
+          label="정렬"
+          value={filter.sort}
+          options={[...SORT_OPTIONS]}
+          onChange={(sort) => onSelect(musicHref({ ...filter, sort: sort as ReviewSort }))}
+        />
+        {filter.tag && (
+          <Tag href={musicHref({ ...filter, tag: null })} active onSelect={() => onSelect(musicHref({ ...filter, tag: null }))}>
+            #{filter.tag} ×
+          </Tag>
+        )}
+        <Select
+          label="보기 방식"
+          value={view}
+          options={VIEW_OPTIONS}
+          onChange={(mode) => onViewChange(mode as ViewMode)}
+        />
+        </div>
+      </div>
+    </div>
+  )
+}

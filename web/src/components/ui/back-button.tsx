@@ -1,15 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { RingIcon } from '../ui/ring-icon'
+import { RingIcon } from './ring-icon'
 
-export function BackButton() {
+export function BackButton({ fallbackHref }: { fallbackHref: string }) {
   const router = useRouter()
   const goBack = () => {
-    if (document.referrer.startsWith(window.location.origin)) {
+    if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
       router.back()
     } else {
-      router.push('/blog')
+      router.push(fallbackHref)
     }
   }
   return (

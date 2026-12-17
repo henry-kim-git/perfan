@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 개요
 
-개인 사이트 리빌드 모노레포: 기술 블로그 + 노래/앨범 별점 평가 + 권한(방문자 조회, 본인 작성). 현재는 초기 세팅 단계로 도메인 코드는 아직 없다 (`ApiApplication`, Flyway 마이그레이션 디렉터리는 비어 있음).
+개인 사이트 리빌드 모노레포: 기술 블로그 + 노래/앨범 점수 평가(100점 만점) + 권한(방문자 조회, 본인 작성). 현재는 초기 세팅 단계로 도메인 코드는 아직 없다 (`ApiApplication`, Flyway 마이그레이션 디렉터리는 비어 있음).
 
 - `api/` — Spring Boot 4.2 (Java 21, Gradle, 패키지 `com.perfan.api`). Web MVC, JPA, Validation, Actuator, Flyway, PostgreSQL, Lombok, Security(+OAuth2 client, JJWT), Sentry. 인증은 `config/SecurityConfig`(현재 GET /api/** 및 health만 공개, JWT·Google 로그인은 미구현).
 - `web/` — Next.js 16 (App Router) + React 19 + TypeScript + TanStack Query. 린터는 oxlint, 테스트는 Vitest. `output: standalone`.

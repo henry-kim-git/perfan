@@ -2,14 +2,16 @@ import { apiOrigin } from './api-origin'
 
 export type ReviewType = 'album' | 'track'
 
+export type Credit = { role: string; name: string }
+
 export type Review = {
   id: number
   type: ReviewType
   rating: number
-  stars: number
   body: string
   tags: string[]
-  listenedOn: string
+  genres: string[]
+  credits: Credit[]
   target: {
     title: string
     artistName: string
@@ -28,45 +30,95 @@ export type ReviewPage = {
   totalPages: number
 }
 
+export const SORT_OPTIONS = [
+  { value: 'recent', label: '최근순' },
+  { value: 'rating-desc', label: '점수 높은 순' },
+  { value: 'rating-asc', label: '점수 낮은 순' },
+  { value: 'released', label: '최신 발매 순' },
+  { value: 'title', label: '제목 순' },
+] as const
+
+export type ReviewSort = (typeof SORT_OPTIONS)[number]['value']
+
+export const TYPE_FILTERS = [
+  { type: null, label: '전체' },
+  { type: 'album', label: '앨범' },
+  { type: 'track', label: '싱글' },
+] as const
+
 export type MusicFilter = {
   type: ReviewType | null
   tag: string | null
-  page: number
+  q: string | null
+  year: number | null
+  sort: ReviewSort
 }
 
 export type MusicSearchParams = {
   type?: string | string[]
   tag?: string | string[]
+  q?: string | string[]
+  year?: string | string[]
+  sort?: string | string[]
   page?: string | string[]
 }
 
+export const PAGE_SIZE = 24
+export const DEFAULT_SORT: ReviewSort = 'recent'
+
+const MAX_KEYWORD_LENGTH = 100
+const MIN_YEAR = 1900
+const MAX_YEAR = 2100
+const YEAR_PATTERN = /^\d{4}$/
 const PAGE_PATTERN = /^[1-9]\d{0,5}$/
+const OPTIMIZABLE_COVER_HOST = /^[^.]+\.mzstatic\.com$/
 
 const single = (value: string | string[] | undefined) => (typeof value === 'string' && value ? value : null)
 
 const isReviewType = (value: string | null): value is ReviewType => value === 'album' || value === 'track'
 
+const isReviewSort = (value: string | null): value is ReviewSort => SORT_OPTIONS.some((option) => option.value === value)
+
+export function normalizeKeyword(value: string) {
+  return value.trim().slice(0, MAX_KEYWORD_LENGTH).trim() || null
+}
+
+function parseYear(value: string | null) {
+  if (!value || !YEAR_PATTERN.test(value)) return null
+  const year = Number(value)
+  return year >= MIN_YEAR && year <= MAX_YEAR ? year : null
+}
+
 export function parseMusicFilter(params: MusicSearchParams): MusicFilter {
   const type = single(params.type)
-  const page = single(params.page)
+  const sort = single(params.sort)
   return {
     type: isReviewType(type) ? type : null,
     tag: single(params.tag),
-    page: page && PAGE_PATTERN.test(page) ? Number(page) : 1,
+    q: normalizeKeyword(single(params.q) ?? ''),
+    year: parseYear(single(params.year)),
+    sort: isReviewSort(sort) ? sort : DEFAULT_SORT,
   }
 }
 
-function filterQuery({ type, tag }: Partial<MusicFilter>) {
+export function parsePage(value: string | string[] | undefined) {
+  const page = single(value)
+  return page && PAGE_PATTERN.test(page) ? Number(page) : 1
+}
+
+function filterQuery({ type, tag, q, year, sort }: Partial<MusicFilter>) {
   const query = new URLSearchParams()
   if (type) query.set('type', type)
   if (tag) query.set('tag', tag)
+  if (q) query.set('q', q)
+  if (year) query.set('year', String(year))
+  if (sort && sort !== DEFAULT_SORT) query.set('sort', sort)
   return query
 }
 
-export function musicHref(filter: Partial<MusicFilter>) {
+export function musicHref(filter: Partial<MusicFilter>, path = '/music') {
   const query = filterQuery(filter)
-  if (filter.page && filter.page > 1) query.set('page', String(filter.page))
-  return query.size > 0 ? `/music?${query}` : '/music'
+  return query.size > 0 ? `${path}?${query}` : path
 }
 
 export function appleMusicHref(type: ReviewType, itunesId: string | null) {
@@ -74,27 +126,51 @@ export function appleMusicHref(type: ReviewType, itunesId: string | null) {
   return `https://music.apple.com/us/${type === 'album' ? 'album' : 'song'}/${itunesId}`
 }
 
-export function starGlyphs(stars: number) {
-  const full = Math.floor(stars)
-  return '★'.repeat(full) + (stars > full ? '☆' : '')
+export function coverSource(url: string | null) {
+  if (!url || !URL.canParse(url)) return null
+  const { protocol, hostname } = new URL(url)
+  if (protocol !== 'https:' && protocol !== 'http:') return null
+  return { src: url, unoptimized: protocol !== 'https:' || !OPTIMIZABLE_COVER_HOST.test(hostname) }
 }
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${apiOrigin}${path}`, { cache: 'no-store' })
+export function groupCredits(credits: Credit[]) {
+  const names = new Map<string, string[]>()
+  for (const { role, name } of credits) {
+    names.set(role, [...(names.get(role) ?? []), name])
+  }
+  return [...names].map(([role, grouped]) => ({ role, names: grouped }))
+}
+
+
+async function getJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { cache: 'no-store' })
   if (!response.ok) {
-    throw new Error(`GET ${path} failed with ${response.status}`)
+    throw new Error(`GET ${url} failed with ${response.status}`)
   }
   return response.json()
 }
 
-export function fetchReviews(filter: MusicFilter) {
+function reviewsPath(filter: MusicFilter, page: number, size: number) {
   const query = filterQuery(filter)
-  query.set('page', String(filter.page - 1))
-  return getJson<ReviewPage>(`/api/music/reviews?${query}`)
+  query.set('page', String(page))
+  query.set('size', String(size))
+  return `/api/music/reviews?${query}`
+}
+
+export function fetchReviews(filter: MusicFilter, page = 0, size = PAGE_SIZE) {
+  return getJson<ReviewPage>(`${apiOrigin}${reviewsPath(filter, page, size)}`)
+}
+
+export function fetchReviewPage(filter: MusicFilter, page: number) {
+  return getJson<ReviewPage>(reviewsPath(filter, page, PAGE_SIZE))
+}
+
+export function fetchReleaseYears() {
+  return getJson<number[]>(`${apiOrigin}/api/music/release-years`)
 }
 
 export async function fetchLatestReviews(limit: number) {
-  const page = await getJson<ReviewPage>(`/api/music/reviews?${new URLSearchParams({ page: '0', size: String(limit) })}`)
+  const page = await getJson<ReviewPage>(`${apiOrigin}/api/music/reviews?${new URLSearchParams({ page: '0', size: String(limit) })}`)
   return page.items
 }
 
@@ -106,6 +182,16 @@ export async function fetchReview(id: string): Promise<Review | null> {
   if (response.status === 404) return null
   if (!response.ok) {
     throw new Error(`GET /api/music/reviews/${id} failed with ${response.status}`)
+  }
+  return response.json()
+}
+
+export async function fetchRelatedReviews(id: string): Promise<Review[]> {
+  if (!REVIEW_ID_PATTERN.test(id)) return []
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}/related`, { cache: 'no-store' })
+  if (response.status === 404) return []
+  if (!response.ok) {
+    throw new Error(`GET /api/music/reviews/${id}/related failed with ${response.status}`)
   }
   return response.json()
 }

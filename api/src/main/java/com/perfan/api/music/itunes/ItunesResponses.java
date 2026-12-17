@@ -32,7 +32,8 @@ final class ItunesResponses {
             Integer trackNumber,
             Integer trackTimeMillis,
             String releaseDate,
-            String artworkUrl100) {
+            String artworkUrl100,
+            String primaryGenreName) {
 
         boolean isUsable(ItunesSearchType type) {
             String title = type == ItunesSearchType.TRACK ? trackName : collectionName;
@@ -44,7 +45,8 @@ final class ItunesResponses {
             return new ItunesSearchResult(
                     toArtist(),
                     collectionName == null ? null : toAlbum(isTrack ? null : date(releaseDate)),
-                    isTrack ? toTrack() : null);
+                    isTrack ? toTrack() : null,
+                    primaryGenreName);
         }
 
         private ArtistRequest toArtist() {

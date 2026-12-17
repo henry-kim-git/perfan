@@ -57,7 +57,8 @@ class ItunesApiTest extends PostgresIntegrationTest {
         return new ItunesSearchResult(
                 new ArtistRequest("IU", "100", null),
                 new AlbumRequest("Palette", LocalDate.of(2017, 4, 21), "https://img/itunes", "200"),
-                new TrackRequest("Through the Night", 9, 253000, "300"));
+                new TrackRequest("Through the Night", 9, 253000, "300"),
+                "K-Pop");
     }
 
     @Test
@@ -92,6 +93,7 @@ class ItunesApiTest extends PostgresIntegrationTest {
 
         searchAsAdmin("track", "night")
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].genre").value("K-Pop"))
                 .andExpect(jsonPath("$[0].artist.name").value("아이유"))
                 .andExpect(jsonPath("$[0].album.title").value("팔레트"))
                 .andExpect(jsonPath("$[0].album.coverUrl").value("https://img/saved"))
@@ -106,7 +108,7 @@ class ItunesApiTest extends PostgresIntegrationTest {
                 null,
                 new TrackRequest("밤편지", 9, 253000, "300")));
         when(itunes.search(ItunesSearchType.TRACK, "night")).thenReturn(List.of(new ItunesSearchResult(
-                new ArtistRequest("IU & Friend", null, null), found().album(), found().track())));
+                new ArtistRequest("IU & Friend", null, null), found().album(), found().track(), found().genre())));
 
         searchAsAdmin("track", "night")
                 .andExpect(status().isOk())

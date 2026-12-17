@@ -7,10 +7,10 @@ public record ReviewResponse(
         long id,
         String type,
         int rating,
-        double stars,
         String body,
         List<String> tags,
-        LocalDate listenedOn,
+        List<String> genres,
+        List<Credit> credits,
         Target target) {
 
     public record Target(

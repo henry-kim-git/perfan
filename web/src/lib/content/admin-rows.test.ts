@@ -15,7 +15,7 @@ const make = (slug: string, date: string): Post => ({
 describe('관리자 글 목록', () => {
   test('DB에 행이 없는 글은 미노출이고 작성일을 보여준다', () => {
     expect(toAdminRows([make('new-post', '2026-01-02')], [])).toEqual([
-      { slug: 'new-post', title: 'new-post 제목', visible: false, publishedDate: '2026-01-02' },
+      { slug: 'new-post', title: 'new-post 제목', visible: false, publishedDate: '2026-01-02', tags: [] },
     ])
   })
 

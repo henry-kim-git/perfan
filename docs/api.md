@@ -6,15 +6,17 @@
 - **인증**: Google OAuth 로그인 성공 + 이메일이 `ADMIN_EMAIL`과 일치하면 JWT를 HttpOnly 쿠키로 발급, `ROLE_ADMIN`. 방문자는 공개 GET만.
 - **에러 응답**: `{ "code": "NOT_FOUND", "message": "..." }`. `code`는 HTTP 상태 이름이고, 본문 검증 실패(400)는 `code`가 `VALIDATION_FAILED`, `message`가 `필드: 사유`를 쉼표로 이은 문자열. 409(유니크·참조 제약) 변환은 아직 없음.
 - **페이지네이션**: `?page=0&size=20` (size 최대 50). 응답 `{ "items": [...], "page": 0, "size": 20, "totalElements": 123, "totalPages": 7 }`.
-- **평점**: API 값은 정수 1~10 (표시 = 값/2, 0.5점 단위).
+- **평점**: 정수 0~100 (100점 만점).
 - **시각**: ISO-8601 UTC.
 
 ## 공개 (비로그인 GET)
 | 메서드 경로 | 설명 | 사용 화면 |
 |---|---|---|
 | `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/`, `/blog`, `/blog/[slug]` |
-| `GET /api/music/reviews?type=album\|track&tag=&page=&size=` | 평론 목록(최신 `listened_on` 순). 앨범/곡 정보(제목·아티스트·커버) 포함 | `/music` |
+| `GET /api/music/reviews?type=album\|track&tag=&q=&year=&sort=&page=&size=` | 평론 목록. `sort`는 `recent`(기본)\|`rating-desc`\|`rating-asc`\|`released`\|`title`, `q`는 검색어, `year`는 발매연도. 앨범/곡 정보(제목·아티스트·커버)와 장르·참여자 포함 | `/music` |
 | `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music` 펼치기 |
+| `GET /api/music/reviews/{id}/related?size=` | 추천 평론(기본 12, 최대 24) | `/music/reviews/[id]` |
+| `GET /api/music/release-years` | 평론이 있는 발매연도 목록 | `/music` |
 | `GET /api/home` | 랜딩용 집계: 최근 평론 3. (글 3개는 web이 MD에서 조합) | `/` |
 
 미노출 글 slug를 web이 직접 요청하면 404 (노출 목록에 없음).
@@ -32,10 +34,13 @@
 | `GET /api/admin/posts` | 글 slug별 노출 상태(`post_visibility`) 목록 |
 | `PATCH /api/admin/posts/{slug}/visibility` | `{ "visible": true }` — 행이 없으면 생성, 공개 시 `published_at` 기록, 웹 캐시 재검증 트리거 |
 | `PATCH /api/admin/posts/{slug}/published-date` | `{ "publishedDate": "YYYY-MM-DD" }` — Asia/Seoul 0시로 `published_at` 저장, 행이 없으면 미노출로 생성, 웹 캐시 재검증 트리거. 블로그는 이 날짜를 표시·정렬에 사용 |
-| `POST /api/admin/music/reviews` | 평론 작성 `{ artist, album?, track?, rating, body, tags[], listenedOn }`. `track`이 있으면 곡 평론, 없으면 앨범 평론. 아티스트·앨범·곡은 `itunesId` 기준으로 함께 생성·갱신. `itunesId` 없는 아티스트는 이름이 같으면 재사용 |
-| `PUT /api/admin/music/reviews/{id}` | 평론 수정 `{ rating, body, tags[], listenedOn }` (대상은 변경 불가) |
+| `POST /api/admin/music/reviews` | 평론 작성 `{ artist, album?, track?, rating, body, tags[], genres[], credits[{ role, name }] }`. 장르는 최대 10개, 참여자는 최대 30명. `track`이 있으면 곡 평론, 없으면 앨범 평론. 아티스트·앨범·곡은 `itunesId` 기준으로 함께 생성·갱신. `itunesId` 없는 아티스트는 이름이 같으면 재사용 |
+| `PUT /api/admin/music/reviews/{id}` | 평론 수정 `{ rating, body, tags[], genres[], credits[] }` (대상은 변경 불가) |
 | `DELETE /api/admin/music/reviews/{id}` | 평론 삭제 |
 | `GET /api/admin/itunes/search?q=&type=album\|track` | 서버가 iTunes Search API(US 스토어, 키 없음)로 검색, 저장해 둔 곡·앨범은 고친 값으로 반환 |
+| `GET /api/admin/music/vibes` | 사용 중인 바이브 목록 `[{ name, count }]` |
+| `GET /api/admin/musicbrainz/search?type=album\|track&artist=&title=` | MusicBrainz 후보 검색 |
+| `GET /api/admin/musicbrainz/{type}/{mbid}` | 고른 후보의 `{ genres[], credits[] }` |
 
 ## 구현 시 주의
 - `SecurityConfig`는 `GET /api/**`를 `permitAll`하므로 `/api/admin/**` → `hasRole('ADMIN')` 규칙이 그 **앞에** 있어야 한다.

@@ -3,8 +3,10 @@ package com.perfan.api.music;
 import com.perfan.api.music.MusicWriteRequests.ReviewCreateRequest;
 import com.perfan.api.music.MusicWriteRequests.ReviewUpdateRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -41,6 +43,11 @@ public class AdminMusicController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteReview(@PathVariable long id) {
         service.deleteReview(id);
+    }
+
+    @GetMapping("/vibes")
+    public List<VibeResponse> vibes() {
+        return reviews.vibes();
     }
 
     private ReviewResponse savedReview(long id) {

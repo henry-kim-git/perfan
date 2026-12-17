@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @Slf4j
 @RestControllerAdvice
@@ -30,6 +31,12 @@ public class GlobalExceptionHandler {
         String message = exception.getParameterValidationResults().stream()
                 .map(GlobalExceptionHandler::describe)
                 .collect(Collectors.joining(", "));
+        return ResponseEntity.badRequest().body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException exception) {
+        String message = exception.getName() + ": 형식이 올바르지 않습니다";
         return ResponseEntity.badRequest().body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, message));
     }
 

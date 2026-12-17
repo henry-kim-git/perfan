@@ -31,7 +31,7 @@ class ItunesClientTest {
     static final String ALBUMS = """
             {"resultCount": 2, "results": [
               {"wrapperType": "collection", "artistId": 657515, "collectionId": 1097861387, "artistName": "Radiohead",
-               "collectionName": "OK Computer", "releaseDate": "1997-05-21T07:00:00Z",
+               "collectionName": "OK Computer", "releaseDate": "1997-05-21T07:00:00Z", "primaryGenreName": "Alternative",
                "artworkUrl100": "https://img/a.png/100x100bb.jpg"},
               {"wrapperType": "collection", "artistId": 7, "collectionId": 8, "artistName": "A & B",
                "collectionName": "Duets"}
@@ -42,7 +42,7 @@ class ItunesClientTest {
             {"resultCount": 1, "results": [
               {"wrapperType": "track", "artistId": 657515, "collectionId": 1097861387, "trackId": 1097861769,
                "artistName": "Radiohead", "collectionName": "OK Computer", "trackName": "Airbag",
-               "trackNumber": 1, "trackTimeMillis": 284000, "releaseDate": "1997-05-21T07:00:00Z",
+               "trackNumber": 1, "trackTimeMillis": 284000, "primaryGenreName": "Alternative", "releaseDate": "1997-05-21T07:00:00Z",
                "artworkUrl100": "https://img/a.png/100x100bb.jpg"}
             ]}
             """;
@@ -74,10 +74,12 @@ class ItunesClientTest {
                         new ArtistRequest("Radiohead", "657515", null),
                         new AlbumRequest("OK Computer", LocalDate.of(1997, 5, 21),
                                 "https://img/a.png/600x600bb.jpg", "1097861387"),
-                        null),
+                        null,
+                        "Alternative"),
                 new ItunesSearchResult(
                         new ArtistRequest("A & B", null, null),
                         new AlbumRequest("Duets", null, null, "8"),
+                        null,
                         null));
         server.verify();
     }
@@ -94,7 +96,8 @@ class ItunesClientTest {
                 new ArtistRequest("Radiohead", "657515", null),
                 new AlbumRequest("OK Computer", null,
                         "https://img/a.png/600x600bb.jpg", "1097861387"),
-                new TrackRequest("Airbag", 1, 284000, "1097861769")));
+                new TrackRequest("Airbag", 1, 284000, "1097861769"),
+                "Alternative"));
         server.verify();
     }
 

@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { Button, Field, inputClass, Notice } from '@/components/admin/ui'
 import { CONNECTION_ERROR, errorMessage, type ItunesSearchResult } from '@/lib/admin-music'
 import type { ReviewType } from '@/lib/music'
-
-const COVER_SIZE = 48
+import { CoverThumbnail } from './cover-thumbnail'
 
 export function ItunesSearch({
   type,
@@ -43,27 +43,40 @@ export function ItunesSearch({
   }
 
   return (
-    <search>
-      <form onSubmit={search}>
-        <label>
-          iTunes 검색 <input type="search" required value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>{' '}
-        <button type="submit" disabled={pending}>
+    <search className="flex flex-col gap-3">
+      <form onSubmit={search} className="flex items-end gap-2">
+        <Field label="iTunes 검색" className="flex-1">
+          <input
+            type="search"
+            required
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Button type="submit" disabled={pending}>
           검색
-        </button>
+        </Button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      {results?.length === 0 && <p>검색 결과가 없습니다.</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {results?.length === 0 && <p className="text-caption text-muted">검색 결과가 없습니다.</p>}
       {results && results.length > 0 && (
-        <ul>
+        <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-white">
           {results.map((result, index) => (
             <li key={result.track?.itunesId ?? result.album?.itunesId ?? index}>
-              <button type="button" onClick={() => select(result)}>
-                {result.album?.coverUrl && (
-                  <img src={result.album.coverUrl} alt="" width={COVER_SIZE} height={COVER_SIZE} />
-                )}{' '}
-                {result.track?.title ?? result.album?.title} · {result.artist.name}
-                {result.album?.releaseDate && ` · ${result.album.releaseDate.slice(0, 4)}`}
+              <button
+                type="button"
+                onClick={() => select(result)}
+                className="flex w-full items-center gap-3 p-2 text-left hover:bg-active-soft"
+              >
+                <CoverThumbnail url={result.album?.coverUrl ?? undefined} />
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{result.track?.title ?? result.album?.title}</span>
+                  <span className="block truncate text-caption text-muted">
+                    {result.artist.name}
+                    {result.album?.releaseDate && ` · ${result.album.releaseDate.slice(0, 4)}`}
+                  </span>
+                </span>
               </button>
             </li>
           ))}
