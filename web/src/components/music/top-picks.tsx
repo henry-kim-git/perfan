@@ -13,8 +13,8 @@ export function TopPicks({ reviews }: { reviews: Review[] }) {
       <h2 id="top-picks-heading" className="text-title font-semibold">
         Top picks
       </h2>
-      <div className="flex">
-        <ScrollRow className="flex gap-4 py-2" fadeFrom="md">
+      <div className="-mx-gutter flex md:mx-0">
+        <ScrollRow className="flex gap-4 px-gutter py-2 md:px-0" fade={false}>
           {reviews.map((review) => (
             <article
               key={review.id}

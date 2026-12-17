@@ -18,9 +18,9 @@ const TYPE_TABS = [
 ] as const
 
 const VIEW_OPTIONS = [
-  { mode: 'grid', label: '그리드' },
-  { mode: 'list', label: '리스트' },
-] as const
+  { value: 'grid', label: '그리드' },
+  { value: 'list', label: '리스트' },
+]
 
 type MusicToolbarProps = {
   filter: MusicFilter
@@ -111,19 +111,12 @@ export function MusicToolbar({ filter, years, view, onViewChange, onSelect, onSe
             #{filter.tag} ×
           </Tag>
         )}
-        <div role="group" aria-label="보기 방식" className="flex divide-x divide-border md:ml-auto">
-          {VIEW_OPTIONS.map(({ mode, label }) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={view === mode}
-              onClick={() => onViewChange(mode)}
-              className={`px-3 text-body leading-none first:pl-0 last:pr-0 ${view === mode ? 'font-semibold text-active' : 'text-muted'}`}
-            >
-              <span className="block py-3">{label}</span>
-            </button>
-          ))}
-        </div>
+        <Select
+          label="보기 방식"
+          value={view}
+          options={VIEW_OPTIONS}
+          onChange={(mode) => onViewChange(mode as ViewMode)}
+        />
         </div>
       </div>
     </div>

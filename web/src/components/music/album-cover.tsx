@@ -9,16 +9,14 @@ type CoverProps = { url: string | null; sizes: string }
 const IMAGE_MOTION =
   'object-cover transition duration-[1200ms] ease-soft group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
 
-const FADES = { none: '', bottom: 'mask-b-from-80%' }
+type AlbumCoverProps = CoverProps & { className?: string }
 
-type AlbumCoverProps = CoverProps & { fade?: keyof typeof FADES; className?: string }
-
-export function AlbumCover({ url, sizes, fade = 'none', className = '' }: AlbumCoverProps) {
+export function AlbumCover({ url, sizes, className = '' }: AlbumCoverProps) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading')
   const source = coverSource(url)
   const visible = source && status !== 'failed'
   return (
-    <div className={`relative aspect-square overflow-hidden bg-active-soft ${FADES[fade]} ${className}`}>
+    <div className={`relative aspect-square overflow-hidden bg-active-soft ${className}`}>
       {!visible && (
         <span aria-hidden className="absolute inset-0 flex items-center justify-center text-title text-muted">
           ♪

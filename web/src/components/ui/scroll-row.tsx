@@ -5,11 +5,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 const EDGE_TOLERANCE = 1
 const FADE = 'pointer-events-none absolute inset-y-0 w-12 from-bg to-transparent'
 
-const FADE_VISIBILITY = { always: '', md: 'max-md:hidden' }
+type ScrollRowProps = { children: ReactNode; className?: string; fade?: boolean }
 
-type ScrollRowProps = { children: ReactNode; className?: string; fadeFrom?: keyof typeof FADE_VISIBILITY }
-
-export function ScrollRow({ children, className = '', fadeFrom = 'always' }: ScrollRowProps) {
+export function ScrollRow({ children, className = '', fade = true }: ScrollRowProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState({ start: false, end: false })
 
@@ -40,8 +38,8 @@ export function ScrollRow({ children, className = '', fadeFrom = 'always' }: Scr
       <div ref={scroller} onScroll={measure} className="scrollbar-none overflow-x-auto overflow-y-hidden">
         <div className={`w-max ${className}`}>{children}</div>
       </div>
-      {edge.start && <div aria-hidden className={`${FADE} ${FADE_VISIBILITY[fadeFrom]} left-0 bg-linear-to-r`} />}
-      {edge.end && <div aria-hidden className={`${FADE} ${FADE_VISIBILITY[fadeFrom]} right-0 bg-linear-to-l`} />}
+      {fade && edge.start && <div aria-hidden className={`${FADE} left-0 bg-linear-to-r`} />}
+      {fade && edge.end && <div aria-hidden className={`${FADE} right-0 bg-linear-to-l`} />}
     </div>
   )
 }

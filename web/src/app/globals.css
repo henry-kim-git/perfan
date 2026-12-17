@@ -175,6 +175,32 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(34 34 34 / 0.2);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(34 34 34 / 0.4);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(34 34 34 / 0.25) transparent;
+    }
+  }
+
   ::selection {
     background-color: var(--color-active);
     color: var(--color-inverse);
