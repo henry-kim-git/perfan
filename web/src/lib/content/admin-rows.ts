@@ -3,7 +3,7 @@ import type { Post } from './posts'
 
 export type PostState = { slug: string; visible: boolean; publishedAt: string | null }
 
-export type AdminPostRow = { slug: string; title: string; visible: boolean; publishedDate: string }
+export type AdminPostRow = { slug: string; title: string; visible: boolean; publishedDate: string; tags: string[] }
 
 export function toAdminRows(posts: Post[], states: PostState[]): AdminPostRow[] {
   const publishedAt = new Map(states.map((state) => [state.slug, state.publishedAt]))
@@ -13,5 +13,6 @@ export function toAdminRows(posts: Post[], states: PostState[]): AdminPostRow[] 
     title: post.title,
     visible: visibleSlugs.has(post.slug),
     publishedDate: post.date,
+    tags: post.tags,
   }))
 }

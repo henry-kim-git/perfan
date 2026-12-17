@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { ToastProvider } from '@/components/admin/toast'
 import { fetchMe } from '@/lib/auth'
 import { AdminTabs } from './admin-tabs'
 import { LogoutButton } from './logout-button'
@@ -18,7 +19,9 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
           <LogoutButton />
         </div>
       </div>
-      <main className="flex flex-col gap-6 pt-6">{children}</main>
+      <main className="flex flex-col gap-6 pt-6">
+        <ToastProvider>{children}</ToastProvider>
+      </main>
     </div>
   )
 }

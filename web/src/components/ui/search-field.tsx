@@ -1,12 +1,12 @@
 import type { Ref } from 'react'
 
 type SearchFieldProps = {
-  ref: Ref<HTMLInputElement>
+  ref?: Ref<HTMLInputElement>
   value: string
   onChange: (value: string) => void
   label: string
   placeholder: string
-  shortcut: string
+  shortcut?: string
   className?: string
 }
 

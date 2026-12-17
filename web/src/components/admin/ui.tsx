@@ -59,6 +59,22 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; c
   )
 }
 
+export function ViewLink({ href, disabled = false }: { href: string; disabled?: boolean }) {
+  const className = buttonClass({ size: 'sm' })
+  if (disabled) {
+    return (
+      <span aria-disabled className={`${className} pointer-events-none opacity-40`}>
+        보기 ↗
+      </span>
+    )
+  }
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={className}>
+      보기 ↗
+    </a>
+  )
+}
+
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,70 +1,87 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
-import { Button, inputClass, Notice } from '@/components/admin/ui'
+import { useEffect, useRef, useState } from 'react'
+import { useToast } from '@/components/admin/toast'
+import { inputClass } from '@/components/admin/ui'
 import type { AdminPostRow } from '@/lib/content/admin-rows'
 
-export function PostControls({ slug, visible, publishedDate }: AdminPostRow) {
+const DATE_SAVE_DELAY_MS = 600
+const EARLIEST_DATE = '1900-01-01'
+
+type PostControlsProps = Pick<AdminPostRow, 'slug' | 'title' | 'visible' | 'publishedDate'>
+
+export function PostControls({ slug, title, visible, publishedDate }: PostControlsProps) {
   const router = useRouter()
+  const showToast = useToast()
   const [date, setDate] = useState(publishedDate)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const dateTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  async function change(resource: 'visibility' | 'published-date', body: object) {
+  useEffect(() => () => clearTimeout(dateTimer.current), [])
+
+  async function change(resource: 'visibility' | 'published-date', body: object, done: string) {
     setPending(true)
-    setError(null)
+    const failure = await patch(resource, body)
+    setPending(false)
+    if (failure) {
+      showToast({ tone: 'error', message: failure })
+      setDate(publishedDate)
+      return
+    }
+    showToast({ tone: 'success', message: done })
+    router.refresh()
+  }
+
+  async function patch(resource: string, body: object) {
     try {
       const response = await fetch(`/api/admin/posts/${slug}/${resource}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (response.ok) {
-        router.refresh()
-      } else {
-        setError(`변경에 실패했습니다 (${response.status})`)
-      }
+      return response.ok ? null : `변경에 실패했습니다 (${response.status})`
     } catch {
-      setError('서버에 연결할 수 없습니다')
-    } finally {
-      setPending(false)
+      return '서버에 연결할 수 없습니다'
     }
   }
 
-  function saveDate(event: FormEvent) {
-    event.preventDefault()
-    void change('published-date', { publishedDate: date })
+  function changeDate(value: string) {
+    setDate(value)
+    clearTimeout(dateTimer.current)
+    if (value < EARLIEST_DATE || value === publishedDate) {
+      return
+    }
+    dateTimer.current = setTimeout(
+      () => void change('published-date', { publishedDate: value }, '게시일을 저장했습니다'),
+      DATE_SAVE_DELAY_MS,
+    )
   }
 
   return (
-    <div className="flex shrink-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-caption font-medium ${visible ? 'bg-active-soft text-active' : 'border border-border text-muted'}`}
-          >
-            {visible ? '노출 중' : '미노출'}
-          </span>
-          <Button size="sm" disabled={pending} onClick={() => change('visibility', { visible: !visible })}>
-            {visible ? '숨기기' : '노출하기'}
-          </Button>
-        </div>
-        <form onSubmit={saveDate} className="flex items-center gap-2">
-          <input
-            type="date"
-            required
-            aria-label="게시일"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className={`${inputClass} max-w-44 py-1`}
-          />
-          <Button type="submit" size="sm" disabled={pending}>
-            저장
-          </Button>
-        </form>
-      </div>
-      {error && <Notice tone="error">{error}</Notice>}
+    <div className="flex shrink-0 items-center justify-end gap-3">
+      <input
+        type="date"
+        min={EARLIEST_DATE}
+        aria-label={`${title} 게시일`}
+        value={date}
+        onChange={(event) => changeDate(event.target.value)}
+        className={`${inputClass} max-w-44 py-1`}
+      />
+      <button
+        type="button"
+        aria-label={`${title} 노출`}
+        aria-pressed={visible}
+        disabled={pending}
+        onClick={() =>
+          void change('visibility', { visible: !visible }, visible ? '미노출로 바꿨습니다' : '노출로 바꿨습니다')
+        }
+        className={`h-9 w-16 shrink-0 cursor-pointer rounded-full border text-caption font-bold transition disabled:opacity-40 ${
+          visible ? 'border-active bg-active text-inverse' : 'border-border bg-surface text-muted'
+        }`}
+      >
+        {visible ? 'ON' : 'OFF'}
+      </button>
     </div>
   )
 }
