@@ -9,7 +9,7 @@ type CoverProps = { url: string | null; sizes: string }
 const IMAGE_MOTION =
   'object-cover transition duration-[1200ms] ease-soft group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
 
-const FADES = { none: '', bottom: 'mask-b-from-50% mask-b-to-92%', right: 'mask-r-from-20% mask-r-to-80%' }
+const FADES = { none: '', bottom: 'mask-b-from-80%' }
 
 type AlbumCoverProps = CoverProps & { fade?: keyof typeof FADES; className?: string }
 

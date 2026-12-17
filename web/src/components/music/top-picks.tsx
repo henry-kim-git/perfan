@@ -14,7 +14,7 @@ export function TopPicks({ reviews }: { reviews: Review[] }) {
         Top picks
       </h2>
       <div className="flex">
-        <ScrollRow className="flex gap-4 py-2">
+        <ScrollRow className="flex gap-4 py-2" fadeFrom="md">
           {reviews.map((review) => (
             <article
               key={review.id}
@@ -27,8 +27,8 @@ export function TopPicks({ reviews }: { reviews: Review[] }) {
                 </Link>
               </h3>
               <p className="line-clamp-1 text-caption text-muted">{review.target.artistName}</p>
-              <div className="absolute top-2 right-2 rounded-md shadow-md">
-                <ScoreBadge rating={review.rating} stars={review.stars} />
+              <div className="absolute top-0 right-0 flex">
+                <ScoreBadge rating={review.rating} stars={review.stars} size="corner" />
               </div>
             </article>
           ))}

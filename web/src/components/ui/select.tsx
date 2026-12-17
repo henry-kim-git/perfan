@@ -81,7 +81,7 @@ export function Select({ label, value, options, onChange }: SelectProps) {
         }}
         onKeyDown={onKeyDown}
         onBlur={() => setActive(null)}
-        className="flex h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-caption focus-visible:border-active focus-visible:outline-none aria-expanded:border-active"
+        className="flex h-11 items-center gap-1.5 text-body focus-visible:text-active focus-visible:underline focus-visible:underline-offset-8 focus-visible:outline-none aria-expanded:text-active"
       >
         {options[selected]?.label}
         <svg
@@ -109,7 +109,7 @@ export function Select({ label, value, options, onChange }: SelectProps) {
               aria-selected={index === selected}
               onClick={() => choose(index)}
               onMouseEnter={() => setActive(index)}
-              className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2 text-caption ${
+              className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2 text-body ${
                 index === active ? 'bg-active-soft' : ''
               } ${index === selected ? 'font-semibold text-active' : ''}`}
             >

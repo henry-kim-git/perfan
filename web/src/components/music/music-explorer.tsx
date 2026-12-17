@@ -94,12 +94,14 @@ export function MusicExplorer({ initialHref, initialPage, years, topPicks }: Mus
         <MusicToolbar
           filter={filter}
           years={years}
-          total={data && !isPlaceholderData ? data.pages[0].totalElements : null}
           view={view}
           onViewChange={setView}
           onSelect={select}
           onSearch={search}
         />
+        <p role="status" className="-mb-3 min-h-[1lh] text-caption text-muted">
+          {data && !isPlaceholderData && `${data.pages[0].totalElements.toLocaleString('ko-KR')}개의 평론`}
+        </p>
         {data && reviews.length === 0 && <EmptyState message="평론이 없습니다." />}
         {(loading || reviews.length > 0) && (
           <ul

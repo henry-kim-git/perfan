@@ -13,9 +13,9 @@ type SearchFieldProps = {
 export function SearchField({ ref, value, onChange, label, placeholder, shortcut, className = '' }: SearchFieldProps) {
   return (
     <div
-      className={`flex h-10 items-center gap-2 rounded-full border border-border bg-surface pr-2 pl-4 transition-colors focus-within:border-active ${className}`}
+      className={`flex h-11 items-center gap-2 border-b border-border transition-colors focus-within:border-active ${className}`}
     >
-      <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0 fill-none stroke-muted stroke-2">
+      <svg aria-hidden viewBox="0 0 24 24" className="size-5 shrink-0 fill-none stroke-muted stroke-2">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" strokeLinecap="round" />
       </svg>
@@ -36,7 +36,7 @@ export function SearchField({ ref, value, onChange, label, placeholder, shortcut
         aria-keyshortcuts={shortcut}
         placeholder={placeholder}
         maxLength={100}
-        className="min-w-0 flex-1 bg-transparent text-caption focus:outline-none"
+        className="min-w-0 flex-1 bg-transparent text-body focus:outline-none"
       />
       {value && (
         <button

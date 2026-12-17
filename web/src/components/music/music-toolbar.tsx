@@ -25,7 +25,6 @@ const VIEW_OPTIONS = [
 type MusicToolbarProps = {
   filter: MusicFilter
   years: number[]
-  total: number | null
   view: ViewMode
   onViewChange: (view: ViewMode) => void
   onSelect: (href: string) => void
@@ -71,7 +70,7 @@ function useSlashFocus() {
   return input
 }
 
-export function MusicToolbar({ filter, years, total, view, onViewChange, onSelect, onSearch }: MusicToolbarProps) {
+export function MusicToolbar({ filter, years, view, onViewChange, onSelect, onSearch }: MusicToolbarProps) {
   const [draft, setDraft] = useSearchDraft(filter.q, onSearch)
   const searchInput = useSlashFocus()
   const tabs = TYPE_TABS.map(({ type, label }) => ({
@@ -83,15 +82,8 @@ export function MusicToolbar({ filter, years, total, view, onViewChange, onSelec
 
   return (
     <div className="sticky top-header z-30 -mx-gutter flex flex-col gap-3 pt-2 pb-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-bg md:mx-0">
-      <div className="relative">
-        <Tabs items={tabs} label="종류" onSelect={onSelect} />
-        {total !== null && (
-          <p role="status" className="absolute right-gutter bottom-3 text-caption text-muted md:right-0">
-            {total.toLocaleString('ko-KR')}개의 평론
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap items-center gap-2 px-gutter md:px-0">
+      <Tabs items={tabs} label="종류" onSelect={onSelect} />
+      <div className="flex flex-col gap-2 px-gutter md:flex-row md:items-center md:gap-8 md:px-0">
         <SearchField
           ref={searchInput}
           value={draft}
@@ -99,8 +91,9 @@ export function MusicToolbar({ filter, years, total, view, onViewChange, onSelec
           label="평론 검색"
           shortcut="/"
           placeholder="제목, 아티스트 검색"
-          className="w-full sm:w-72"
+          className="w-full md:w-72"
         />
+        <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1">
         <Select
           label="발매연도"
           value={String(filter.year ?? '')}
@@ -118,18 +111,19 @@ export function MusicToolbar({ filter, years, total, view, onViewChange, onSelec
             #{filter.tag} ×
           </Tag>
         )}
-        <div role="group" aria-label="보기 방식" className="ml-auto flex rounded-full border border-border bg-surface p-1">
+        <div role="group" aria-label="보기 방식" className="flex divide-x divide-border md:ml-auto">
           {VIEW_OPTIONS.map(({ mode, label }) => (
             <button
               key={mode}
               type="button"
               aria-pressed={view === mode}
               onClick={() => onViewChange(mode)}
-              className={`rounded-full px-3 py-1 text-caption font-medium ${view === mode ? 'bg-active text-inverse' : 'text-muted'}`}
+              className={`px-3 text-body leading-none first:pl-0 last:pr-0 ${view === mode ? 'font-semibold text-active' : 'text-muted'}`}
             >
-              {label}
+              <span className="block py-3">{label}</span>
             </button>
           ))}
+        </div>
         </div>
       </div>
     </div>

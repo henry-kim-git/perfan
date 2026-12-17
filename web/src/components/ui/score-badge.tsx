@@ -11,9 +11,10 @@ const SCORE_TONES = [
 ]
 
 const SIZES = {
-  sm: 'h-11 min-w-11 px-1.5 text-title',
-  fluid: 'h-8 min-w-8 px-1 text-body @min-[13rem]:h-11 @min-[13rem]:min-w-11 @min-[13rem]:px-1.5 @min-[13rem]:text-title',
-  lg: 'size-20 text-heading 3xl:size-28',
+  sm: 'h-11 min-w-11 rounded-md px-1.5 text-title',
+  corner: 'h-11 min-w-11 rounded-tr-xl rounded-bl-lg px-1.5 text-title',
+  fluid: 'h-[clamp(1.75rem,18cqw,3rem)] min-w-[clamp(1.75rem,18cqw,3rem)] rounded-bl-lg px-1 text-[clamp(0.8125rem,9cqw,1.5rem)]',
+  lg: 'size-20 rounded-md text-heading 3xl:size-28',
 }
 
 type ScoreBadgeProps = { rating: number; stars: number; size?: keyof typeof SIZES }
@@ -23,7 +24,7 @@ export function ScoreBadge({ rating, stars, size = 'sm' }: ScoreBadgeProps) {
   const tone = SCORE_TONES.find(({ min }) => score >= min)?.tone
   return (
     <div className="inline-flex flex-col items-center gap-1" role="img" aria-label={`10점 만점에 ${rating}점`}>
-      <span className={`${SIZES[size]} ${tone} inline-flex items-center justify-center rounded-md font-bold tabular-nums`}>
+      <span className={`${SIZES[size]} ${tone} inline-flex items-center justify-center font-bold tabular-nums`}>
         {score}
       </span>
       {size === 'lg' && <span className="text-caption text-muted">{starGlyphs(stars)}</span>}
