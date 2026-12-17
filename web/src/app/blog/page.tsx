@@ -1,4 +1,4 @@
-import { BlogBanner } from '@/components/blog/blog-banner'
+import { PageBanner } from '@/components/ui/page-banner'
 import { BlogExplorer } from '@/components/blog/blog-explorer'
 import { filterPosts, toCardPost } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
@@ -15,7 +15,7 @@ export default async function BlogPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-wide flex-col gap-10 px-gutter py-10">
-      <BlogBanner />
+      <PageBanner image="/images/blog-banner.webp" title="Blog" description="만들면서 배운 것을 기록합니다." />
       <BlogExplorer posts={cards} />
     </main>
   )

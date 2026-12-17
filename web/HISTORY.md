@@ -11,3 +11,5 @@
 - [결정] 라우트 이동 때 스크롤이 부드럽게 올라가지 않게 html에 data-scroll-behavior="smooth"를 둔다 — CSS scroll-behavior만 쓰면 이동 스크롤까지 애니메이션됨 (web/src/app/layout.tsx)
 - [시도실패] 진행 바에 scale-x-0 클래스와 인라인 scaleX를 같이 걸면 Tailwind v4가 별도 scale 속성이라 곱해져 항상 0 — 인라인만 쓴다 (web/src/components/blog/reading-progress.tsx)
 - [결정] 별점 0.5는 ☆로 표시 — ½ 문자와 CSS로 반 자른 별은 어색해서 쓰지 않음 (web/src/lib/music.ts)
+- [결정] mzstatic.com 커버만 이미지 최적화 — 관리자가 직접 넣은 다른 호스트를 next/image에 그대로 주면 렌더가 깨짐 (web/src/lib/music.ts)
+- [결정] 카드 대표색 글로우는 같은 커버를 블러 처리 — 색 추출은 JS와 CORS가 필요해 쓰지 않음 (web/src/components/music/album-cover.tsx)

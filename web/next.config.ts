@@ -4,7 +4,7 @@ const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080'
 
 const nextConfig: NextConfig = {
   output: 'standalone',
-  images: { minimumCacheTTL: 60 },
+  images: { minimumCacheTTL: 60, remotePatterns: [{ protocol: 'https', hostname: '*.mzstatic.com' }] },
   turbopack: {
     rules: {
       '*.css': { loaders: ['@tailwindcss/turbopack'] },

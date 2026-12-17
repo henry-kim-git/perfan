@@ -1,11 +1,13 @@
 import Link from 'next/link'
-import { fetchReviews, parseMusicFilter, starGlyphs, type MusicSearchParams } from '@/lib/music'
+import { fetchReviews, parseMusicFilter, parsePage, starGlyphs, type MusicSearchParams } from '@/lib/music'
+
+const ADMIN_PAGE_SIZE = 20
 
 const listHref = (page: number) => (page > 1 ? `/admin/music?page=${page}` : '/admin/music')
 
 export default async function AdminMusicPage({ searchParams }: { searchParams: Promise<MusicSearchParams> }) {
-  const { page } = parseMusicFilter(await searchParams)
-  const reviews = await fetchReviews({ type: null, tag: null, page })
+  const page = parsePage((await searchParams).page)
+  const reviews = await fetchReviews(parseMusicFilter({}), page - 1, ADMIN_PAGE_SIZE)
 
   return (
     <main>

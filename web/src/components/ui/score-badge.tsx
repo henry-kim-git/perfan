@@ -14,7 +14,7 @@ function toneOf(score: number) {
 
 export function ScoreBadge({ rating, stars, size = 'sm' }: ScoreBadgeProps) {
   const score = rating * POINTS_PER_RATING
-  const dimension = size === 'lg' ? 'size-20 text-heading 3xl:size-28' : 'size-11 text-title'
+  const dimension = size === 'lg' ? 'size-20 text-heading 3xl:size-28' : 'h-11 min-w-11 px-1.5 text-title'
   return (
     <div className="inline-flex flex-col items-center gap-1" role="img" aria-label={`10점 만점에 ${rating}점`}>
       <span
