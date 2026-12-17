@@ -15,7 +15,7 @@ import { CARD_GRID_COLUMNS, cardSpanClass } from '@/lib/music-grid'
 import { AlbumCard, AlbumCardSkeleton } from './album-card'
 import { AlbumRow, AlbumRowSkeleton } from './album-row'
 import { MusicToolbar } from './music-toolbar'
-import { TopPicks } from './top-picks'
+import { AlbumShelf } from './album-shelf'
 import { useViewMode } from './use-view-mode'
 
 const PRELOAD_MARGIN = '400px'
@@ -89,7 +89,7 @@ export function MusicExplorer({ initialHref, initialPage, years, topPicks }: Mus
 
   return (
     <div className="flex flex-col gap-10">
-      <TopPicks reviews={topPicks} />
+      <AlbumShelf title="Top picks" reviews={topPicks} />
       <div ref={anchor} className="flex min-h-svh scroll-mt-header flex-col gap-6">
         <MusicToolbar
           filter={filter}

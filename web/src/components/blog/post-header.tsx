@@ -4,7 +4,7 @@ import { COVER_SIZE } from '@/lib/content/post-cover'
 import { formatPostDate } from '@/lib/content/post-detail'
 import { DraftBadge } from '../ui/draft-badge'
 import { Tag } from '../ui/tag'
-import { BackButton } from './back-button'
+import { BackButton } from '../ui/back-button'
 
 type PostHeaderProps = {
   title: string
@@ -32,7 +32,7 @@ export function PostHeader({ title, date, minutes, tags, cover, draft }: PostHea
       )}
       <div className="prose-column flex flex-col gap-5 pt-20 pb-12 md:pt-24 md:pb-10">
         <div className="flex items-center gap-3">
-          <BackButton />
+          <BackButton fallbackHref="/blog" />
           {tags.length > 0 && (
             <>
               <span aria-hidden className="h-5 w-px shrink-0 bg-border" />

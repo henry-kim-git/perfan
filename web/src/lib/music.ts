@@ -173,3 +173,13 @@ export async function fetchReview(id: string): Promise<Review | null> {
   }
   return response.json()
 }
+
+export async function fetchRelatedReviews(id: string): Promise<Review[]> {
+  if (!REVIEW_ID_PATTERN.test(id)) return []
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}/related`, { cache: 'no-store' })
+  if (response.status === 404) return []
+  if (!response.ok) {
+    throw new Error(`GET /api/music/reviews/${id}/related failed with ${response.status}`)
+  }
+  return response.json()
+}

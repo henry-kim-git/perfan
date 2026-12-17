@@ -3,7 +3,7 @@ import { isModifiedClick } from '@/lib/modified-click'
 import { musicHref, type Review } from '@/lib/music'
 import { Tag } from '../ui/tag'
 
-const TYPE_LABEL = { album: '앨범', track: '싱글' }
+export const TYPE_LABEL = { album: '앨범', track: '싱글' }
 
 export type ReviewActions = { onArtistSelect: (artist: string) => void; onTagSelect: (tag: string) => void }
 

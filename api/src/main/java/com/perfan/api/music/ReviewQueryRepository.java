@@ -35,6 +35,27 @@ public class ReviewQueryRepository {
             JOIN artist ar ON ar.id = COALESCE(a.artist_id, t.artist_id)
             """;
 
+    private static final String WITH_BASE_REVIEW = """
+            WITH base AS (
+                SELECT COALESCE(a.artist_id, t.artist_id) AS artist_id, r.tags
+                FROM review r
+                LEFT JOIN album a ON a.id = r.album_id
+                LEFT JOIN track t ON t.id = r.track_id
+                WHERE r.id = :id
+            )
+            """;
+
+    private static final String RELATED_ORDER = """
+             CROSS JOIN base
+            WHERE r.id <> :id
+            ORDER BY (ar.id = base.artist_id) DESC,
+                     (SELECT COUNT(*) FROM unnest(r.tags) AS tag WHERE tag = ANY(base.tags)) DESC,
+                     r.rating DESC,
+                     r.listened_on DESC,
+                     r.id DESC
+            LIMIT :limit
+            """;
+
     private static final String RELEASE_YEAR =
             "CAST(EXTRACT(YEAR FROM COALESCE(a.release_date, ta.release_date)) AS INTEGER)";
 
@@ -76,6 +97,14 @@ public class ReviewQueryRepository {
                 .query(ReviewQueryRepository::toResponse)
                 .list();
         return PageResponse.of(items, page, size, total);
+    }
+
+    public List<ReviewResponse> related(long id, int limit) {
+        return jdbc.sql(WITH_BASE_REVIEW + SELECT_REVIEW + FROM_REVIEW + RELATED_ORDER)
+                .param("id", id)
+                .param("limit", limit)
+                .query(ReviewQueryRepository::toResponse)
+                .list();
     }
 
     public List<Integer> releaseYears() {

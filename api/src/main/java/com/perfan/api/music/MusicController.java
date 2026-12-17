@@ -22,6 +22,8 @@ public class MusicController {
     private static final int MAX_KEYWORD_LENGTH = 100;
     private static final int MIN_YEAR = 1900;
     private static final int MAX_YEAR = 2100;
+    private static final String DEFAULT_RELATED_SIZE = "12";
+    private static final int MAX_RELATED_SIZE = 24;
 
     private final ReviewQueryRepository reviews;
 
@@ -51,6 +53,14 @@ public class MusicController {
     @GetMapping("/reviews/{id}")
     public ReviewResponse review(@PathVariable long id) {
         return reviews.findById(id).orElseThrow(() -> notFound("평론을 찾을 수 없습니다"));
+    }
+
+    @GetMapping("/reviews/{id}/related")
+    public List<ReviewResponse> relatedReviews(
+            @PathVariable long id,
+            @RequestParam(defaultValue = DEFAULT_RELATED_SIZE) @Min(1) @Max(MAX_RELATED_SIZE) int size) {
+        review(id);
+        return reviews.related(id, size);
     }
 
     private static ResponseStatusException notFound(String message) {

@@ -3,12 +3,32 @@ import {
   appleMusicHref,
   coverSource,
   fetchLatestReviews,
+  fetchRelatedReviews,
   fetchReviewPage,
   musicHref,
   parseMusicFilter,
   parsePage,
   starGlyphs,
 } from './music'
+
+describe('fetchRelatedReviews', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('평론의 추천 목록을 요청한다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [] })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchRelatedReviews('7')).resolves.toEqual([])
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/api\/music\/reviews\/7\/related$/)
+  })
+
+  it('id가 숫자가 아니거나 평론이 없으면 빈 목록이다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(fetchRelatedReviews('abc')).resolves.toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+    await expect(fetchRelatedReviews('7')).resolves.toEqual([])
+  })
+})
 
 describe('fetchLatestReviews', () => {
   afterEach(() => vi.unstubAllGlobals())

@@ -224,4 +224,46 @@ class MusicApiTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
+
+    Review otherArtistReview(String title, int rating, String... tags) {
+        Artist other = artists.save(new Artist(title + " artist", null, null));
+        Album released = albums.save(new Album(other, title, null, null, null));
+        return reviews.save(Review.ofAlbum(released, rating, "평", tags, LocalDate.of(2026, 1, 1)));
+    }
+
+    @Test
+    void 추천은_같은_아티스트_겹치는_태그_고득점_순이고_자기_자신은_뺀다() throws Exception {
+        Review current = albumReview(7, LocalDate.of(2026, 1, 1), "rock", "night");
+        Review highRated = otherArtistReview("High", 10);
+        Review oneTag = otherArtistReview("OneTag", 9, "rock");
+        Review twoTags = otherArtistReview("TwoTags", 2, "night", "rock");
+        Review sameArtist = trackReview(1, LocalDate.of(2026, 1, 1));
+        Review lowRated = otherArtistReview("Low", 3);
+
+        mvc.perform(get("/api/music/reviews/{id}/related", current.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(contains(
+                        sameArtist.getId().intValue(),
+                        twoTags.getId().intValue(),
+                        oneTag.getId().intValue(),
+                        highRated.getId().intValue(),
+                        lowRated.getId().intValue())))
+                .andExpect(jsonPath("$[0].target.title").value("Airbag"));
+
+        mvc.perform(get("/api/music/reviews/{id}/related", current.getId()).param("size", "2"))
+                .andExpect(jsonPath("$[*].id").value(contains(sameArtist.getId().intValue(), twoTags.getId().intValue())));
+    }
+
+    @Test
+    void 추천은_없는_평론이면_404고_잘못된_크기는_400이다() throws Exception {
+        Review current = albumReview(7, LocalDate.of(2026, 1, 1));
+
+        mvc.perform(get("/api/music/reviews/{id}/related", current.getId() + 1000))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mvc.perform(get("/api/music/reviews/{id}/related", current.getId()).param("size", "0"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/music/reviews/{id}/related", current.getId()).param("size", "25"))
+                .andExpect(status().isBadRequest());
+    }
 }

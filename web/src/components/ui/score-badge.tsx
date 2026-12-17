@@ -14,7 +14,7 @@ const SIZES = {
   sm: 'h-11 min-w-11 rounded-md px-1.5 text-title',
   corner: 'h-11 min-w-11 rounded-tr-xl rounded-bl-lg px-1.5 text-title',
   fluid: 'h-[clamp(1.75rem,18cqw,3rem)] min-w-[clamp(1.75rem,18cqw,3rem)] rounded-bl-lg px-1 text-[clamp(0.8125rem,9cqw,1.5rem)]',
-  lg: 'size-20 rounded-md text-heading 3xl:size-28',
+  lg: 'h-20 min-w-20 rounded-md px-3 text-heading 3xl:h-28 3xl:min-w-28',
 }
 
 type ScoreBadgeProps = { rating: number; stars: number; size?: keyof typeof SIZES }
