@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { musicHref, normalizeKeyword, SORT_OPTIONS, type MusicFilter, type ReviewSort } from '@/lib/music'
+import { SearchField } from '../ui/search-field'
+import { Select } from '../ui/select'
 import { Tag } from '../ui/tag'
 import { Tabs } from '../ui/tabs'
 import type { ViewMode } from './use-view-mode'
 
 const SEARCH_DELAY_MS = 300
-const TYPING_TARGETS = 'input, textarea, select, [contenteditable="true"]'
-const FIELD = 'h-10 rounded-full border border-border bg-surface px-4 text-caption focus:border-active focus:outline-none'
+const TYPING_TARGETS = 'input, textarea, [contenteditable="true"]'
 
 const TYPE_TABS = [
   { type: null, label: '전체' },
@@ -91,44 +92,27 @@ export function MusicToolbar({ filter, years, total, view, onViewChange, onSelec
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 px-gutter md:px-0">
-        <input
+        <SearchField
           ref={searchInput}
-          type="search"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          aria-label="평론 검색"
-          aria-keyshortcuts="/"
-          placeholder="제목, 아티스트 검색 ( / )"
-          maxLength={100}
-          className={`${FIELD} w-full sm:w-72`}
+          onChange={setDraft}
+          label="평론 검색"
+          shortcut="/"
+          placeholder="제목, 아티스트 검색"
+          className="w-full sm:w-72"
         />
-        <select
-          value={filter.year ?? ''}
-          onChange={(event) =>
-            onSelect(musicHref({ ...filter, year: event.target.value ? Number(event.target.value) : null }))
-          }
-          aria-label="발매연도"
-          className={FIELD}
-        >
-          <option value="">전체 연도</option>
-          {yearOptions.map((year) => (
-            <option key={year} value={year}>
-              {year}년
-            </option>
-          ))}
-        </select>
-        <select
+        <Select
+          label="발매연도"
+          value={String(filter.year ?? '')}
+          options={[{ value: '', label: '전체 연도' }, ...yearOptions.map((year) => ({ value: String(year), label: `${year}년` }))]}
+          onChange={(year) => onSelect(musicHref({ ...filter, year: year ? Number(year) : null }))}
+        />
+        <Select
+          label="정렬"
           value={filter.sort}
-          onChange={(event) => onSelect(musicHref({ ...filter, sort: event.target.value as ReviewSort }))}
-          aria-label="정렬"
-          className={FIELD}
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          options={[...SORT_OPTIONS]}
+          onChange={(sort) => onSelect(musicHref({ ...filter, sort: sort as ReviewSort }))}
+        />
         {filter.tag && (
           <Tag href={musicHref({ ...filter, tag: null })} active onSelect={() => onSelect(musicHref({ ...filter, tag: null }))}>
             #{filter.tag} ×
