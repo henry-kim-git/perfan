@@ -84,7 +84,7 @@ export function ReviewDetail({ review }: { review: Review }) {
               </Link>
             </div>
             <div className="w-fit">
-              <ScoreBadge rating={review.rating} stars={review.stars} size="lg" />
+              <ScoreBadge rating={review.rating} size="lg" />
             </div>
             {review.body && <p className="text-body whitespace-pre-line wrap-anywhere">{review.body}</p>}
             {listenHref && (

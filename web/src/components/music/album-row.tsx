@@ -23,7 +23,7 @@ export function AlbumRow({ review, onArtistSelect, onTagSelect }: { review: Revi
           <ReviewTags tags={review.tags} onSelect={onTagSelect} className="flex-nowrap overflow-hidden py-px" />
         </div>
         <span className="z-[1] ml-auto shrink-0">
-          <ScoreBadge rating={review.rating} stars={review.stars} />
+          <ScoreBadge rating={review.rating} />
         </span>
       </article>
     </li>

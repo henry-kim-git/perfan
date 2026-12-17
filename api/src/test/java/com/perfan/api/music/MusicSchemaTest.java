@@ -45,9 +45,9 @@ class MusicSchemaTest extends PostgresIntegrationTest {
     @Test
     void 평점_범위를_벗어나면_거부된다() {
         Album album = newAlbum();
-        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, 0, "", new String[0], LocalDate.now())))
+        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, -1, "", new String[0], LocalDate.now())))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, 11, "", new String[0], LocalDate.now())))
+        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, 101, "", new String[0], LocalDate.now())))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

@@ -51,7 +51,7 @@ public final class MusicWriteRequests {
             @NotNull @Valid ArtistRequest artist,
             @Valid AlbumRequest album,
             @Valid TrackRequest track,
-            @Min(1) @Max(10) int rating,
+            @Min(0) @Max(100) int rating,
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull @Size(max = MAX_GENRES) List<@NotBlank @Size(max = 50) String> genres,
@@ -69,7 +69,7 @@ public final class MusicWriteRequests {
     }
 
     public record ReviewUpdateRequest(
-            @Min(1) @Max(10) int rating,
+            @Min(0) @Max(100) int rating,
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull @Size(max = MAX_GENRES) List<@NotBlank @Size(max = 50) String> genres,

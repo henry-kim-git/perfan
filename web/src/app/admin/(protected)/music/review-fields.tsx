@@ -2,8 +2,6 @@
 
 import { parseCredits, type ReviewFields } from '@/lib/admin-music'
 
-const RATINGS = Array.from({ length: 10 }, (_, index) => String(10 - index))
-
 export function ReviewFieldInputs({
   fields,
   onChange,
@@ -17,15 +15,16 @@ export function ReviewFieldInputs({
     <>
       <p>
         <label>
-          별점(10점 만점){' '}
-          <select required value={fields.rating} onChange={(event) => change('rating', event.target.value)}>
-            <option value="">선택</option>
-            {RATINGS.map((rating) => (
-              <option key={rating} value={rating}>
-                {rating}
-              </option>
-            ))}
-          </select>
+          점수(100점 만점){' '}
+          <input
+            type="number"
+            required
+            min={0}
+            max={100}
+            step={1}
+            value={fields.rating}
+            onChange={(event) => change('rating', event.target.value)}
+          />
         </label>
       </p>
       <p>

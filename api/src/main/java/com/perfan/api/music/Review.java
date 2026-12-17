@@ -28,8 +28,6 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Review extends BaseTimeEntity {
 
-    private static final double RATING_UNITS_PER_STAR = 2.0;
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -85,14 +83,6 @@ public class Review extends BaseTimeEntity {
         this.genres = genres;
         this.credits.clear();
         this.credits.addAll(credits);
-    }
-
-    public static double starsOf(int rating) {
-        return rating / RATING_UNITS_PER_STAR;
-    }
-
-    public double stars() {
-        return starsOf(rating);
     }
 
     public void update(int rating, String body, String[] tags, LocalDate listenedOn) {

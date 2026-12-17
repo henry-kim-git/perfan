@@ -27,7 +27,7 @@ const trackResult: ItunesSearchResult = {
   genre: null,
 }
 const fields = {
-  rating: '9',
+  rating: '90',
   body: '명반',
   tags: 'rock',
   genres: 'Art Rock',
@@ -67,7 +67,7 @@ describe('toReviewCreateRequest', () => {
       artist,
       album,
       track: null,
-      rating: 9,
+      rating: 90,
       body: '명반',
       tags: ['rock'],
       genres: ['Art Rock'],
@@ -125,7 +125,7 @@ describe('renamesLinkedItem', () => {
 describe('toReviewUpdateRequest', () => {
   it('수정 가능한 값만 담는다', () => {
     expect(toReviewUpdateRequest(fields)).toEqual({
-      rating: 9,
+      rating: 90,
       body: '명반',
       tags: ['rock'],
       genres: ['Art Rock'],

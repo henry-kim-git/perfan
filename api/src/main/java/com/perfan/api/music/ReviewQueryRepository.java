@@ -137,7 +137,6 @@ public class ReviewQueryRepository {
                 rs.getLong("id"),
                 rs.getString("type"),
                 rating,
-                Review.starsOf(rating),
                 rs.getString("body"),
                 toList(rs.getArray("tags")),
                 toList(rs.getArray("genres")),

@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { fetchReviews, parseMusicFilter, parsePage, starGlyphs, type MusicSearchParams } from '@/lib/music'
+import { fetchReviews, parseMusicFilter, parsePage, type MusicSearchParams } from '@/lib/music'
+import { ScoreBadge } from '@/components/ui/score-badge'
 
 const ADMIN_PAGE_SIZE = 20
 
@@ -26,9 +27,7 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
           {reviews.items.map((review) => (
             <li key={review.id}>
               {review.target.title} · {review.target.artistName}{' '}
-              <span role="img" aria-label={`10점 만점에 ${review.rating}점`}>
-                {starGlyphs(review.stars)}
-              </span>{' '}
+              <ScoreBadge rating={review.rating} />{' '}
               <time dateTime={review.listenedOn}>{review.listenedOn}</time>{' '}
               <Link href={`/admin/music/reviews/${review.id}`}>수정</Link>
             </li>

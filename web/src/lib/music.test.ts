@@ -9,7 +9,6 @@ import {
   musicHref,
   parseMusicFilter,
   parsePage,
-  starGlyphs,
 } from './music'
 
 describe('groupCredits', () => {
@@ -59,18 +58,6 @@ describe('fetchLatestReviews', () => {
   it('응답이 실패하면 던진다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }))
     await expect(fetchLatestReviews(3)).rejects.toThrow('500')
-  })
-})
-
-describe('starGlyphs', () => {
-  it('정수 별점은 채운 별만 그린다', () => {
-    expect(starGlyphs(5)).toBe('★★★★★')
-    expect(starGlyphs(1)).toBe('★')
-  })
-
-  it('0.5는 흰 별로 붙인다', () => {
-    expect(starGlyphs(4.5)).toBe('★★★★☆')
-    expect(starGlyphs(0.5)).toBe('☆')
   })
 })
 

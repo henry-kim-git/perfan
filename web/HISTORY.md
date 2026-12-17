@@ -10,7 +10,6 @@
 - [시도실패] TaskStop으로 npm run dev를 끄면 Windows에서 자식 node가 남음 — 3000 포트를 확인하고 taskkill /T로 종료
 - [결정] 라우트 이동 때 스크롤이 부드럽게 올라가지 않게 html에 data-scroll-behavior="smooth"를 둔다 — CSS scroll-behavior만 쓰면 이동 스크롤까지 애니메이션됨 (web/src/app/layout.tsx)
 - [시도실패] 진행 바에 scale-x-0 클래스와 인라인 scaleX를 같이 걸면 Tailwind v4가 별도 scale 속성이라 곱해져 항상 0 — 인라인만 쓴다 (web/src/components/blog/reading-progress.tsx)
-- [결정] 별점 0.5는 ☆로 표시 — ½ 문자와 CSS로 반 자른 별은 어색해서 쓰지 않음 (web/src/lib/music.ts)
 - [결정] mzstatic.com 커버만 이미지 최적화 — 관리자가 직접 넣은 다른 호스트를 next/image에 그대로 주면 렌더가 깨짐 (web/src/lib/music.ts)
 - [결정] 카드 대표색 글로우는 같은 커버를 블러 처리 — 색 추출은 JS와 CORS가 필요해 쓰지 않음 (web/src/components/music/album-cover.tsx)
 - [결정] 음악 카드 그리드의 열 수는 큰·작은 카드 열 수의 최소공배수고 가로 간격은 li 패딩 — 열이 35개라 column gap을 쓰면 간격만으로 칸이 좁아짐 (web/src/lib/music-grid.ts)

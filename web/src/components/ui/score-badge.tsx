@@ -1,7 +1,3 @@
-import { starGlyphs } from '@/lib/music'
-
-const POINTS_PER_RATING = 10
-
 const SCORE_TONES = [
   { min: 90, tone: 'bg-score-top text-white' },
   { min: 70, tone: 'bg-score-high text-white' },
@@ -17,17 +13,15 @@ const SIZES = {
   lg: 'h-20 min-w-20 rounded-md px-3 text-heading 3xl:h-28 3xl:min-w-28',
 }
 
-type ScoreBadgeProps = { rating: number; stars: number; size?: keyof typeof SIZES }
+type ScoreBadgeProps = { rating: number; size?: keyof typeof SIZES }
 
-export function ScoreBadge({ rating, stars, size = 'sm' }: ScoreBadgeProps) {
-  const score = rating * POINTS_PER_RATING
-  const tone = SCORE_TONES.find(({ min }) => score >= min)?.tone
+export function ScoreBadge({ rating, size = 'sm' }: ScoreBadgeProps) {
+  const tone = SCORE_TONES.find(({ min }) => rating >= min)?.tone
   return (
-    <div className="inline-flex flex-col items-center gap-1" role="img" aria-label={`10점 만점에 ${rating}점`}>
+    <span className="inline-flex flex-col items-center gap-1" role="img" aria-label={`100점 만점에 ${rating}점`}>
       <span className={`${SIZES[size]} ${tone} inline-flex items-center justify-center font-bold tabular-nums`}>
-        {score}
+        {rating}
       </span>
-      {size === 'lg' && <span className="text-caption text-muted">{starGlyphs(stars)}</span>}
-    </div>
+    </span>
   )
 }

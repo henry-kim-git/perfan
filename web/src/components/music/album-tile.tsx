@@ -14,7 +14,7 @@ export function AlbumTile({ review }: { review: Review }) {
       </h3>
       <p className="line-clamp-1 text-caption text-muted">{review.target.artistName}</p>
       <div className="absolute top-0 right-0 flex">
-        <ScoreBadge rating={review.rating} stars={review.stars} size="corner" />
+        <ScoreBadge rating={review.rating} size="corner" />
       </div>
     </article>
   )

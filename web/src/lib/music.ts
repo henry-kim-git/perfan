@@ -8,7 +8,6 @@ export type Review = {
   id: number
   type: ReviewType
   rating: number
-  stars: number
   body: string
   tags: string[]
   genres: string[]
@@ -137,10 +136,6 @@ export function groupCredits(credits: Credit[]) {
   return [...names].map(([role, grouped]) => ({ role, names: grouped }))
 }
 
-export function starGlyphs(stars: number) {
-  const full = Math.floor(stars)
-  return '★'.repeat(full) + (stars > full ? '☆' : '')
-}
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: 'no-store' })

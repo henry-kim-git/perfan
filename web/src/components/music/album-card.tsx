@@ -17,7 +17,7 @@ export function AlbumCard({ review, className = '', onArtistSelect, onTagSelect 
         <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-shadow duration-700 group-hover:shadow-md">
           <AlbumCover url={target.coverUrl} sizes={IMAGE_SIZES} />
           <span className="absolute top-0 right-0 z-10 flex">
-            <ScoreBadge rating={review.rating} stars={review.stars} size="fluid" />
+            <ScoreBadge rating={review.rating} size="fluid" />
           </span>
           <div className="z-[1] flex flex-1 flex-col gap-1 px-3 pt-2 pb-3 @min-[13rem]:gap-2 @min-[13rem]:px-4 @min-[13rem]:pb-4">
             <ArtistLink name={target.artistName} onSelect={onArtistSelect} />

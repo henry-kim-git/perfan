@@ -7,7 +7,6 @@ public record ReviewResponse(
         long id,
         String type,
         int rating,
-        double stars,
         String body,
         List<String> tags,
         List<String> genres,

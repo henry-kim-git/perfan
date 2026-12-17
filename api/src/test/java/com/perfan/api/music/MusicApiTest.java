@@ -68,14 +68,14 @@ class MusicApiTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void 평론_항목은_별점과_대상_정보를_담는다() throws Exception {
+    void 평론_항목은_점수와_대상_정보를_담는다() throws Exception {
         albumReview(7, LocalDate.of(2026, 1, 1), "grammy-2027");
 
         mvc.perform(get("/api/music/reviews"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].type").value("album"))
                 .andExpect(jsonPath("$.items[0].rating").value(7))
-                .andExpect(jsonPath("$.items[0].stars").value(3.5))
+                .andExpect(jsonPath("$.items[0].stars").doesNotExist())
                 .andExpect(jsonPath("$.items[0].body").value("앨범 평"))
                 .andExpect(jsonPath("$.items[0].tags").value(contains("grammy-2027")))
                 .andExpect(jsonPath("$.items[0].genres").isEmpty())

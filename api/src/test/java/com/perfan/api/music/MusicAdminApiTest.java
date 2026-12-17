@@ -96,7 +96,8 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.type").value("album"))
-                .andExpect(jsonPath("$.stars").value(4.5))
+                .andExpect(jsonPath("$.rating").value(9))
+                .andExpect(jsonPath("$.stars").doesNotExist())
                 .andExpect(jsonPath("$.tags").value(contains("grammy-2027")))
                 .andExpect(jsonPath("$.target.title").value("OK Computer"))
                 .andExpect(jsonPath("$.target.artistName").value("Radiohead"))
@@ -166,8 +167,20 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 점수는_0점과_100점도_저장한다() throws Exception {
+        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 0"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rating").value(0));
+        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 100"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rating").value(100));
+    }
+
+    @Test
     void 잘못된_평론_요청은_400이다() throws Exception {
-        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 11"))
+        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 101"))
+                .andExpect(status().isBadRequest());
+        asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": -1"))
                 .andExpect(status().isBadRequest());
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("grammy-2027", "Grammy 2027"))
                 .andExpect(status().isBadRequest());

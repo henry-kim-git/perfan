@@ -4,7 +4,8 @@ import { EmptyState, UnavailableState } from '@/components/ui/state-panel'
 import { loadBlog } from '@/lib/content/load-blog'
 import { listProjects } from '@/lib/content/portfolio'
 import { pickLatestPosts, settle, type Settled } from '@/lib/home'
-import { fetchLatestReviews, starGlyphs } from '@/lib/music'
+import { fetchLatestReviews } from '@/lib/music'
+import { ScoreBadge } from '@/components/ui/score-badge'
 
 const INTRODUCTION =
   '프론트엔드 엔지니어 perfan의 개인 사이트입니다. 기획에서 빠진 부분을 직접 정의하고, 화면보다 공통 구조를 먼저 설계합니다. 만든 프로젝트와 기술 글, 요즘 듣는 음악의 평론을 모았습니다.'
@@ -79,9 +80,7 @@ export default async function Home() {
                 <h3>{review.target.title}</h3>
                 <p>{review.target.artistName}</p>
                 <p>
-                  <span role="img" aria-label={`10점 만점에 ${review.rating}점`}>
-                    {starGlyphs(review.stars)}
-                  </span>{' '}
+                  <ScoreBadge rating={review.rating} />{' '}
                   <time dateTime={review.listenedOn}>{review.listenedOn}</time>
                 </p>
               </li>
