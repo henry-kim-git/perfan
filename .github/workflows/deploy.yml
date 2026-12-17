@@ -20,6 +20,7 @@ jobs:
     defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Checkout private content
         uses: actions/checkout@v4
         with:
