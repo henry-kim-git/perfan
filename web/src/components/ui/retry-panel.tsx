@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 
+const ACTION_CLASS = 'w-44 cursor-pointer rounded-full border border-active px-6 py-3 text-body font-semibold transition-colors'
+
 export function RetryPanel({ retry }: { retry: () => void }) {
   return (
     <main
@@ -12,15 +14,15 @@ export function RetryPanel({ retry }: { retry: () => void }) {
       <p className="max-w-prose text-muted">
         네트워크나 서버 문제로 페이지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
       </p>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col items-center gap-3">
         <button
           type="button"
           onClick={() => retry()}
-          className="rounded-full bg-active px-6 py-3 text-body font-semibold text-inverse"
+          className={`${ACTION_CLASS} bg-active text-inverse hover:opacity-85`}
         >
           다시 시도
         </button>
-        <Link href="/" className="text-body font-semibold underline underline-offset-4">
+        <Link href="/" className={`${ACTION_CLASS} text-active hover:bg-active-soft`}>
           홈으로
         </Link>
       </div>
