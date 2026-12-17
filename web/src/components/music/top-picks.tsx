@@ -18,7 +18,7 @@ export function TopPicks({ reviews }: { reviews: Review[] }) {
           {reviews.map((review) => (
             <article
               key={review.id}
-              className="group relative flex w-36 flex-col gap-1 transition duration-700 ease-soft hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-48 3xl:w-64"
+              className="group relative flex w-36 flex-col gap-1 transition duration-700 ease-soft hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:w-48 3xl:w-64"
             >
               <AlbumCover url={review.target.coverUrl} sizes="(max-width: 1920px) 192px, 256px" className="rounded-xl" />
               <h3 className="line-clamp-1 pt-1 text-body font-semibold">

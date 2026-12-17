@@ -6,12 +6,12 @@ import { useCallback, useEffect, useRef } from 'react'
 import { EmptyState, StatePanel } from '@/components/ui/state-panel'
 import {
   fetchReviewPage,
-  isDefaultFilter,
   musicHref,
   parseMusicFilter,
   type Review,
   type ReviewPage,
 } from '@/lib/music'
+import { CARD_GRID_COLUMNS, cardSpanClass } from '@/lib/music-grid'
 import { AlbumCard, AlbumCardSkeleton } from './album-card'
 import { AlbumRow, AlbumRowSkeleton } from './album-row'
 import { MusicToolbar } from './music-toolbar'
@@ -21,8 +21,9 @@ import { useViewMode } from './use-view-mode'
 const PRELOAD_MARGIN = '400px'
 const FRESH_FOR_MS = 30_000
 const SKELETON_COUNT = 6
-const GRID = 'grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-6 lg:grid-cols-4 xl:grid-cols-5 3xl:grid-cols-6'
-const LIST = 'flex flex-col gap-3'
+const GRID = `-mx-1.5 grid gap-y-3 md:-mx-3 md:gap-y-6 ${CARD_GRID_COLUMNS}`
+const LIST = 'grid grid-cols-1 gap-3'
+const LIST_PAIRED = 'lg:grid-cols-2'
 
 type MusicExplorerProps = { initialHref: string; initialPage: ReviewPage; years: number[]; topPicks: Review[] }
 
@@ -70,21 +71,26 @@ export function MusicExplorer({ initialHref, initialPage, years, topPicks }: Mus
     if (next !== window.location.pathname + window.location.search) {
       window.history.pushState(null, '', next)
     }
-    anchor.current?.scrollIntoView({ block: 'start' })
+    const list = anchor.current
+    if (list && list.getBoundingClientRect().top < parseFloat(getComputedStyle(list).scrollMarginTop)) {
+      list.scrollIntoView({ block: 'start' })
+    }
   }
 
   const search = useCallback((q: string | null) => {
     window.history.replaceState(null, '', musicHref({ ...currentFilter(), q }))
   }, [])
 
-  const Item = view === 'grid' ? AlbumCard : AlbumRow
-  const Skeleton = view === 'grid' ? AlbumCardSkeleton : AlbumRowSkeleton
   const loading = !data && !isError
+  const grid = view === 'grid'
+  const Item = grid ? AlbumCard : AlbumRow
+  const Skeleton = grid ? AlbumCardSkeleton : AlbumRowSkeleton
+  const layout = grid ? GRID : `${LIST} ${reviews.length === 1 ? '' : LIST_PAIRED}`
 
   return (
     <div className="flex flex-col gap-10">
-      {isDefaultFilter(filter) && <TopPicks reviews={topPicks} />}
-      <div ref={anchor} className="flex scroll-mt-header flex-col gap-6">
+      <TopPicks reviews={topPicks} />
+      <div ref={anchor} className="flex min-h-svh scroll-mt-header flex-col gap-6">
         <MusicToolbar
           filter={filter}
           years={years}
@@ -98,18 +104,21 @@ export function MusicExplorer({ initialHref, initialPage, years, topPicks }: Mus
         {(loading || reviews.length > 0) && (
           <ul
             aria-busy={isFetching}
-            className={`${view === 'grid' ? GRID : LIST} transition-opacity ${isPlaceholderData ? 'opacity-50' : ''}`}
+            className={`${layout} transition-opacity ${isPlaceholderData ? 'opacity-50' : ''}`}
           >
-            {reviews.map((review) => (
+            {reviews.map((review, index) => (
               <Item
                 key={review.id}
+                className={cardSpanClass(index)}
                 review={review}
                 onArtistSelect={(q) => select(musicHref({ ...filter, q }))}
                 onTagSelect={(tag) => select(musicHref({ ...filter, tag }))}
               />
             ))}
             {(loading || isFetchingNextPage) &&
-              Array.from({ length: SKELETON_COUNT }, (_, index) => <Skeleton key={index} />)}
+              Array.from({ length: SKELETON_COUNT }, (_, index) => (
+                <Skeleton key={index} className={cardSpanClass(reviews.length + index)} />
+              ))}
           </ul>
         )}
         {isError && (

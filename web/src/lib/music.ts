@@ -29,7 +29,7 @@ export type ReviewPage = {
 }
 
 export const SORT_OPTIONS = [
-  { value: 'listened', label: '최근 들은 순' },
+  { value: 'listened', label: '최근순' },
   { value: 'rating-desc', label: '점수 높은 순' },
   { value: 'rating-asc', label: '점수 낮은 순' },
   { value: 'released', label: '최신 발매 순' },
@@ -111,10 +111,6 @@ function filterQuery({ type, tag, q, year, sort }: Partial<MusicFilter>) {
 export function musicHref(filter: Partial<MusicFilter>) {
   const query = filterQuery(filter)
   return query.size > 0 ? `/music?${query}` : '/music'
-}
-
-export function isDefaultFilter(filter: MusicFilter) {
-  return filterQuery(filter).size === 0
 }
 
 export function appleMusicHref(type: ReviewType, itunesId: string | null) {

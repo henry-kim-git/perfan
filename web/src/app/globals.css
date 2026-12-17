@@ -11,9 +11,11 @@
   --color-active: #133d0a;
   --color-active-soft: rgb(19 61 10 / 0.12);
   --color-point: #d3486f;
-  --color-score-low: #c4473a;
+  --color-score-bottom: #c4473a;
+  --color-score-low: #d9752b;
   --color-score-mid: #c99a1c;
   --color-score-high: #3f7d2a;
+  --color-score-top: #2f5fa8;
   --color-inverse: #eeeae4;
   --color-ink: #222222;
   --color-white: #ffffff;

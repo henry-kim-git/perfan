@@ -7,14 +7,18 @@ import { coverSource } from '@/lib/music'
 type CoverProps = { url: string | null; sizes: string }
 
 const IMAGE_MOTION =
-  'object-cover transition duration-[1200ms] ease-soft group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
+  'object-cover transition duration-[1200ms] ease-soft group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100'
 
-export function AlbumCover({ url, sizes, className = '' }: CoverProps & { className?: string }) {
+const FADES = { none: '', bottom: 'mask-b-from-50% mask-b-to-92%', right: 'mask-r-from-20% mask-r-to-80%' }
+
+type AlbumCoverProps = CoverProps & { fade?: keyof typeof FADES; className?: string }
+
+export function AlbumCover({ url, sizes, fade = 'none', className = '' }: AlbumCoverProps) {
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading')
   const source = coverSource(url)
   const visible = source && status !== 'failed'
   return (
-    <div className={`relative aspect-square overflow-hidden bg-active-soft ${className}`}>
+    <div className={`relative aspect-square overflow-hidden bg-active-soft ${FADES[fade]} ${className}`}>
       {!visible && (
         <span aria-hidden className="absolute inset-0 flex items-center justify-center text-title text-muted">
           ♪
@@ -51,7 +55,7 @@ export function CoverGlow({ url, sizes }: CoverProps) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 -z-10 opacity-0 blur-2xl saturate-200 transition-opacity duration-700 group-hover:opacity-70 motion-reduce:transition-none"
+      className="pointer-events-none absolute inset-0 -z-10 opacity-0 blur-xl saturate-150 transition-opacity duration-700 group-hover:opacity-30 motion-reduce:transition-none"
     >
       <Image {...source} alt="" fill sizes={sizes} className="object-cover" />
     </div>

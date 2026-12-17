@@ -25,9 +25,9 @@ export function ArtistLink({ name, onSelect }: { name: string; onSelect: (artist
   )
 }
 
-export function ReviewTitle({ review }: { review: Review }) {
+export function ReviewTitle({ review, className }: { review: Review; className: string }) {
   return (
-    <h2 className="line-clamp-2 text-body leading-snug font-semibold">
+    <h2 className={`${className} leading-snug font-semibold`}>
       <Link href={`/music/reviews/${review.id}`} className="after:absolute after:inset-0">
         {review.target.title}
       </Link>
@@ -45,14 +45,16 @@ export function ReleaseInfo({ review }: { review: Review }) {
   )
 }
 
-export function ReviewTags({ tags, onSelect }: { tags: string[]; onSelect: (tag: string) => void }) {
+type ReviewTagsProps = { tags: string[]; onSelect: (tag: string) => void; className?: string }
+
+export function ReviewTags({ tags, onSelect, className = 'flex-wrap' }: ReviewTagsProps) {
   if (tags.length === 0) {
     return null
   }
   return (
-    <ul className="pointer-events-none relative z-10 flex flex-wrap gap-1.5">
+    <ul className={`pointer-events-none relative z-10 flex gap-1.5 ${className}`}>
       {tags.map((tag) => (
-        <li key={tag} className="pointer-events-auto">
+        <li key={tag} className="pointer-events-auto shrink-0">
           <Tag href={musicHref({ tag })} onSelect={() => onSelect(tag)}>
             #{tag}
           </Tag>
