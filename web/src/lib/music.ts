@@ -40,6 +40,12 @@ export const SORT_OPTIONS = [
 
 export type ReviewSort = (typeof SORT_OPTIONS)[number]['value']
 
+export const TYPE_FILTERS = [
+  { type: null, label: '전체' },
+  { type: 'album', label: '앨범' },
+  { type: 'track', label: '싱글' },
+] as const
+
 export type MusicFilter = {
   type: ReviewType | null
   tag: string | null
@@ -110,9 +116,9 @@ function filterQuery({ type, tag, q, year, sort }: Partial<MusicFilter>) {
   return query
 }
 
-export function musicHref(filter: Partial<MusicFilter>) {
+export function musicHref(filter: Partial<MusicFilter>, path = '/music') {
   const query = filterQuery(filter)
-  return query.size > 0 ? `/music?${query}` : '/music'
+  return query.size > 0 ? `${path}?${query}` : path
 }
 
 export function appleMusicHref(type: ReviewType, itunesId: string | null) {

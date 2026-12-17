@@ -1,21 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { musicHref, normalizeKeyword, SORT_OPTIONS, type MusicFilter, type ReviewSort } from '@/lib/music'
+import { useEffect, useRef } from 'react'
+import { musicHref, SORT_OPTIONS, TYPE_FILTERS, type MusicFilter, type ReviewSort } from '@/lib/music'
 import { SearchField } from '../ui/search-field'
 import { Select } from '../ui/select'
 import { Tag } from '../ui/tag'
 import { Tabs } from '../ui/tabs'
+import { useSearchDraft } from './use-search-draft'
 import type { ViewMode } from './use-view-mode'
 
-const SEARCH_DELAY_MS = 300
 const TYPING_TARGETS = 'input, textarea, [contenteditable="true"]'
-
-const TYPE_TABS = [
-  { type: null, label: '전체' },
-  { type: 'album', label: '앨범' },
-  { type: 'track', label: '싱글' },
-] as const
 
 const VIEW_OPTIONS = [
   { value: 'grid', label: '그리드' },
@@ -29,28 +23,6 @@ type MusicToolbarProps = {
   onViewChange: (view: ViewMode) => void
   onSelect: (href: string) => void
   onSearch: (keyword: string | null) => void
-}
-
-function useSearchDraft(keyword: string | null, onSearch: (keyword: string | null) => void) {
-  const [draft, setDraft] = useState(keyword ?? '')
-  const [synced, setSynced] = useState(keyword)
-  if (synced !== keyword) {
-    setSynced(keyword)
-    if (normalizeKeyword(draft) !== keyword) {
-      setDraft(keyword ?? '')
-    }
-  }
-
-  useEffect(() => {
-    const next = normalizeKeyword(draft)
-    if (next === keyword) {
-      return
-    }
-    const timer = setTimeout(() => onSearch(next), SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [draft, keyword, onSearch])
-
-  return [draft, setDraft] as const
 }
 
 function useSlashFocus() {
@@ -73,7 +45,7 @@ function useSlashFocus() {
 export function MusicToolbar({ filter, years, view, onViewChange, onSelect, onSearch }: MusicToolbarProps) {
   const [draft, setDraft] = useSearchDraft(filter.q, onSearch)
   const searchInput = useSlashFocus()
-  const tabs = TYPE_TABS.map(({ type, label }) => ({
+  const tabs = TYPE_FILTERS.map(({ type, label }) => ({
     label,
     href: musicHref({ ...filter, type }),
     active: filter.type === type,

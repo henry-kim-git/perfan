@@ -105,6 +105,11 @@ describe('musicHref', () => {
       '/music?type=album&tag=a+b&q=%26&year=2026&sort=title',
     )
   })
+
+  it('경로를 바꿔도 같은 쿼리를 쓴다', () => {
+    expect(musicHref({}, '/admin/music')).toBe('/admin/music')
+    expect(musicHref({ q: 'a' }, '/admin/music')).toBe('/admin/music?q=a')
+  })
 })
 
 describe('fetchReviewPage', () => {
