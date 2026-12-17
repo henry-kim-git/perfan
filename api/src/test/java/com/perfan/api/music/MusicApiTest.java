@@ -78,6 +78,8 @@ class MusicApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.items[0].stars").value(3.5))
                 .andExpect(jsonPath("$.items[0].body").value("앨범 평"))
                 .andExpect(jsonPath("$.items[0].tags").value(contains("grammy-2027")))
+                .andExpect(jsonPath("$.items[0].genres").isEmpty())
+                .andExpect(jsonPath("$.items[0].credits").isEmpty())
                 .andExpect(jsonPath("$.items[0].listenedOn").value("2026-01-01"))
                 .andExpect(jsonPath("$.items[0].target.title").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].target.artistName").value("Radiohead"))
@@ -248,7 +250,9 @@ class MusicApiTest extends PostgresIntegrationTest {
                         oneTag.getId().intValue(),
                         highRated.getId().intValue(),
                         lowRated.getId().intValue())))
-                .andExpect(jsonPath("$[0].target.title").value("Airbag"));
+                .andExpect(jsonPath("$[0].target.title").value("Airbag"))
+                .andExpect(jsonPath("$[0].genres").isEmpty())
+                .andExpect(jsonPath("$[0].credits").isEmpty());
 
         mvc.perform(get("/api/music/reviews/{id}/related", current.getId()).param("size", "2"))
                 .andExpect(jsonPath("$[*].id").value(contains(sameArtist.getId().intValue(), twoTags.getId().intValue())));

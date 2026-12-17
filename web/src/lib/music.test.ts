@@ -5,11 +5,27 @@ import {
   fetchLatestReviews,
   fetchRelatedReviews,
   fetchReviewPage,
+  groupCredits,
   musicHref,
   parseMusicFilter,
   parsePage,
   starGlyphs,
 } from './music'
+
+describe('groupCredits', () => {
+  it('같은 역할의 이름을 처음 나온 순서대로 묶는다', () => {
+    const credits = [
+      { role: '작곡', name: 'A' },
+      { role: '프로듀서', name: 'B' },
+      { role: '작곡', name: 'C' },
+    ]
+    expect(groupCredits(credits)).toEqual([
+      { role: '작곡', names: ['A', 'C'] },
+      { role: '프로듀서', names: ['B'] },
+    ])
+    expect(groupCredits([])).toEqual([])
+  })
+})
 
 describe('fetchRelatedReviews', () => {
   afterEach(() => vi.unstubAllGlobals())

@@ -2,6 +2,8 @@ import { apiOrigin } from './api-origin'
 
 export type ReviewType = 'album' | 'track'
 
+export type Credit = { role: string; name: string }
+
 export type Review = {
   id: number
   type: ReviewType
@@ -9,6 +11,8 @@ export type Review = {
   stars: number
   body: string
   tags: string[]
+  genres: string[]
+  credits: Credit[]
   listenedOn: string
   target: {
     title: string
@@ -123,6 +127,14 @@ export function coverSource(url: string | null) {
   const { protocol, hostname } = new URL(url)
   if (protocol !== 'https:' && protocol !== 'http:') return null
   return { src: url, unoptimized: protocol !== 'https:' || !OPTIMIZABLE_COVER_HOST.test(hostname) }
+}
+
+export function groupCredits(credits: Credit[]) {
+  const names = new Map<string, string[]>()
+  for (const { role, name } of credits) {
+    names.set(role, [...(names.get(role) ?? []), name])
+  }
+  return [...names].map(([role, grouped]) => ({ role, names: grouped }))
 }
 
 export function starGlyphs(stars: number) {

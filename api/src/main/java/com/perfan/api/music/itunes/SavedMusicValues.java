@@ -37,7 +37,8 @@ public class SavedMusicValues {
         return new ItunesSearchResult(
                 artistOf(result, track, album),
                 album.map(saved -> albumOf(saved, result.album())).orElse(result.album()),
-                track.map(saved -> trackOf(saved, result.track())).orElse(result.track()));
+                track.map(saved -> trackOf(saved, result.track())).orElse(result.track()),
+                result.genre());
     }
 
     private ArtistRequest artistOf(ItunesSearchResult result, Optional<Track> track, Optional<Album> album) {

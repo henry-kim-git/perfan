@@ -20,7 +20,15 @@ export function ReviewCreateForm({ today }: { today: string }) {
   const router = useRouter()
   const [target, setTarget] = useState(emptyTarget('album'))
   const [picked, setPicked] = useState(target)
-  const [fields, setFields] = useState({ rating: '', body: '', tags: '', listenedOn: today })
+  const [fields, setFields] = useState({
+    rating: '',
+    body: '',
+    tags: '',
+    genres: '',
+    credits: '',
+    listenedOn: today,
+  })
+  const [suggestedGenre, setSuggestedGenre] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isTrack = target.type === 'track'
@@ -71,6 +79,11 @@ export function ReviewCreateForm({ today }: { today: string }) {
           const selected = fromItunesResult(target.type, result)
           setPicked(selected)
           setTarget(selected)
+          const genre = result.genre ?? ''
+          setSuggestedGenre(genre)
+          setFields((current) =>
+            current.genres === '' || current.genres === suggestedGenre ? { ...current, genres: genre } : current,
+          )
         }}
       />
       <form onSubmit={save}>

@@ -10,6 +10,8 @@ public record ReviewResponse(
         double stars,
         String body,
         List<String> tags,
+        List<String> genres,
+        List<Credit> credits,
         LocalDate listenedOn,
         Target target) {
 

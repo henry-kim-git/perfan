@@ -3,6 +3,9 @@ import {
   detachItunes,
   emptyTarget,
   errorMessage,
+  formatCredits,
+  parseCredits,
+  parseGenres,
   fromItunesResult,
   parseTags,
   renamesLinkedArtist,
@@ -15,13 +18,21 @@ import {
 
 const artist = { name: 'Radiohead', itunesId: '100', imageUrl: null }
 const album = { title: 'OK Computer', releaseDate: '1997-05-21', coverUrl: 'https://img/ok.jpg', itunesId: '200' }
-const albumResult: ItunesSearchResult = { artist, album, track: null }
+const albumResult: ItunesSearchResult = { artist, album, track: null, genre: 'Alternative' }
 const trackResult: ItunesSearchResult = {
   artist,
   album: { ...album, releaseDate: null },
   track: { title: 'Airbag', trackNo: 1, durationMs: 284000, itunesId: '300' },
+  genre: null,
 }
-const fields = { rating: '9', body: '명반', tags: 'rock', listenedOn: '2026-12-01' }
+const fields = {
+  rating: '9',
+  body: '명반',
+  tags: 'rock',
+  genres: 'Art Rock',
+  credits: '프로듀서: Nigel Godrich',
+  listenedOn: '2026-12-01',
+}
 
 describe('fromItunesResult', () => {
   it('앨범 결과로 앨범 폼을 채운다', () => {
@@ -58,6 +69,8 @@ describe('toReviewCreateRequest', () => {
       rating: 9,
       body: '명반',
       tags: ['rock'],
+      genres: ['Art Rock'],
+      credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
       listenedOn: '2026-12-01',
     })
   })
@@ -114,8 +127,35 @@ describe('toReviewUpdateRequest', () => {
       rating: 9,
       body: '명반',
       tags: ['rock'],
+      genres: ['Art Rock'],
+      credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
       listenedOn: '2026-12-01',
     })
+  })
+})
+
+describe('parseGenres', () => {
+  it('공백·빈 값·중복을 정리하고 대소문자는 그대로 둔다', () => {
+    expect(parseGenres(' Art Rock,, R&B/Soul , Art Rock')).toEqual(['Art Rock', 'R&B/Soul'])
+    expect(parseGenres('  ')).toEqual([])
+  })
+})
+
+describe('parseCredits', () => {
+  it('줄마다 첫 콜론으로 역할과 이름을 나눈다', () => {
+    expect(parseCredits('작곡 : Thom Yorke\r\n\n피처링: A: B\n콜론 없음\n: 역할 없음\n믹싱:')).toEqual([
+      { role: '작곡', name: 'Thom Yorke' },
+      { role: '피처링', name: 'A: B' },
+    ])
+  })
+
+  it('저장된 참여자를 다시 같은 형식으로 바꾼다', () => {
+    const credits = [
+      { role: '작곡', name: 'A' },
+      { role: '믹싱', name: 'B' },
+    ]
+    expect(formatCredits(credits)).toBe('작곡: A\n믹싱: B')
+    expect(parseCredits(formatCredits(credits))).toEqual(credits)
   })
 })
 

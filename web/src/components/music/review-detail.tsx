@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { formatPostDate } from '@/lib/content/post-detail'
-import { appleMusicHref, coverSource, musicHref, type Review } from '@/lib/music'
+import { appleMusicHref, coverSource, groupCredits, musicHref, type Review } from '@/lib/music'
 import { BackButton } from '../ui/back-button'
 import { ScoreBadge } from '../ui/score-badge'
 import { Tag } from '../ui/tag'
@@ -22,7 +22,19 @@ function CoverBackdrop({ url }: { url: string | null }) {
 
 function ReviewDetails({ review }: { review: Review }) {
   const { releaseDate, albumTitle } = review.target
+  const vibes = review.tags.length > 0 && (
+    <ul className="flex flex-wrap justify-end gap-2">
+      {review.tags.map((tag) => (
+        <li key={tag}>
+          <Tag href={musicHref({ tag })}>#{tag}</Tag>
+        </li>
+      ))}
+    </ul>
+  )
   const rows = [
+    { label: '장르', value: review.genres.join(' · ') },
+    { label: '바이브', value: vibes },
+    ...groupCredits(review.credits).map(({ role, names }) => ({ label: role, value: names.join(', ') })),
     { label: '형식', value: TYPE_LABEL[review.type] },
     { label: '발매일', value: releaseDate && formatPostDate(releaseDate) },
     { label: '수록 앨범', value: review.type === 'track' ? albumTitle : null },
@@ -35,10 +47,10 @@ function ReviewDetails({ review }: { review: Review }) {
       </h2>
       <dl className="flex flex-col divide-y divide-border">
         {rows.map(
-          ({ label, value }) =>
+          ({ label, value }, index) =>
             value && (
-              <div key={label} className="flex justify-between gap-4 py-2 text-caption">
-                <dt className="shrink-0 text-muted">{label}</dt>
+              <div key={index} className="flex justify-between gap-4 py-2 text-caption">
+                <dt className="max-w-[40%] shrink-0 text-muted wrap-anywhere">{label}</dt>
                 <dd className="min-w-0 text-right font-medium wrap-anywhere">{value}</dd>
               </div>
             ),
@@ -55,20 +67,8 @@ export function ReviewDetail({ review }: { review: Review }) {
     <header className="relative isolate">
       <CoverBackdrop url={coverUrl} />
       <div className="mx-auto flex w-full max-w-content flex-col gap-8 px-gutter pt-20 pb-10 md:pt-24">
-        <div className="flex items-center gap-3">
+        <div className="flex">
           <BackButton fallbackHref="/music" />
-          {review.tags.length > 0 && (
-            <>
-              <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
-              <ul className="flex flex-wrap gap-2">
-                {review.tags.map((tag) => (
-                  <li key={tag}>
-                    <Tag href={musicHref({ tag })}>#{tag}</Tag>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
         </div>
         <div className="flex flex-col gap-8 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-12">
           <AlbumCover url={coverUrl} sizes="(max-width: 768px) 100vw, 512px" className="mx-auto w-full max-w-sm rounded-xl md:max-w-none" />

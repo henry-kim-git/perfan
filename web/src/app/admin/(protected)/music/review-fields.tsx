@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReviewFields } from '@/lib/admin-music'
+import { parseCredits, type ReviewFields } from '@/lib/admin-music'
 
 const RATINGS = Array.from({ length: 10 }, (_, index) => String(10 - index))
 
@@ -40,6 +40,21 @@ export function ReviewFieldInputs({
           태그(쉼표 구분, 영문 소문자·숫자·하이픈){' '}
           <input value={fields.tags} onChange={(event) => change('tags', event.target.value)} />
         </label>
+      </p>
+      <p>
+        <label>
+          장르(쉼표 구분){' '}
+          <input value={fields.genres} onChange={(event) => change('genres', event.target.value)} />
+        </label>
+      </p>
+      <p>
+        <label>
+          참여자(한 줄에 하나, 역할: 이름)
+          <br />
+          <textarea rows={6} cols={60} value={fields.credits} onChange={(event) => change('credits', event.target.value)} />
+        </label>
+        <br />
+        인식된 참여자 {parseCredits(fields.credits).length}명
       </p>
       <p>
         <label>

@@ -1,9 +1,10 @@
-import type { ReviewType } from './music'
+import type { Credit, ReviewType } from './music'
 
 export type ItunesSearchResult = {
   artist: { name: string; itunesId: string | null; imageUrl: string | null }
   album: { title: string; releaseDate: string | null; coverUrl: string | null; itunesId: string | null } | null
   track: { title: string; trackNo: number | null; durationMs: number | null; itunesId: string | null } | null
+  genre: string | null
 }
 
 export type TargetForm = {
@@ -24,6 +25,8 @@ export type ReviewFields = {
   rating: string
   body: string
   tags: string
+  genres: string
+  credits: string
   listenedOn: string
 }
 
@@ -105,16 +108,45 @@ const optional = (value: string) => value.trim() || null
 
 const optionalNumber = (value: string) => (value.trim() ? Number(value) : null)
 
-export function parseTags(value: string) {
-  const tags = value
+function parseList(value: string) {
+  const items = value
     .split(',')
-    .map((tag) => tag.trim().toLowerCase())
+    .map((item) => item.trim())
     .filter(Boolean)
-  return [...new Set(tags)]
+  return [...new Set(items)]
 }
 
-export function toReviewUpdateRequest({ rating, body, tags, listenedOn }: ReviewFields) {
-  return { rating: Number(rating), body, tags: parseTags(tags), listenedOn }
+export function parseTags(value: string) {
+  return parseList(value.toLowerCase())
+}
+
+export function parseGenres(value: string) {
+  return parseList(value)
+}
+
+export function parseCredits(value: string): Credit[] {
+  return value.split('\n').flatMap((line) => {
+    const separator = line.indexOf(':')
+    if (separator < 0) return []
+    const role = line.slice(0, separator).trim()
+    const name = line.slice(separator + 1).trim()
+    return role && name ? [{ role, name }] : []
+  })
+}
+
+export function formatCredits(credits: Credit[]) {
+  return credits.map(({ role, name }) => `${role}: ${name}`).join('\n')
+}
+
+export function toReviewUpdateRequest({ rating, body, tags, genres, credits, listenedOn }: ReviewFields) {
+  return {
+    rating: Number(rating),
+    body,
+    tags: parseTags(tags),
+    genres: parseGenres(genres),
+    credits: parseCredits(credits),
+    listenedOn,
+  }
 }
 
 function toTargetRequest(target: TargetForm) {

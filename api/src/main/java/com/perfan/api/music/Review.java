@@ -1,7 +1,9 @@
 package com.perfan.api.music;
 
 import com.perfan.api.common.BaseTimeEntity;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -9,8 +11,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -47,6 +52,15 @@ public class Review extends BaseTimeEntity {
     @Column(nullable = false, columnDefinition = "text[]")
     private String[] tags;
 
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(nullable = false, columnDefinition = "text[]")
+    private String[] genres = new String[0];
+
+    @ElementCollection
+    @CollectionTable(name = "review_credit", joinColumns = @JoinColumn(name = "review_id"))
+    @OrderColumn(name = "position")
+    private List<Credit> credits = new ArrayList<>();
+
     @Column(name = "listened_on", nullable = false)
     private LocalDate listenedOn;
 
@@ -65,6 +79,12 @@ public class Review extends BaseTimeEntity {
 
     public static Review ofTrack(Track track, int rating, String body, String[] tags, LocalDate listenedOn) {
         return new Review(null, track, rating, body, tags, listenedOn);
+    }
+
+    public void describe(String[] genres, List<Credit> credits) {
+        this.genres = genres;
+        this.credits.clear();
+        this.credits.addAll(credits);
     }
 
     public static double starsOf(int rating) {

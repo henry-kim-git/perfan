@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-import { sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
+import { formatCredits, sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
 import type { Review } from '@/lib/music'
 import { ReviewFieldInputs } from '../../review-fields'
 
@@ -12,6 +12,8 @@ export function ReviewEditForm({ review }: { review: Review }) {
     rating: String(review.rating),
     body: review.body,
     tags: review.tags.join(', '),
+    genres: review.genres.join(', '),
+    credits: formatCredits(review.credits),
     listenedOn: review.listenedOn,
   })
   const [pending, setPending] = useState(false)

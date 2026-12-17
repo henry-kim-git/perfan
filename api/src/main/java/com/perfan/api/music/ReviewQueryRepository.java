@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -17,7 +18,9 @@ import org.springframework.stereotype.Repository;
 public class ReviewQueryRepository {
 
     private static final String SELECT_REVIEW = """
-            SELECT r.id, r.rating, r.body, r.tags, r.listened_on,
+            SELECT r.id, r.rating, r.body, r.tags, r.genres, r.listened_on,
+                   ARRAY(SELECT c.role FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_roles,
+                   ARRAY(SELECT c.name FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_names,
                    CASE WHEN r.album_id IS NOT NULL THEN 'album' ELSE 'track' END AS type,
                    COALESCE(a.title, t.title) AS title,
                    ar.name AS artist_name,
@@ -137,8 +140,18 @@ public class ReviewQueryRepository {
                 Review.starsOf(rating),
                 rs.getString("body"),
                 toList(rs.getArray("tags")),
+                toList(rs.getArray("genres")),
+                toCredits(rs),
                 rs.getObject("listened_on", LocalDate.class),
                 target);
+    }
+
+    private static List<Credit> toCredits(ResultSet rs) throws SQLException {
+        List<String> roles = toList(rs.getArray("credit_roles"));
+        List<String> names = toList(rs.getArray("credit_names"));
+        return IntStream.range(0, roles.size())
+                .mapToObj(index -> new Credit(roles.get(index), names.get(index)))
+                .toList();
     }
 
     private static List<String> toList(Array array) throws SQLException {
