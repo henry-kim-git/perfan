@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.perfan.api.PostgresIntegrationTest;
 import java.time.LocalDate;
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -121,6 +122,93 @@ class MusicApiTest extends PostgresIntegrationTest {
         mvc.perform(get("/api/music/reviews").param("page", "-1")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/music/reviews").param("size", "0")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/music/reviews").param("size", "51")).andExpect(status().isBadRequest());
+    }
+
+    Review releasedAlbumReview(String title, LocalDate releaseDate, int rating) {
+        Album released = albums.save(new Album(artist, title, releaseDate, null, null));
+        return reviews.save(Review.ofAlbum(released, rating, "평", new String[0], LocalDate.of(2026, 1, 1)));
+    }
+
+    void expectOrder(String sort, Review... expected) throws Exception {
+        Integer[] ids = Arrays.stream(expected).map(review -> review.getId().intValue()).toArray(Integer[]::new);
+        mvc.perform(get("/api/music/reviews").param("sort", sort))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(ids)));
+    }
+
+    @Test
+    void 정렬_기준에_따라_순서가_바뀐다() throws Exception {
+        Review undated = releasedAlbumReview("Bends", null, 10);
+        Review older = releasedAlbumReview("Pablo Honey", LocalDate.of(1993, 2, 22), 4);
+        Review newer = releasedAlbumReview("Kid A", LocalDate.of(2000, 10, 2), 8);
+
+        expectOrder("rating-desc", undated, newer, older);
+        expectOrder("rating-asc", older, newer, undated);
+        expectOrder("released", newer, older, undated);
+        expectOrder("title", undated, newer, older);
+        expectOrder("listened", newer, older, undated);
+    }
+
+    @Test
+    void 검색어는_제목_아티스트_앨범명에서_대소문자_구분_없이_찾는다() throws Exception {
+        Review albumHit = albumReview(7, LocalDate.of(2026, 1, 1));
+        Review trackHit = trackReview(8, LocalDate.of(2026, 1, 2));
+
+        mvc.perform(get("/api/music/reviews").param("q", "airb"))
+                .andExpect(jsonPath("$.items[*].id").value(contains(trackHit.getId().intValue())));
+        mvc.perform(get("/api/music/reviews").param("q", "  ok COMPUTER "))
+                .andExpect(jsonPath("$.items[*].id").value(contains(trackHit.getId().intValue(), albumHit.getId().intValue())));
+        mvc.perform(get("/api/music/reviews").param("q", "radio").param("type", "album"))
+                .andExpect(jsonPath("$.items[*].id").value(contains(albumHit.getId().intValue())))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/music/reviews").param("q", "   "))
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void 검색어의_와일드카드_문자는_글자_그대로_찾는다() throws Exception {
+        albumReview(7, LocalDate.of(2026, 1, 1));
+        Review percent = releasedAlbumReview("100% Pure", null, 6);
+
+        mvc.perform(get("/api/music/reviews").param("q", "%"))
+                .andExpect(jsonPath("$.items[*].id").value(contains(percent.getId().intValue())));
+        mvc.perform(get("/api/music/reviews").param("q", "_"))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/music/reviews").param("q", "\\"))
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void 발매연도로_거르고_다른_조건과_함께_쓴다() throws Exception {
+        albumReview(7, LocalDate.of(2026, 1, 1));
+        Review track1997 = trackReview(8, LocalDate.of(2026, 1, 2));
+        releasedAlbumReview("Kid A", LocalDate.of(2000, 10, 2), 8);
+
+        mvc.perform(get("/api/music/reviews").param("year", "1997"))
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get("/api/music/reviews").param("year", "1997").param("type", "track"))
+                .andExpect(jsonPath("$.items[*].id").value(contains(track1997.getId().intValue())));
+    }
+
+    @Test
+    void 발매연도_목록은_중복_없이_최신순이다() throws Exception {
+        albumReview(7, LocalDate.of(2026, 1, 1));
+        trackReview(8, LocalDate.of(2026, 1, 2));
+        releasedAlbumReview("Kid A", LocalDate.of(2000, 10, 2), 8);
+        releasedAlbumReview("Bends", null, 9);
+
+        mvc.perform(get("/api/music/release-years"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains(2000, 1997)));
+    }
+
+    @Test
+    void 잘못된_정렬_연도_검색어는_400이다() throws Exception {
+        mvc.perform(get("/api/music/reviews").param("sort", "popular")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/music/reviews").param("year", "1899")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/music/reviews").param("year", "2101")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/music/reviews").param("year", "abc")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/music/reviews").param("q", "a".repeat(101))).andExpect(status().isBadRequest());
     }
 
     @Test

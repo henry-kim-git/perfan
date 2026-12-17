@@ -35,7 +35,8 @@ public class ReviewQueryRepository {
             JOIN artist ar ON ar.id = COALESCE(a.artist_id, t.artist_id)
             """;
 
-    private static final String NEWEST_LISTENED_FIRST = " ORDER BY r.listened_on DESC, r.id DESC";
+    private static final String RELEASE_YEAR =
+            "CAST(EXTRACT(YEAR FROM COALESCE(a.release_date, ta.release_date)) AS INTEGER)";
 
     private final JdbcClient jdbc;
 
@@ -43,15 +44,24 @@ public class ReviewQueryRepository {
         this.jdbc = jdbc;
     }
 
-    public PageResponse<ReviewResponse> search(ReviewType type, String tag, int page, int size) {
+    public PageResponse<ReviewResponse> search(ReviewCriteria criteria, ReviewSort sort, int page, int size) {
         List<String> conditions = new ArrayList<>();
         Map<String, Object> params = new HashMap<>();
-        if (type != null) {
-            conditions.add(type.sqlCondition());
+        if (criteria.type() != null) {
+            conditions.add(criteria.type().sqlCondition());
         }
-        if (tag != null) {
+        if (criteria.tag() != null) {
             conditions.add(":tag = ANY(r.tags)");
-            params.put("tag", tag);
+            params.put("tag", criteria.tag());
+        }
+        if (criteria.keyword() != null) {
+            conditions.add("(COALESCE(a.title, t.title) ILIKE :keyword OR ar.name ILIKE :keyword"
+                    + " OR COALESCE(a.title, ta.title) ILIKE :keyword)");
+            params.put("keyword", criteria.containsPattern());
+        }
+        if (criteria.releaseYear() != null) {
+            conditions.add(RELEASE_YEAR + " = :year");
+            params.put("year", criteria.releaseYear());
         }
         String where = conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
 
@@ -59,13 +69,20 @@ public class ReviewQueryRepository {
                 .params(params)
                 .query(Long.class)
                 .single();
-        List<ReviewResponse> items = jdbc.sql(SELECT_REVIEW + FROM_REVIEW + where + NEWEST_LISTENED_FIRST + " LIMIT :limit OFFSET :offset")
+        List<ReviewResponse> items = jdbc.sql(SELECT_REVIEW + FROM_REVIEW + where + sort.orderByClause() + " LIMIT :limit OFFSET :offset")
                 .params(params)
                 .param("limit", size)
                 .param("offset", (long) page * size)
                 .query(ReviewQueryRepository::toResponse)
                 .list();
         return PageResponse.of(items, page, size, total);
+    }
+
+    public List<Integer> releaseYears() {
+        return jdbc.sql("SELECT DISTINCT " + RELEASE_YEAR + " AS release_year " + FROM_REVIEW
+                        + " WHERE COALESCE(a.release_date, ta.release_date) IS NOT NULL ORDER BY release_year DESC")
+                .query(Integer.class)
+                .list();
     }
 
     public Optional<ReviewResponse> findById(long id) {
