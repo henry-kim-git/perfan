@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { Button, Field, inputClass, Notice } from '@/components/admin/ui'
 import { CONNECTION_ERROR, errorMessage, type MusicBrainzCandidate, type MusicBrainzDetails } from '@/lib/admin-music'
 import type { ReviewType } from '@/lib/music'
 
@@ -58,28 +59,40 @@ export function MusicBrainzImport({
   }
 
   return (
-    <search>
-      <form onSubmit={search}>
-        MusicBrainz에서 불러오기{' '}
-        <label>
-          아티스트{' '}
-          <input required value={query.artist} onChange={(event) => setTyped({ ...typed, artist: event.target.value })} />
-        </label>{' '}
-        <label>
-          {type === 'album' ? '앨범 제목' : '곡 제목'}{' '}
-          <input required value={query.title} onChange={(event) => setTyped({ ...typed, title: event.target.value })} />
-        </label>{' '}
-        <button type="submit" disabled={pending}>
-          검색
-        </button>
+    <search className="flex flex-col gap-3">
+      <form onSubmit={search} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <Field label="아티스트" className="flex-1">
+          <input
+            required
+            value={query.artist}
+            onChange={(event) => setTyped({ ...typed, artist: event.target.value })}
+            className={inputClass}
+          />
+        </Field>
+        <Field label={type === 'album' ? '앨범 제목' : '곡 제목'} className="flex-1">
+          <input
+            required
+            value={query.title}
+            onChange={(event) => setTyped({ ...typed, title: event.target.value })}
+            className={inputClass}
+          />
+        </Field>
+        <Button type="submit" disabled={pending}>
+          MusicBrainz 검색
+        </Button>
       </form>
-      {message && <p role="status">{message}</p>}
-      {candidates?.length === 0 && <p>검색 결과가 없습니다.</p>}
+      {message && <Notice>{message}</Notice>}
+      {candidates?.length === 0 && <p className="text-caption text-muted">검색 결과가 없습니다.</p>}
       {candidates && candidates.length > 0 && (
-        <ul>
+        <ul className="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-white">
           {candidates.map((candidate) => (
             <li key={candidate.mbid}>
-              <button type="button" disabled={pending} onClick={() => select(candidate.mbid)}>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => select(candidate.mbid)}
+                className="w-full px-3 py-2 text-left text-caption break-words hover:bg-active-soft disabled:opacity-40"
+              >
                 {[candidate.title, candidate.artist, candidate.date, candidate.country, candidate.detail]
                   .filter(Boolean)
                   .join(' · ')}

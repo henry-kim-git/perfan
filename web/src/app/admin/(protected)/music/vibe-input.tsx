@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { inputClass } from '@/components/admin/ui'
 import { normalizeVibe, suggestVibes, type Vibe } from '@/lib/admin-music'
 
 const VIBES_PATH = '/api/admin/music/vibes'
@@ -58,7 +59,7 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isComposing) return
+    if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return
     if (event.key === 'Enter') {
       event.preventDefault()
       if (expanded) select(options[highlighted].name)
@@ -75,48 +76,73 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
   }
 
   return (
-    <div>
-      <label htmlFor={id}>바이브(영문 소문자·숫자·하이픈)</label>{' '}
-      {value.map((name) => (
-        <span key={name}>
-          {name}{' '}
-          <button type="button" aria-label={`${name} 제거`} onClick={() => onChange(value.filter((item) => item !== name))}>
-            ×
-          </button>{' '}
-        </span>
-      ))}
-      <input
-        ref={inputRef}
-        id={id}
-        role="combobox"
-        aria-expanded={expanded}
-        aria-controls={listId}
-        aria-activedescendant={expanded ? `${listId}-${highlighted}` : undefined}
-        aria-autocomplete="list"
-        autoComplete="off"
-        placeholder="검색하거나 새로 입력"
-        value={query}
-        onChange={(event) => type(event.target.value)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={onKeyDown}
-      />
-      <ul id={listId} role="listbox" aria-label="바이브 후보" hidden={!expanded}>
-        {options.map((option, index) => (
-          <li
-            key={option.name}
-            id={`${listId}-${index}`}
-            role="option"
-            aria-selected={index === highlighted}
-            className={index === highlighted ? 'cursor-pointer font-bold' : 'cursor-pointer'}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => select(option.name)}
-          >
-            {option.label}
-          </li>
-        ))}
-      </ul>
-      {loadFailed && <p>기존 바이브를 불러오지 못했습니다. 새로 입력할 수는 있습니다.</p>}
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-caption font-medium text-muted">
+        바이브(영문 소문자·숫자·하이픈)
+      </label>
+      {value.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {value.map((name) => (
+            <span
+              key={name}
+              className="inline-flex items-center gap-1 rounded-full bg-active-soft py-1 pr-1 pl-3 text-caption text-active"
+            >
+              {name}
+              <button
+                type="button"
+                aria-label={`${name} 제거`}
+                onClick={() => onChange(value.filter((item) => item !== name))}
+                className="flex size-5 items-center justify-center rounded-full hover:bg-active hover:text-inverse"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="relative">
+        <input
+          ref={inputRef}
+          id={id}
+          role="combobox"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-activedescendant={expanded ? `${listId}-${highlighted}` : undefined}
+          aria-autocomplete="list"
+          autoComplete="off"
+          placeholder="검색하거나 새로 입력"
+          value={query}
+          onChange={(event) => type(event.target.value)}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          className={inputClass}
+        />
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="바이브 후보"
+          hidden={!expanded}
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-white py-1 shadow-lg"
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.name}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === highlighted}
+              className="cursor-pointer px-3 py-1.5 hover:bg-active-soft aria-selected:bg-active-soft aria-selected:font-bold"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => select(option.name)}
+            >
+              {option.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {loadFailed && (
+        <p className="text-caption text-muted">기존 바이브를 불러오지 못했습니다. 새로 입력할 수는 있습니다.</p>
+      )}
     </div>
   )
 }

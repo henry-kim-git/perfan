@@ -1,6 +1,9 @@
 import Link from 'next/link'
-import { fetchReviews, parseMusicFilter, parsePage, type MusicSearchParams } from '@/lib/music'
+import { buttonClass, cardClass, PageTitle } from '@/components/admin/ui'
+import { Pagination } from '@/components/ui/pagination'
 import { ScoreBadge } from '@/components/ui/score-badge'
+import { coverSource, fetchReviews, parseMusicFilter, parsePage, type MusicSearchParams } from '@/lib/music'
+import { CoverThumbnail } from './cover-thumbnail'
 
 const ADMIN_PAGE_SIZE = 20
 
@@ -11,34 +14,34 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
   const reviews = await fetchReviews(parseMusicFilter({}), page - 1, ADMIN_PAGE_SIZE)
 
   return (
-    <main>
-      <h1>음악 관리</h1>
-      <p>
-        <Link href="/admin">관리자 홈</Link>
-      </p>
-      <h2>평론</h2>
-      <p>
-        <Link href="/admin/music/reviews/new">새 평론</Link>
-      </p>
+    <>
+      <PageTitle title="음악 관리">
+        <Link href="/admin/music/reviews/new" className={buttonClass({ variant: 'primary' })}>
+          새 평론
+        </Link>
+      </PageTitle>
       {reviews.items.length === 0 ? (
-        <p>평론이 없습니다.</p>
+        <p className="text-muted">평론이 없습니다.</p>
       ) : (
-        <ul>
+        <ul className={`${cardClass} divide-y divide-border`}>
           {reviews.items.map((review) => (
-            <li key={review.id}>
-              {review.target.title} · {review.target.artistName}{' '}
-              <ScoreBadge rating={review.rating} />{' '}
-              <Link href={`/admin/music/reviews/${review.id}`}>수정</Link>
+            <li key={review.id} className="flex items-center gap-3 p-3 sm:gap-4">
+              <CoverThumbnail url={coverSource(review.target.coverUrl)?.src} />
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 font-medium break-words">{review.target.title}</p>
+                <p className="truncate text-caption text-muted">
+                  {review.type === 'album' ? '앨범' : '곡'} · {review.target.artistName}
+                </p>
+              </div>
+              <ScoreBadge rating={review.rating} />
+              <Link href={`/admin/music/reviews/${review.id}`} className={buttonClass({ size: 'sm' })}>
+                수정
+              </Link>
             </li>
           ))}
         </ul>
       )}
-      {reviews.totalPages > 1 && (
-        <nav aria-label="평론 페이지">
-          {page > 1 && <Link href={listHref(page - 1)}>이전</Link>} {page} / {reviews.totalPages}{' '}
-          {page < reviews.totalPages && <Link href={listHref(page + 1)}>다음</Link>}
-        </nav>
-      )}
-    </main>
+      <Pagination page={page} totalPages={reviews.totalPages} hrefFor={listHref} />
+    </>
   )
 }

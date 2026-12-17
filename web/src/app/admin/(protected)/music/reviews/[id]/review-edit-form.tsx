@@ -1,24 +1,30 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
+import { Button, FormSection, SaveBar } from '@/components/admin/ui'
+import { hasUnsavedChanges } from '@/lib/admin-form'
 import { applyMusicBrainz, formatCredits, sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
 import type { Review } from '@/lib/music'
+import { submitByShortcut, useUnsavedChangesWarning } from '@/lib/use-admin-form'
 import { MusicBrainzImport } from '../../musicbrainz-import'
-import { ReviewFieldInputs } from '../../review-fields'
+import { CreditsInput, ReviewFieldInputs } from '../../review-fields'
 
 export function ReviewEditForm({ review }: { review: Review }) {
   const router = useRouter()
-  const [fields, setFields] = useState({
+  const [initial] = useState(() => ({
     rating: String(review.rating),
     body: review.body,
     tags: review.tags,
     genres: review.genres.join(', '),
     credits: formatCredits(review.credits),
-  })
+  }))
+  const [fields, setFields] = useState(initial)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const path = `/api/admin/music/reviews/${review.id}`
+  const formId = useId()
+  useUnsavedChangesWarning(hasUnsavedChanges(initial, fields))
 
   async function submit(method: 'PUT' | 'DELETE', body?: object) {
     setPending(true)
@@ -34,6 +40,7 @@ export function ReviewEditForm({ review }: { review: Review }) {
 
   function save(event: FormEvent) {
     event.preventDefault()
+    if (pending) return
     void submit('PUT', toReviewUpdateRequest(fields))
   }
 
@@ -44,23 +51,26 @@ export function ReviewEditForm({ review }: { review: Review }) {
   }
 
   return (
-    <>
-      <MusicBrainzImport
-        type={review.type}
-        artist={review.target.artistName}
-        title={review.target.title}
-        onImport={(details) => setFields((current) => applyMusicBrainz(current, details))}
-      />
-      <form onSubmit={save}>
-        <ReviewFieldInputs fields={fields} onChange={setFields} />
-        <button type="submit" disabled={pending}>
-          저장
-        </button>{' '}
-        <button type="button" disabled={pending} onClick={remove}>
-          삭제
-        </button>
-        {error && <p role="alert">{error}</p>}
+    <div className="flex flex-col gap-6" onKeyDown={submitByShortcut(formId)}>
+      <form id={formId} onSubmit={save}>
+        <FormSection step={1} title="평론">
+          <ReviewFieldInputs fields={fields} onChange={setFields} />
+        </FormSection>
       </form>
-    </>
+      <FormSection step={2} title="참여자">
+        <MusicBrainzImport
+          type={review.type}
+          artist={review.target.artistName}
+          title={review.target.title}
+          onImport={(details) => setFields((current) => applyMusicBrainz(current, details))}
+        />
+        <CreditsInput fields={fields} onChange={setFields} formId={formId} />
+      </FormSection>
+      <SaveBar formId={formId} pending={pending} error={error}>
+        <Button variant="danger" disabled={pending} onClick={remove} className="mr-auto">
+          삭제
+        </Button>
+      </SaveBar>
+    </div>
   )
 }

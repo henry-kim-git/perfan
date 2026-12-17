@@ -17,3 +17,5 @@
 - [결정] html에 scrollbar-gutter: stable — 모바일 메뉴가 body 스크롤을 잠그면 스크롤바가 사라져 CLOSE 위치가 MENU와 15px 어긋남 (web/src/app/globals.css)
 - [결정] 표준 scrollbar-width·scrollbar-color는 Firefox에만 건다 — Chrome 121+는 이 속성이 있으면 ::-webkit-scrollbar 스타일을 무시함 (web/src/app/globals.css)
 - [규칙] 앨범 커버 위에는 그라데이션·fade를 얹지 않는다 — 커버를 해친다는 피드백, 커버를 덮는 가로 스크롤 페이드도 끔 (web/src/components/music/album-shelf.tsx)
+- [결정] 저장 안 한 변경 경고는 window capture 클릭 리스너 + beforeunload — App Router에는 이동을 막는 API가 없음, 뒤로가기와 router.push는 안 걸림 (web/src/lib/use-admin-form.ts)
+- [결정] 참여자 textarea는 저장 form 밖에서 form 속성으로 연결 — 같은 섹션의 MusicBrainz 검색 form과 중첩할 수 없음 (web/src/app/admin/(protected)/music/review-fields.tsx)
