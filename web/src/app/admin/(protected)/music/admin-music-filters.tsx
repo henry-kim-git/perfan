@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
+import { stickyFilterClass } from '@/components/admin/ui'
 import { useSearchDraft } from '@/components/music/use-search-draft'
 import { SearchField } from '@/components/ui/search-field'
 import { Select } from '@/components/ui/select'
@@ -19,7 +20,7 @@ export function AdminMusicFilters({ filter, years }: { filter: MusicFilter; year
   const yearOptions = filter.year && !years.includes(filter.year) ? [filter.year, ...years] : years
 
   return (
-    <div className="-mx-gutter flex flex-col gap-3 md:mx-0">
+    <div className={stickyFilterClass}>
       <Tabs items={tabs} label="종류" onSelect={select} />
       <div className="flex flex-col gap-2 px-gutter md:flex-row md:items-center md:gap-8 md:px-0">
         <SearchField

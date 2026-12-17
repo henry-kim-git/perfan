@@ -26,6 +26,9 @@ export const inputClass =
 
 export const cardClass = 'rounded-xl border border-border bg-surface'
 
+export const stickyFilterClass =
+  'sticky top-header z-30 -mx-gutter flex flex-col gap-3 pt-2 pb-3 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:bg-bg md:mx-0'
+
 export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
