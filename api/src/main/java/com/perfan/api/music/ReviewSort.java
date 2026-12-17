@@ -3,14 +3,14 @@ package com.perfan.api.music;
 import java.util.Locale;
 
 public enum ReviewSort {
-    LISTENED("r.listened_on DESC"),
+    RECENT("r.created_at DESC"),
     RATING_DESC("r.rating DESC"),
     RATING_ASC("r.rating ASC"),
     RELEASED("COALESCE(a.release_date, ta.release_date) DESC NULLS LAST"),
     TITLE("LOWER(COALESCE(a.title, t.title))");
 
-    public static final String PATTERN = "listened|rating-desc|rating-asc|released|title";
-    public static final String DEFAULT_VALUE = "listened";
+    public static final String PATTERN = "recent|rating-desc|rating-asc|released|title";
+    public static final String DEFAULT_VALUE = "recent";
 
     private final String ordering;
 

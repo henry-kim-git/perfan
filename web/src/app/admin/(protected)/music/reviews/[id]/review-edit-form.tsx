@@ -15,7 +15,6 @@ export function ReviewEditForm({ review }: { review: Review }) {
     tags: review.tags,
     genres: review.genres.join(', '),
     credits: formatCredits(review.credits),
-    listenedOn: review.listenedOn,
   })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)

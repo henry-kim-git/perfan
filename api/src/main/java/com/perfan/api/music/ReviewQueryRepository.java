@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 public class ReviewQueryRepository {
 
     private static final String SELECT_REVIEW = """
-            SELECT r.id, r.rating, r.body, r.tags, r.genres, r.listened_on,
+            SELECT r.id, r.rating, r.body, r.tags, r.genres,
                    ARRAY(SELECT c.role FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_roles,
                    ARRAY(SELECT c.name FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_names,
                    CASE WHEN r.album_id IS NOT NULL THEN 'album' ELSE 'track' END AS type,
@@ -54,7 +54,7 @@ public class ReviewQueryRepository {
             ORDER BY (ar.id = base.artist_id) DESC,
                      (SELECT COUNT(*) FROM unnest(r.tags) AS tag WHERE tag = ANY(base.tags)) DESC,
                      r.rating DESC,
-                     r.listened_on DESC,
+                     r.created_at DESC,
                      r.id DESC
             LIMIT :limit
             """;
@@ -154,7 +154,6 @@ public class ReviewQueryRepository {
                 toList(rs.getArray("tags")),
                 toList(rs.getArray("genres")),
                 toCredits(rs),
-                rs.getObject("listened_on", LocalDate.class),
                 target);
     }
 

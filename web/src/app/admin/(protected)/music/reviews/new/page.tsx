@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { todayInSeoul } from '@/lib/admin-music'
 import { ReviewCreateForm } from './review-create-form'
 
 export default function NewReviewPage() {
@@ -9,7 +8,7 @@ export default function NewReviewPage() {
       <p>
         <Link href="/admin/music">음악 관리</Link>
       </p>
-      <ReviewCreateForm today={todayInSeoul()} />
+      <ReviewCreateForm />
     </main>
   )
 }

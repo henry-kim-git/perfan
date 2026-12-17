@@ -13,7 +13,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -59,24 +58,20 @@ public class Review extends BaseTimeEntity {
     @OrderColumn(name = "position")
     private List<Credit> credits = new ArrayList<>();
 
-    @Column(name = "listened_on", nullable = false)
-    private LocalDate listenedOn;
-
-    private Review(Album album, Track track, int rating, String body, String[] tags, LocalDate listenedOn) {
+    private Review(Album album, Track track, int rating, String body, String[] tags) {
         this.album = album;
         this.track = track;
         this.rating = (short) rating;
         this.body = body;
         this.tags = tags;
-        this.listenedOn = listenedOn;
     }
 
-    public static Review ofAlbum(Album album, int rating, String body, String[] tags, LocalDate listenedOn) {
-        return new Review(album, null, rating, body, tags, listenedOn);
+    public static Review ofAlbum(Album album, int rating, String body, String[] tags) {
+        return new Review(album, null, rating, body, tags);
     }
 
-    public static Review ofTrack(Track track, int rating, String body, String[] tags, LocalDate listenedOn) {
-        return new Review(null, track, rating, body, tags, listenedOn);
+    public static Review ofTrack(Track track, int rating, String body, String[] tags) {
+        return new Review(null, track, rating, body, tags);
     }
 
     public void describe(String[] genres, List<Credit> credits) {
@@ -85,10 +80,9 @@ public class Review extends BaseTimeEntity {
         this.credits.addAll(credits);
     }
 
-    public void update(int rating, String body, String[] tags, LocalDate listenedOn) {
+    public void update(int rating, String body, String[] tags) {
         this.rating = (short) rating;
         this.body = body;
         this.tags = tags;
-        this.listenedOn = listenedOn;
     }
 }

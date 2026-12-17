@@ -40,19 +40,19 @@ class MusicApiTest extends PostgresIntegrationTest {
         track = tracks.save(new Track(artist, album, "Airbag", 1, 284_000, "2001"));
     }
 
-    Review albumReview(int rating, LocalDate listenedOn, String... tags) {
-        return reviews.save(Review.ofAlbum(album, rating, "앨범 평", tags, listenedOn));
+    Review albumReview(int rating, String... tags) {
+        return reviews.save(Review.ofAlbum(album, rating, "앨범 평", tags));
     }
 
-    Review trackReview(int rating, LocalDate listenedOn, String... tags) {
-        return reviews.save(Review.ofTrack(track, rating, "곡 평", tags, listenedOn));
+    Review trackReview(int rating, String... tags) {
+        return reviews.save(Review.ofTrack(track, rating, "곡 평", tags));
     }
 
     @Test
-    void 평론_목록은_들은_날짜_최신순이고_페이지_정보를_담는다() throws Exception {
-        Review older = albumReview(7, LocalDate.of(2026, 1, 1));
-        Review newer = trackReview(9, LocalDate.of(2026, 3, 1));
-        Review middle = albumReview(5, LocalDate.of(2026, 2, 1));
+    void 평론_목록은_작성_최신순이고_페이지_정보를_담는다() throws Exception {
+        Review older = albumReview(7);
+        Review middle = albumReview(5);
+        Review newer = trackReview(9);
 
         mvc.perform(get("/api/music/reviews").param("size", "2"))
                 .andExpect(status().isOk())
@@ -69,7 +69,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 평론_항목은_점수와_대상_정보를_담는다() throws Exception {
-        albumReview(7, LocalDate.of(2026, 1, 1), "grammy-2027");
+        albumReview(7, "grammy-2027");
 
         mvc.perform(get("/api/music/reviews"))
                 .andExpect(status().isOk())
@@ -80,7 +80,6 @@ class MusicApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.items[0].tags").value(contains("grammy-2027")))
                 .andExpect(jsonPath("$.items[0].genres").isEmpty())
                 .andExpect(jsonPath("$.items[0].credits").isEmpty())
-                .andExpect(jsonPath("$.items[0].listenedOn").value("2026-01-01"))
                 .andExpect(jsonPath("$.items[0].target.title").value("OK Computer"))
                 .andExpect(jsonPath("$.items[0].target.artistName").value("Radiohead"))
                 .andExpect(jsonPath("$.items[0].target.coverUrl").value("https://img/ok.jpg"))
@@ -91,7 +90,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 곡_평론은_소속_앨범의_커버를_쓴다() throws Exception {
-        trackReview(8, LocalDate.of(2026, 1, 1));
+        trackReview(8);
 
         mvc.perform(get("/api/music/reviews"))
                 .andExpect(jsonPath("$.items[0].type").value("track"))
@@ -103,9 +102,9 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 종류와_태그로_평론을_거른다() throws Exception {
-        Review grammyAlbum = albumReview(7, LocalDate.of(2026, 1, 1), "grammy-2027");
-        Review grammyTrack = trackReview(8, LocalDate.of(2026, 1, 2), "grammy-2027", "rock");
-        trackReview(6, LocalDate.of(2026, 1, 3), "rock");
+        Review grammyAlbum = albumReview(7, "grammy-2027");
+        Review grammyTrack = trackReview(8, "grammy-2027", "rock");
+        trackReview(6, "rock");
 
         mvc.perform(get("/api/music/reviews").param("tag", "grammy-2027"))
                 .andExpect(jsonPath("$.items[*].id").value(contains(grammyTrack.getId().intValue(), grammyAlbum.getId().intValue())))
@@ -128,7 +127,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     Review releasedAlbumReview(String title, LocalDate releaseDate, int rating) {
         Album released = albums.save(new Album(artist, title, releaseDate, null, null));
-        return reviews.save(Review.ofAlbum(released, rating, "평", new String[0], LocalDate.of(2026, 1, 1)));
+        return reviews.save(Review.ofAlbum(released, rating, "평", new String[0]));
     }
 
     void expectOrder(String sort, Review... expected) throws Exception {
@@ -148,13 +147,13 @@ class MusicApiTest extends PostgresIntegrationTest {
         expectOrder("rating-asc", older, newer, undated);
         expectOrder("released", newer, older, undated);
         expectOrder("title", undated, newer, older);
-        expectOrder("listened", newer, older, undated);
+        expectOrder("recent", newer, older, undated);
     }
 
     @Test
     void 검색어는_제목_아티스트_앨범명에서_대소문자_구분_없이_찾는다() throws Exception {
-        Review albumHit = albumReview(7, LocalDate.of(2026, 1, 1));
-        Review trackHit = trackReview(8, LocalDate.of(2026, 1, 2));
+        Review albumHit = albumReview(7);
+        Review trackHit = trackReview(8);
 
         mvc.perform(get("/api/music/reviews").param("q", "airb"))
                 .andExpect(jsonPath("$.items[*].id").value(contains(trackHit.getId().intValue())));
@@ -169,7 +168,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 검색어의_와일드카드_문자는_글자_그대로_찾는다() throws Exception {
-        albumReview(7, LocalDate.of(2026, 1, 1));
+        albumReview(7);
         Review percent = releasedAlbumReview("100% Pure", null, 6);
 
         mvc.perform(get("/api/music/reviews").param("q", "%"))
@@ -182,8 +181,8 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 발매연도로_거르고_다른_조건과_함께_쓴다() throws Exception {
-        albumReview(7, LocalDate.of(2026, 1, 1));
-        Review track1997 = trackReview(8, LocalDate.of(2026, 1, 2));
+        albumReview(7);
+        Review track1997 = trackReview(8);
         releasedAlbumReview("Kid A", LocalDate.of(2000, 10, 2), 8);
 
         mvc.perform(get("/api/music/reviews").param("year", "1997"))
@@ -194,8 +193,8 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 발매연도_목록은_중복_없이_최신순이다() throws Exception {
-        albumReview(7, LocalDate.of(2026, 1, 1));
-        trackReview(8, LocalDate.of(2026, 1, 2));
+        albumReview(7);
+        trackReview(8);
         releasedAlbumReview("Kid A", LocalDate.of(2000, 10, 2), 8);
         releasedAlbumReview("Bends", null, 9);
 
@@ -215,7 +214,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 평론_단건을_조회하고_없으면_404다() throws Exception {
-        Review review = trackReview(8, LocalDate.of(2026, 1, 1));
+        Review review = trackReview(8);
 
         mvc.perform(get("/api/music/reviews/{id}", review.getId()))
                 .andExpect(status().isOk())
@@ -230,16 +229,16 @@ class MusicApiTest extends PostgresIntegrationTest {
     Review otherArtistReview(String title, int rating, String... tags) {
         Artist other = artists.save(new Artist(title + " artist", null, null));
         Album released = albums.save(new Album(other, title, null, null, null));
-        return reviews.save(Review.ofAlbum(released, rating, "평", tags, LocalDate.of(2026, 1, 1)));
+        return reviews.save(Review.ofAlbum(released, rating, "평", tags));
     }
 
     @Test
     void 추천은_같은_아티스트_겹치는_태그_고득점_순이고_자기_자신은_뺀다() throws Exception {
-        Review current = albumReview(7, LocalDate.of(2026, 1, 1), "rock", "night");
+        Review current = albumReview(7, "rock", "night");
         Review highRated = otherArtistReview("High", 10);
         Review oneTag = otherArtistReview("OneTag", 9, "rock");
         Review twoTags = otherArtistReview("TwoTags", 2, "night", "rock");
-        Review sameArtist = trackReview(1, LocalDate.of(2026, 1, 1));
+        Review sameArtist = trackReview(1);
         Review lowRated = otherArtistReview("Low", 3);
 
         mvc.perform(get("/api/music/reviews/{id}/related", current.getId()))
@@ -260,7 +259,7 @@ class MusicApiTest extends PostgresIntegrationTest {
 
     @Test
     void 추천은_없는_평론이면_404고_잘못된_크기는_400이다() throws Exception {
-        Review current = albumReview(7, LocalDate.of(2026, 1, 1));
+        Review current = albumReview(7);
 
         mvc.perform(get("/api/music/reviews/{id}/related", current.getId() + 1000))
                 .andExpect(status().isNotFound())

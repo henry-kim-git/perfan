@@ -55,8 +55,7 @@ public final class MusicWriteRequests {
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull @Size(max = MAX_GENRES) List<@NotBlank @Size(max = 50) String> genres,
-            @NotNull @Size(max = MAX_CREDITS) List<@NotNull @Valid CreditRequest> credits,
-            @NotNull LocalDate listenedOn) {
+            @NotNull @Size(max = MAX_CREDITS) List<@NotNull @Valid CreditRequest> credits) {
 
         @AssertTrue(message = "album 또는 track 중 하나는 필요합니다")
         public boolean isTargetPresent() {
@@ -73,7 +72,6 @@ public final class MusicWriteRequests {
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,
             @NotNull @Size(max = MAX_GENRES) List<@NotBlank @Size(max = 50) String> genres,
-            @NotNull @Size(max = MAX_CREDITS) List<@NotNull @Valid CreditRequest> credits,
-            @NotNull LocalDate listenedOn) {
+            @NotNull @Size(max = MAX_CREDITS) List<@NotNull @Valid CreditRequest> credits) {
     }
 }

@@ -51,17 +51,6 @@ export function ReviewFieldInputs({
         <br />
         인식된 참여자 {parseCredits(fields.credits).length}명
       </p>
-      <p>
-        <label>
-          청취일{' '}
-          <input
-            type="date"
-            required
-            value={fields.listenedOn}
-            onChange={(event) => change('listenedOn', event.target.value)}
-          />
-        </label>
-      </p>
     </>
   )
 }

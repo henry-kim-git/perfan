@@ -33,7 +33,7 @@ class MusicSchemaTest extends PostgresIntegrationTest {
     void 앨범_평론을_저장하고_태그로_조회한다() {
         Album album = newAlbum();
         String tag = "tag-" + UUID.randomUUID();
-        Review saved = reviews.save(Review.ofAlbum(album, 9, "좋다", new String[] {tag, "grammy-2027"}, LocalDate.of(2026, 12, 11)));
+        Review saved = reviews.save(Review.ofAlbum(album, 9, "좋다", new String[] {tag, "grammy-2027"}));
 
         Review found = reviews.findById(saved.getId()).orElseThrow();
         assertThat(found.getTags()).containsExactly(tag, "grammy-2027");
@@ -45,9 +45,9 @@ class MusicSchemaTest extends PostgresIntegrationTest {
     @Test
     void 평점_범위를_벗어나면_거부된다() {
         Album album = newAlbum();
-        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, -1, "", new String[0], LocalDate.now())))
+        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, -1, "", new String[0])))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, 101, "", new String[0], LocalDate.now())))
+        assertThatThrownBy(() -> reviews.saveAndFlush(Review.ofAlbum(album, 101, "", new String[0])))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -55,17 +55,17 @@ class MusicSchemaTest extends PostgresIntegrationTest {
     void 앨범과_곡을_동시에_지정하거나_둘_다_비우면_거부된다() {
         Track track = newTrack();
         assertThatThrownBy(() -> jdbc.update(
-                "insert into review (album_id, track_id, rating, listened_on) values (?, ?, 5, now())",
+                "insert into review (album_id, track_id, rating) values (?, ?, 5)",
                 track.getAlbum().getId(), track.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update("insert into review (rating, listened_on) values (5, now())"))
+        assertThatThrownBy(() -> jdbc.update("insert into review (rating) values (5)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void 참조중인_앨범은_삭제할_수_없다() {
         Album album = newAlbum();
-        reviews.save(Review.ofAlbum(album, 7, "", new String[0], LocalDate.now()));
+        reviews.save(Review.ofAlbum(album, 7, "", new String[0]));
         assertThatThrownBy(() -> jdbc.update("delete from album where id = ?", album.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }

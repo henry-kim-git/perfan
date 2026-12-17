@@ -62,7 +62,7 @@ describe('fetchLatestReviews', () => {
 })
 
 describe('parseMusicFilter', () => {
-  const EMPTY = { type: null, tag: null, q: null, year: null, sort: 'listened' }
+  const EMPTY = { type: null, tag: null, q: null, year: null, sort: 'recent' }
 
   it('유효한 값을 읽는다', () => {
     expect(
@@ -97,7 +97,7 @@ describe('parsePage', () => {
 describe('musicHref', () => {
   it('기본값은 쿼리에서 뺀다', () => {
     expect(musicHref({})).toBe('/music')
-    expect(musicHref({ type: null, tag: null, q: null, year: null, sort: 'listened' })).toBe('/music')
+    expect(musicHref({ type: null, tag: null, q: null, year: null, sort: 'recent' })).toBe('/music')
   })
 
   it('선택한 값만 인코딩해 담는다', () => {

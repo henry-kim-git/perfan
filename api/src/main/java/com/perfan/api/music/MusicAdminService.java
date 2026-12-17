@@ -25,16 +25,16 @@ public class MusicAdminService {
         String[] tags = toArray(request.tags());
         Review review = request.isTrackReview()
                 ? Review.ofTrack(catalog.upsertTrack(request.artist(), request.album(), request.track()),
-                        request.rating(), request.body(), tags, request.listenedOn())
+                        request.rating(), request.body(), tags)
                 : Review.ofAlbum(catalog.upsertAlbum(request.artist(), request.album()),
-                        request.rating(), request.body(), tags, request.listenedOn());
+                        request.rating(), request.body(), tags);
         review.describe(toArray(request.genres()), toCredits(request.credits()));
         return reviews.save(review).getId();
     }
 
     public void updateReview(long id, ReviewUpdateRequest request) {
         Review review = reviews.findById(id).orElseThrow(() -> notFound("평론을 찾을 수 없습니다"));
-        review.update(request.rating(), request.body(), toArray(request.tags()), request.listenedOn());
+        review.update(request.rating(), request.body(), toArray(request.tags()));
         review.describe(toArray(request.genres()), toCredits(request.credits()));
     }
 

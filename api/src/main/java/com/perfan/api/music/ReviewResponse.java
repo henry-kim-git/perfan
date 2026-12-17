@@ -11,7 +11,6 @@ public record ReviewResponse(
         List<String> tags,
         List<String> genres,
         List<Credit> credits,
-        LocalDate listenedOn,
         Target target) {
 
     public record Target(

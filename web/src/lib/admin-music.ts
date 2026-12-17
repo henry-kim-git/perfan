@@ -27,7 +27,6 @@ export type ReviewFields = {
   tags: string[]
   genres: string
   credits: string
-  listenedOn: string
 }
 
 export function emptyTarget(type: ReviewType): TargetForm {
@@ -134,14 +133,13 @@ export function formatCredits(credits: Credit[]) {
   return credits.map(({ role, name }) => `${role}: ${name}`).join('\n')
 }
 
-export function toReviewUpdateRequest({ rating, body, tags, genres, credits, listenedOn }: ReviewFields) {
+export function toReviewUpdateRequest({ rating, body, tags, genres, credits }: ReviewFields) {
   return {
     rating: Number(rating),
     body,
     tags,
     genres: parseGenres(genres),
     credits: parseCredits(credits),
-    listenedOn,
   }
 }
 
@@ -201,10 +199,6 @@ export async function sendAdmin(
   } catch {
     return CONNECTION_ERROR
   }
-}
-
-export function todayInSeoul(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now)
 }
 
 export type MusicBrainzCandidate = {

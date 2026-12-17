@@ -13,7 +13,7 @@
 | 메서드 경로 | 설명 | 사용 화면 |
 |---|---|---|
 | `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/`, `/blog`, `/blog/[slug]` |
-| `GET /api/music/reviews?type=album\|track&tag=&page=&size=` | 평론 목록(최신 `listened_on` 순). 앨범/곡 정보(제목·아티스트·커버) 포함 | `/music` |
+| `GET /api/music/reviews?type=album\|track&tag=&page=&size=` | 평론 목록(최신 작성 순). 앨범/곡 정보(제목·아티스트·커버) 포함 | `/music` |
 | `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music` 펼치기 |
 | `GET /api/home` | 랜딩용 집계: 최근 평론 3. (글 3개는 web이 MD에서 조합) | `/` |
 
@@ -32,8 +32,8 @@
 | `GET /api/admin/posts` | 글 slug별 노출 상태(`post_visibility`) 목록 |
 | `PATCH /api/admin/posts/{slug}/visibility` | `{ "visible": true }` — 행이 없으면 생성, 공개 시 `published_at` 기록, 웹 캐시 재검증 트리거 |
 | `PATCH /api/admin/posts/{slug}/published-date` | `{ "publishedDate": "YYYY-MM-DD" }` — Asia/Seoul 0시로 `published_at` 저장, 행이 없으면 미노출로 생성, 웹 캐시 재검증 트리거. 블로그는 이 날짜를 표시·정렬에 사용 |
-| `POST /api/admin/music/reviews` | 평론 작성 `{ artist, album?, track?, rating, body, tags[], listenedOn }`. `track`이 있으면 곡 평론, 없으면 앨범 평론. 아티스트·앨범·곡은 `itunesId` 기준으로 함께 생성·갱신. `itunesId` 없는 아티스트는 이름이 같으면 재사용 |
-| `PUT /api/admin/music/reviews/{id}` | 평론 수정 `{ rating, body, tags[], listenedOn }` (대상은 변경 불가) |
+| `POST /api/admin/music/reviews` | 평론 작성 `{ artist, album?, track?, rating, body, tags[] }`. `track`이 있으면 곡 평론, 없으면 앨범 평론. 아티스트·앨범·곡은 `itunesId` 기준으로 함께 생성·갱신. `itunesId` 없는 아티스트는 이름이 같으면 재사용 |
+| `PUT /api/admin/music/reviews/{id}` | 평론 수정 `{ rating, body, tags[] }` (대상은 변경 불가) |
 | `DELETE /api/admin/music/reviews/{id}` | 평론 삭제 |
 | `GET /api/admin/itunes/search?q=&type=album\|track` | 서버가 iTunes Search API(US 스토어, 키 없음)로 검색, 저장해 둔 곡·앨범은 고친 값으로 반환 |
 

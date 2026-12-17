@@ -38,7 +38,6 @@ function ReviewDetails({ review }: { review: Review }) {
     { label: '형식', value: TYPE_LABEL[review.type] },
     { label: '발매일', value: releaseDate && formatPostDate(releaseDate) },
     { label: '수록 앨범', value: review.type === 'track' ? albumTitle : null },
-    { label: '들은 날', value: formatPostDate(review.listenedOn) },
   ]
   return (
     <section aria-labelledby="details-heading" className="flex flex-col gap-3 rounded-xl bg-surface p-5">

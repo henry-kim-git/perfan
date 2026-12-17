@@ -18,7 +18,7 @@ import { ReviewFieldInputs } from '../../review-fields'
 import { ItunesSearch } from '../../itunes-search'
 import { MusicBrainzImport } from '../../musicbrainz-import'
 
-export function ReviewCreateForm({ today }: { today: string }) {
+export function ReviewCreateForm() {
   const router = useRouter()
   const [target, setTarget] = useState(emptyTarget('album'))
   const [picked, setPicked] = useState(target)
@@ -28,7 +28,6 @@ export function ReviewCreateForm({ today }: { today: string }) {
     tags: [] as string[],
     genres: '',
     credits: '',
-    listenedOn: today,
   })
   const [suggestedGenre, setSuggestedGenre] = useState('')
   const [pending, setPending] = useState(false)

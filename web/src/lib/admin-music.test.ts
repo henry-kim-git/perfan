@@ -12,7 +12,6 @@ import {
   suggestVibes,
   renamesLinkedArtist,
   renamesLinkedItem,
-  todayInSeoul,
   toReviewCreateRequest,
   toReviewUpdateRequest,
   type ItunesSearchResult,
@@ -33,7 +32,6 @@ const fields = {
   tags: ['rock'],
   genres: 'Art Rock',
   credits: '프로듀서: Nigel Godrich',
-  listenedOn: '2026-12-01',
 }
 
 describe('fromItunesResult', () => {
@@ -73,7 +71,6 @@ describe('toReviewCreateRequest', () => {
       tags: ['rock'],
       genres: ['Art Rock'],
       credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
-      listenedOn: '2026-12-01',
     })
   })
 
@@ -131,7 +128,6 @@ describe('toReviewUpdateRequest', () => {
       tags: ['rock'],
       genres: ['Art Rock'],
       credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
-      listenedOn: '2026-12-01',
     })
   })
 })
@@ -174,12 +170,6 @@ describe('errorMessage', () => {
   it('401이면 다시 로그인하라고 안내한다', async () => {
     const response = Response.json({ message: '인증이 필요합니다' }, { status: 401 })
     expect(await errorMessage(response)).toBe('로그인이 만료되었습니다. 다시 로그인하세요.')
-  })
-})
-
-describe('todayInSeoul', () => {
-  it('서울 기준 날짜를 돌려준다', () => {
-    expect(todayInSeoul(new Date('2026-12-14T16:00:00Z'))).toBe('2026-12-15')
   })
 })
 

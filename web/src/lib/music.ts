@@ -12,7 +12,6 @@ export type Review = {
   tags: string[]
   genres: string[]
   credits: Credit[]
-  listenedOn: string
   target: {
     title: string
     artistName: string
@@ -32,7 +31,7 @@ export type ReviewPage = {
 }
 
 export const SORT_OPTIONS = [
-  { value: 'listened', label: '최근순' },
+  { value: 'recent', label: '최근순' },
   { value: 'rating-desc', label: '점수 높은 순' },
   { value: 'rating-asc', label: '점수 낮은 순' },
   { value: 'released', label: '최신 발매 순' },
@@ -59,7 +58,7 @@ export type MusicSearchParams = {
 }
 
 export const PAGE_SIZE = 24
-export const DEFAULT_SORT: ReviewSort = 'listened'
+export const DEFAULT_SORT: ReviewSort = 'recent'
 
 const MAX_KEYWORD_LENGTH = 100
 const MIN_YEAR = 1900

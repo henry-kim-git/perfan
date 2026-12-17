@@ -28,7 +28,6 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
             <li key={review.id}>
               {review.target.title} · {review.target.artistName}{' '}
               <ScoreBadge rating={review.rating} />{' '}
-              <time dateTime={review.listenedOn}>{review.listenedOn}</time>{' '}
               <Link href={`/admin/music/reviews/${review.id}`}>수정</Link>
             </li>
           ))}

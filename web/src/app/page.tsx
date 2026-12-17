@@ -80,8 +80,7 @@ export default async function Home() {
                 <h3>{review.target.title}</h3>
                 <p>{review.target.artistName}</p>
                 <p>
-                  <ScoreBadge rating={review.rating} />{' '}
-                  <time dateTime={review.listenedOn}>{review.listenedOn}</time>
+                  <ScoreBadge rating={review.rating} />
                 </p>
               </li>
             ))}
