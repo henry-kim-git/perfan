@@ -15,3 +15,4 @@
 - [결정] 카드 대표색 글로우는 같은 커버를 블러 처리 — 색 추출은 JS와 CORS가 필요해 쓰지 않음 (web/src/components/music/album-cover.tsx)
 - [결정] 음악 카드 그리드의 열 수는 큰·작은 카드 열 수의 최소공배수고 가로 간격은 li 패딩 — 열이 35개라 column gap을 쓰면 간격만으로 칸이 좁아짐 (web/src/lib/music-grid.ts)
 - [결정] 드롭다운·검색창은 네이티브 select·search를 쓰지 않고 직접 만든 컴포넌트를 쓴다 — 시스템 UI가 사이트 테마와 어긋남 (web/src/components/ui/select.tsx)
+- [결정] html에 scrollbar-gutter: stable — 모바일 메뉴가 body 스크롤을 잠그면 스크롤바가 사라져 CLOSE 위치가 MENU와 15px 어긋남 (web/src/app/globals.css)

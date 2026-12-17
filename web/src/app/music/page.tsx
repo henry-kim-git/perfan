@@ -21,7 +21,7 @@ export default async function MusicPage({ searchParams }: { searchParams: Promis
   ])
 
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-col gap-10 px-gutter py-10">
+    <main className="mx-auto flex w-full max-w-wide flex-col gap-6 px-gutter py-10 md:gap-10">
       <PageBanner image="/images/music-banner.webp" title="Music" description="듣고 남긴 별점과 평론입니다." />
       <MusicExplorer
         initialHref={musicHref(filter)}

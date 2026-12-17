@@ -19,7 +19,7 @@ export function BlogPostCard({ post, index, onTagSelect }: BlogPostCardProps) {
         <span className="absolute top-4 right-4 rounded-full shadow-md">
           <RingIcon glyph="→" />
         </span>
-        <div className="z-[1] -mt-6 flex flex-1 flex-col gap-3 px-6 pb-6">
+        <div className="z-[1] -mt-6 flex flex-1 flex-col gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
           <h2 className="text-title font-semibold">
             <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0">
               {post.title}
