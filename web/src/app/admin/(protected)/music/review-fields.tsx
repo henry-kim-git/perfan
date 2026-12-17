@@ -36,7 +36,7 @@ export function ReviewFieldInputs({ fields, onChange }: ReviewFieldProps) {
       <div className="flex flex-col gap-1">
         <Field label="평론">
           <textarea
-            rows={12}
+            rows={3}
             value={fields.body}
             onChange={(event) => change('body', event.target.value)}
             className={`${inputClass} resize-y`}

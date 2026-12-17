@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const TABS = [
-  { href: '/admin', label: '홈' },
+  { href: '/admin', label: '대시보드' },
   { href: '/admin/posts', label: '글' },
   { href: '/admin/music', label: '음악' },
 ]

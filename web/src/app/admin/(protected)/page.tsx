@@ -9,7 +9,7 @@ const MENUS = [
 export default function AdminHomePage() {
   return (
     <>
-      <PageTitle title="관리자" />
+      <PageTitle title="대시보드" />
       <ul className="grid gap-4 sm:grid-cols-2">
         {MENUS.map(({ href, title, description }) => (
           <li key={href}>
