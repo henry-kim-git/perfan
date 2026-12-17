@@ -18,7 +18,21 @@ export function PostControls({ slug, title, visible, publishedDate }: PostContro
   const [pending, setPending] = useState(false)
   const dateTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  useEffect(() => () => clearTimeout(dateTimer.current), [])
+  const unsavedDate = useRef<() => void>(undefined)
+
+  function saveDateNow() {
+    clearTimeout(dateTimer.current)
+    unsavedDate.current?.()
+    unsavedDate.current = undefined
+  }
+
+  useEffect(
+    () => () => {
+      clearTimeout(dateTimer.current)
+      unsavedDate.current?.()
+    },
+    [],
+  )
 
   async function change(resource: 'visibility' | 'published-date', body: object, done: string) {
     setPending(true)
@@ -49,13 +63,12 @@ export function PostControls({ slug, title, visible, publishedDate }: PostContro
   function changeDate(value: string) {
     setDate(value)
     clearTimeout(dateTimer.current)
+    unsavedDate.current = undefined
     if (value < EARLIEST_DATE || value === publishedDate) {
       return
     }
-    dateTimer.current = setTimeout(
-      () => void change('published-date', { publishedDate: value }, '게시일을 저장했습니다'),
-      DATE_SAVE_DELAY_MS,
-    )
+    unsavedDate.current = () => void change('published-date', { publishedDate: value }, '게시일을 저장했습니다')
+    dateTimer.current = setTimeout(saveDateNow, DATE_SAVE_DELAY_MS)
   }
 
   return (
@@ -66,6 +79,7 @@ export function PostControls({ slug, title, visible, publishedDate }: PostContro
         aria-label={`${title} 게시일`}
         value={date}
         onChange={(event) => changeDate(event.target.value)}
+        onBlur={saveDateNow}
         className={`${inputClass} max-w-44 py-1`}
       />
       <button

@@ -6,6 +6,8 @@ import {
   errorMessage,
   formatCredits,
   parseCredits,
+  unreadableCreditLines,
+  clearWorkMetadata,
   parseGenres,
   fromItunesResult,
   normalizeVibe,
@@ -145,6 +147,19 @@ describe('parseCredits', () => {
       { role: '작곡', name: 'Thom Yorke' },
       { role: '피처링', name: 'A: B' },
     ])
+  })
+
+  it('전각 콜론도 구분자로 읽는다', () => {
+    expect(parseCredits('작곡：아이유')).toEqual([{ role: '작곡', name: '아이유' }])
+  })
+
+  it('읽지 못하는 줄만 돌려주고 빈 줄은 무시한다', () => {
+    expect(unreadableCreditLines('작곡: A\n\n프로듀서 홍길동\n믹싱:')).toEqual(['프로듀서 홍길동', '믹싱:'])
+  })
+
+  it('다른 작품으로 바꾸면 장르와 참여자만 비운다', () => {
+    const fields = { rating: '80', body: '본문', tags: ['calm'], genres: 'Pop', credits: '작곡: A' }
+    expect(clearWorkMetadata(fields)).toEqual({ ...fields, genres: '', credits: '' })
   })
 
   it('저장된 참여자를 다시 같은 형식으로 바꾼다', () => {

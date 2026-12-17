@@ -1,8 +1,9 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Field, inputClass } from '@/components/admin/ui'
 import { ScoreBadge } from '@/components/ui/score-badge'
-import { parseCredits, type ReviewFields } from '@/lib/admin-music'
+import { parseCredits, unreadableCreditLines, type ReviewFields } from '@/lib/admin-music'
 import { VibeInput } from './vibe-input'
 
 type ReviewFieldProps = {
@@ -52,11 +53,22 @@ export function ReviewFieldInputs({ fields, onChange }: ReviewFieldProps) {
   )
 }
 
+const UNREADABLE_CREDITS_MESSAGE = '"역할: 이름" 형식이 아닌 참여자 줄을 고치거나 지워 주세요.'
+
 export function CreditsInput({ fields, onChange, formId }: ReviewFieldProps & { formId: string }) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const unreadable = unreadableCreditLines(fields.credits)
+  const hasUnreadable = unreadable.length > 0
+
+  useEffect(() => {
+    textareaRef.current?.setCustomValidity(hasUnreadable ? UNREADABLE_CREDITS_MESSAGE : '')
+  }, [hasUnreadable])
+
   return (
     <div className="flex flex-col gap-1">
       <Field label="참여자(한 줄에 하나, 역할: 이름)">
         <textarea
+          ref={textareaRef}
           form={formId}
           rows={6}
           value={fields.credits}
@@ -65,6 +77,9 @@ export function CreditsInput({ fields, onChange, formId }: ReviewFieldProps & { 
         />
       </Field>
       <p className="text-right text-caption text-muted">인식된 참여자 {parseCredits(fields.credits).length}명</p>
+      {hasUnreadable && (
+        <p className="text-caption break-words text-active">형식을 확인할 줄: {unreadable.join(' / ')}</p>
+      )}
     </div>
   )
 }

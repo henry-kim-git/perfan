@@ -6,6 +6,7 @@ import { Button, Field, FormSection, inputClass, Notice, SaveBar } from '@/compo
 import { hasUnsavedChanges } from '@/lib/admin-form'
 import {
   applyMusicBrainz,
+  clearWorkMetadata,
   detachItunes,
   emptyTarget,
   fromItunesResult,
@@ -14,6 +15,7 @@ import {
   renamesLinkedItem,
   sendAdmin,
   toReviewCreateRequest,
+  workKey,
   type ReviewFields,
   type TargetForm,
 } from '@/lib/admin-music'
@@ -32,6 +34,7 @@ export function ReviewCreateForm() {
   const [picked, setPicked] = useState(target)
   const [fields, setFields] = useState(EMPTY_FIELDS)
   const [suggestedGenre, setSuggestedGenre] = useState('')
+  const [imported, setImported] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const isTrack = target.type === 'track'
@@ -52,6 +55,27 @@ export function ReviewCreateForm() {
     } else {
       router.push('/admin/music')
     }
+  }
+
+  function switchType(type: TargetForm['type']) {
+    const empty = emptyTarget(type)
+    setTarget(empty)
+    setPicked(empty)
+    setSuggestedGenre('')
+    setImported(false)
+    setFields(clearWorkMetadata)
+  }
+
+  function pickWork(selected: TargetForm, genre: string) {
+    const replacesWork = workKey(picked) !== workKey(selected) && (imported || isItunesLinked(picked))
+    setPicked(selected)
+    setTarget(selected)
+    setSuggestedGenre(genre)
+    if (replacesWork) setImported(false)
+    setFields((current) => {
+      const kept = replacesWork ? clearWorkMetadata(current) : current
+      return kept.genres === '' || kept.genres === suggestedGenre ? { ...kept, genres: genre } : kept
+    })
   }
 
   function input(
@@ -85,7 +109,7 @@ export function ReviewCreateForm() {
                 type="radio"
                 name="type"
                 checked={target.type === type}
-                onChange={() => setTarget(emptyTarget(type))}
+                onChange={() => switchType(type)}
                 className="sr-only"
               />
               {type === 'album' ? '앨범' : '곡'}
@@ -95,16 +119,7 @@ export function ReviewCreateForm() {
         <ItunesSearch
           key={target.type}
           type={target.type}
-          onSelect={(result) => {
-            const selected = fromItunesResult(target.type, result)
-            setPicked(selected)
-            setTarget(selected)
-            const genre = result.genre ?? ''
-            setSuggestedGenre(genre)
-            setFields((current) =>
-              current.genres === '' || current.genres === suggestedGenre ? { ...current, genres: genre } : current,
-            )
-          }}
+          onSelect={(result) => pickWork(fromItunesResult(target.type, result), result.genre ?? '')}
         />
       </FormSection>
       <form id={formId} onSubmit={save} className="flex flex-col gap-6">
@@ -162,11 +177,14 @@ export function ReviewCreateForm() {
       </form>
       <FormSection step={4} title="참여자">
         <MusicBrainzImport
-          key={`${target.type}:${picked.albumItunesId}:${picked.trackItunesId}`}
+          key={workKey(picked)}
           type={target.type}
           artist={target.artistName}
           title={isTrack ? target.trackTitle : target.albumTitle}
-          onImport={(details) => setFields((current) => applyMusicBrainz(current, details))}
+          onImport={(details) => {
+            setImported(true)
+            setFields((current) => applyMusicBrainz(current, details))
+          }}
         />
         <CreditsInput fields={fields} onChange={setFields} formId={formId} />
       </FormSection>

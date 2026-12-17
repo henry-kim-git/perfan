@@ -119,14 +119,25 @@ export function parseGenres(value: string) {
   return parseList(value)
 }
 
+const CREDIT_SEPARATOR = /[:：]/
+
+function parseCreditLine(line: string): Credit | null {
+  const separator = line.search(CREDIT_SEPARATOR)
+  if (separator < 0) return null
+  const role = line.slice(0, separator).trim()
+  const name = line.slice(separator + 1).trim()
+  return role && name ? { role, name } : null
+}
+
 export function parseCredits(value: string): Credit[] {
-  return value.split('\n').flatMap((line) => {
-    const separator = line.indexOf(':')
-    if (separator < 0) return []
-    const role = line.slice(0, separator).trim()
-    const name = line.slice(separator + 1).trim()
-    return role && name ? [{ role, name }] : []
-  })
+  return value.split('\n').flatMap((line) => parseCreditLine(line) ?? [])
+}
+
+export function unreadableCreditLines(value: string) {
+  return value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !parseCreditLine(line))
 }
 
 export function formatCredits(credits: Credit[]) {
@@ -223,6 +234,14 @@ export function applyMusicBrainz(fields: ReviewFields, { genres, credits }: Musi
     genres: [...current, ...added].slice(0, MAX_GENRES).join(', '),
     credits: credits.length ? formatCredits(credits) : fields.credits,
   }
+}
+
+export function clearWorkMetadata(fields: ReviewFields): ReviewFields {
+  return { ...fields, genres: '', credits: '' }
+}
+
+export function workKey({ type, albumItunesId, trackItunesId }: TargetForm) {
+  return `${type}:${albumItunesId}:${trackItunesId}`
 }
 
 export type Vibe = { name: string; count: number }

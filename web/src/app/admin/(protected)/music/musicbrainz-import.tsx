@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Field, inputClass, Notice } from '@/components/admin/ui'
 import { CONNECTION_ERROR, errorMessage, type MusicBrainzCandidate, type MusicBrainzDetails } from '@/lib/admin-music'
 import type { ReviewType } from '@/lib/music'
@@ -22,6 +22,15 @@ export function MusicBrainzImport({
   const [candidates, setCandidates] = useState<MusicBrainzCandidate[] | null>(null)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const mounted = useRef(false)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const query = { artist: typed.artist ?? artist, title: typed.title ?? title }
 
   async function request<T>(path: string, onSuccess: (body: T) => void) {
@@ -30,7 +39,8 @@ export function MusicBrainzImport({
     try {
       const response = await fetch(path)
       if (response.ok) {
-        onSuccess(await response.json())
+        const body = await response.json()
+        if (mounted.current) onSuccess(body)
       } else {
         setMessage(await errorMessage(response))
       }

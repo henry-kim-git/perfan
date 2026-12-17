@@ -5,6 +5,7 @@ import { inputClass } from '@/components/admin/ui'
 import { normalizeVibe, suggestVibes, type Vibe } from '@/lib/admin-music'
 
 const VIBES_PATH = '/api/admin/music/vibes'
+const NONE = -1
 const UNFINISHED_MESSAGE = 'Enter로 바이브를 추가하거나 입력을 지워 주세요.'
 
 export function VibeInput({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
@@ -12,7 +13,7 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
   const [loadFailed, setLoadFailed] = useState(false)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useState(NONE)
   const inputRef = useRef<HTMLInputElement>(null)
   const id = useId()
   const listId = `${id}-list`
@@ -25,7 +26,7 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
     ...(isNew ? [{ name: typed, label: `새 바이브 추가: ${typed}` }] : []),
   ]
   const expanded = open && options.length > 0
-  const highlighted = Math.min(active, options.length - 1)
+  const highlighted = Math.min(query.trim() ? Math.max(active, 0) : active, options.length - 1)
 
   useEffect(() => {
     fetch(VIBES_PATH)
@@ -49,25 +50,26 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
     if (finished.length) add(finished)
     setQuery(rest)
     setOpen(true)
-    setActive(0)
+    setActive(NONE)
   }
 
   function select(name: string) {
     add([name])
     setQuery('')
-    setActive(0)
+    setActive(NONE)
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return
     if (event.key === 'Enter') {
       event.preventDefault()
-      if (expanded) select(options[highlighted].name)
+      if (expanded && highlighted !== NONE) select(options[highlighted].name)
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       setOpen(true)
       const step = event.key === 'ArrowDown' ? 1 : -1
-      if (expanded) setActive((highlighted + step + options.length) % options.length)
+      const from = highlighted === NONE && step < 0 ? 0 : highlighted
+      if (expanded) setActive((from + step + options.length) % options.length)
     } else if (event.key === 'Escape') {
       setOpen(false)
     } else if (event.key === 'Backspace' && !query) {
@@ -107,7 +109,7 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
           role="combobox"
           aria-expanded={expanded}
           aria-controls={listId}
-          aria-activedescendant={expanded ? `${listId}-${highlighted}` : undefined}
+          aria-activedescendant={expanded && highlighted !== NONE ? `${listId}-${highlighted}` : undefined}
           aria-autocomplete="list"
           autoComplete="off"
           placeholder="검색하거나 새로 입력"
