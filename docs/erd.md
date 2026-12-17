@@ -50,8 +50,16 @@ erDiagram
         smallint rating
         text body
         text_array tags
+        text_array genres
         timestamptz created_at
         timestamptz updated_at
+    }
+    REVIEW ||--o{ REVIEW_CREDIT : has
+    REVIEW_CREDIT {
+        bigint review_id PK
+        int position PK
+        varchar role
+        varchar name
     }
 ```
 
@@ -63,7 +71,8 @@ erDiagram
 | `artist` | `itunes_id` UNIQUE (NULL 허용 = 수동 입력) |
 | `album` | FK `artist_id` RESTRICT, `itunes_id` UNIQUE |
 | `track` | FK `artist_id` RESTRICT, FK `album_id` RESTRICT (NULL 허용 = 싱글/수동), `itunes_id` UNIQUE |
-| `review` | `CHECK (num_nonnulls(album_id, track_id) = 1)` — 앨범 XOR 곡. `CHECK (rating BETWEEN 1 AND 10)` — 0.5점 단위를 ×2로 저장(화면 표시는 `/2`). FK RESTRICT. 인덱스: `created_at DESC`, `GIN(tags)`, `album_id`, `track_id` |
+| `review` | `CHECK (num_nonnulls(album_id, track_id) = 1)` — 앨범 XOR 곡. `CHECK (rating BETWEEN 0 AND 100)` — 100점 만점 정수를 그대로 저장. FK RESTRICT. 인덱스: `created_at DESC`, `GIN(tags)`, `album_id`, `track_id` |
+| `review_credit` | PK(review_id, position). FK `review_id` CASCADE |
 
 ## 삭제 정책
 - album/track/artist는 다른 행이 참조하면 삭제 불가(RESTRICT). review 삭제는 자유.
