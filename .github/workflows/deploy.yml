@@ -20,6 +20,7 @@ jobs:
     defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Checkout private content
         uses: actions/checkout@v4
         with:
@@ -41,6 +42,11 @@ jobs:
           fi
       - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Wait for API
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node ../scripts/wait-for-render.mjs
       - name: Deploy to Vercel
         id: deploy
         run: |
