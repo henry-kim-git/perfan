@@ -1,6 +1,4 @@
-import Image from 'next/image'
 import { tagHref } from '@/lib/content/blog-tabs'
-import { COVER_SIZE } from '@/lib/content/post-cover'
 import { formatPostDate } from '@/lib/content/post-detail'
 import { DraftBadge } from '../ui/draft-badge'
 import { Tag } from '../ui/tag'
@@ -11,25 +9,12 @@ type PostHeaderProps = {
   date: string
   minutes: number
   tags: string[]
-  cover: string | null
   draft: boolean
 }
 
-export function PostHeader({ title, date, minutes, tags, cover, draft }: PostHeaderProps) {
+export function PostHeader({ title, date, minutes, tags, draft }: PostHeaderProps) {
   return (
-    <header className="relative isolate">
-      {cover && (
-        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-full opacity-40 mask-b-from-30% max-sm:h-60 max-sm:mask-b-from-10%">
-          <Image
-            src={cover}
-            alt=""
-            {...COVER_SIZE}
-            priority
-            sizes="100vw"
-            className="size-full object-cover object-center"
-          />
-        </div>
-      )}
+    <header>
       <div className="prose-column flex flex-col gap-5 pt-20 pb-12 md:pt-24 md:pb-10">
         <div className="flex items-center gap-3">
           <BackButton fallbackHref="/blog" />
