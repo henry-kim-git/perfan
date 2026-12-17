@@ -12,7 +12,7 @@ export function ReviewEditForm({ review }: { review: Review }) {
   const [fields, setFields] = useState({
     rating: String(review.rating),
     body: review.body,
-    tags: review.tags.join(', '),
+    tags: review.tags,
     genres: review.genres.join(', '),
     credits: formatCredits(review.credits),
     listenedOn: review.listenedOn,

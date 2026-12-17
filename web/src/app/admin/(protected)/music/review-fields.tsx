@@ -1,6 +1,7 @@
 'use client'
 
 import { parseCredits, type ReviewFields } from '@/lib/admin-music'
+import { VibeInput } from './vibe-input'
 
 export function ReviewFieldInputs({
   fields,
@@ -34,12 +35,7 @@ export function ReviewFieldInputs({
           <textarea rows={10} cols={60} value={fields.body} onChange={(event) => change('body', event.target.value)} />
         </label>
       </p>
-      <p>
-        <label>
-          태그(쉼표 구분, 영문 소문자·숫자·하이픈){' '}
-          <input value={fields.tags} onChange={(event) => change('tags', event.target.value)} />
-        </label>
-      </p>
+      <VibeInput value={fields.tags} onChange={(tags) => onChange({ ...fields, tags })} />
       <p>
         <label>
           장르(쉼표 구분){' '}

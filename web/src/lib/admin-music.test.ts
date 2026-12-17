@@ -8,7 +8,8 @@ import {
   parseCredits,
   parseGenres,
   fromItunesResult,
-  parseTags,
+  normalizeVibe,
+  suggestVibes,
   renamesLinkedArtist,
   renamesLinkedItem,
   todayInSeoul,
@@ -29,7 +30,7 @@ const trackResult: ItunesSearchResult = {
 const fields = {
   rating: '90',
   body: '명반',
-  tags: 'rock',
+  tags: ['rock'],
   genres: 'Art Rock',
   credits: '프로듀서: Nigel Godrich',
   listenedOn: '2026-12-01',
@@ -160,13 +161,6 @@ describe('parseCredits', () => {
   })
 })
 
-describe('parseTags', () => {
-  it('공백과 빈 값을 정리하고 소문자로 바꾼다', () => {
-    expect(parseTags('Rock,  grammy-2027 ,, rock')).toEqual(['rock', 'grammy-2027'])
-    expect(parseTags('  ')).toEqual([])
-  })
-})
-
 describe('errorMessage', () => {
   it('API의 message를 보여준다', async () => {
     const response = Response.json({ code: 'BAD_REQUEST', message: '곡을 찾을 수 없습니다' }, { status: 400 })
@@ -207,5 +201,43 @@ describe('applyMusicBrainz', () => {
   it('장르는 저장 한도인 10개까지만 담는다', () => {
     const genres = Array.from({ length: 12 }, (_, index) => `g${index}`)
     expect(parseGenres(applyMusicBrainz(fields, { genres, credits: [] }).genres)).toHaveLength(10)
+  })
+})
+
+describe('normalizeVibe', () => {
+  it('소문자·하이픈 형식으로 바꾼다', () => {
+    expect(normalizeVibe('  Late Night_Drive ')).toBe('late-night-drive')
+    expect(normalizeVibe('--R&B -- soul--')).toBe('rb-soul')
+    expect(normalizeVibe('a'.repeat(49) + ' b')).toBe('a'.repeat(49))
+  })
+
+  it('남는 글자가 없으면 null이다', () => {
+    expect(normalizeVibe('  ')).toBeNull()
+    expect(normalizeVibe('새벽')).toBeNull()
+  })
+})
+
+describe('suggestVibes', () => {
+  const vibes = ['night-drive', 'rock', 'late-night', 'calm'].map((name) => ({ name, count: 1 }))
+  const names = (query: string, selected: string[] = []) =>
+    suggestVibes(vibes, query, selected).map(({ name }) => name)
+
+  it('빈 검색어면 받은 순서 그대로 고른 것만 뺀다', () => {
+    expect(names('', ['rock'])).toEqual(['night-drive', 'late-night', 'calm'])
+  })
+
+  it('부분 일치를 찾되 앞에서 일치하는 것을 먼저 둔다', () => {
+    expect(names('Night')).toEqual(['night-drive', 'late-night'])
+    expect(names('lat')).toEqual(['late-night'])
+    expect(names('night', ['night-drive'])).toEqual(['late-night'])
+  })
+
+  it('형식에 맞는 글자가 없는 검색어는 아무것도 찾지 않는다', () => {
+    expect(names('새벽')).toEqual([])
+  })
+
+  it('8개까지만 보여 준다', () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({ name: `v${index}`, count: 1 }))
+    expect(suggestVibes(many, '', [])).toHaveLength(8)
   })
 })

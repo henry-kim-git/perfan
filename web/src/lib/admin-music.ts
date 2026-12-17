@@ -24,7 +24,7 @@ export type TargetForm = {
 export type ReviewFields = {
   rating: string
   body: string
-  tags: string
+  tags: string[]
   genres: string
   credits: string
   listenedOn: string
@@ -116,10 +116,6 @@ function parseList(value: string) {
   return [...new Set(items)]
 }
 
-export function parseTags(value: string) {
-  return parseList(value.toLowerCase())
-}
-
 export function parseGenres(value: string) {
   return parseList(value)
 }
@@ -142,7 +138,7 @@ export function toReviewUpdateRequest({ rating, body, tags, genres, credits, lis
   return {
     rating: Number(rating),
     body,
-    tags: parseTags(tags),
+    tags,
     genres: parseGenres(genres),
     credits: parseCredits(credits),
     listenedOn,
@@ -233,4 +229,34 @@ export function applyMusicBrainz(fields: ReviewFields, { genres, credits }: Musi
     genres: [...current, ...added].slice(0, MAX_GENRES).join(', '),
     credits: credits.length ? formatCredits(credits) : fields.credits,
   }
+}
+
+export type Vibe = { name: string; count: number }
+
+const MAX_VIBE_LENGTH = 50
+const MAX_SUGGESTIONS = 8
+
+export function normalizeVibe(value: string) {
+  const vibe = value
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-/, '')
+    .slice(0, MAX_VIBE_LENGTH)
+    .replace(/-$/, '')
+  return vibe || null
+}
+
+export function suggestVibes(vibes: Vibe[], query: string, selected: string[]) {
+  const remaining = vibes.filter(({ name }) => !selected.includes(name))
+  if (!query.trim()) return remaining.slice(0, MAX_SUGGESTIONS)
+  const keyword = normalizeVibe(query)
+  if (!keyword) return []
+  const rank = (name: string) => (name === keyword ? 0 : name.startsWith(keyword) ? 1 : 2)
+  return remaining
+    .filter(({ name }) => name.includes(keyword))
+    .sort((a, b) => rank(a.name) - rank(b.name))
+    .slice(0, MAX_SUGGESTIONS)
 }

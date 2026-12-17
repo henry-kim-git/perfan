@@ -25,7 +25,7 @@ export function ReviewCreateForm({ today }: { today: string }) {
   const [fields, setFields] = useState({
     rating: '',
     body: '',
-    tags: '',
+    tags: [] as string[],
     genres: '',
     credits: '',
     listenedOn: today,

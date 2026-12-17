@@ -334,4 +334,24 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"200\"", "\"abc\""))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void 바이브_목록은_많이_쓴_순_같으면_이름순이다() throws Exception {
+        for (String tags : List.of("\"night\", \"rock\"", "\"rock\"", "\"calm\"")) {
+            createReview(ALBUM_REVIEW.replace("[\"grammy-2027\"]", "[" + tags + "]"));
+        }
+
+        asAdmin(get("/api/admin/music/vibes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].name").value(contains("rock", "calm", "night")))
+                .andExpect(jsonPath("$[*].count").value(contains(2, 1, 1)));
+    }
+
+    @Test
+    void 평론이_없으면_바이브_목록이_비고_관리자가_아니면_막는다() throws Exception {
+        asAdmin(get("/api/admin/music/vibes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/admin/music/vibes")).andExpect(status().isUnauthorized());
+    }
 }

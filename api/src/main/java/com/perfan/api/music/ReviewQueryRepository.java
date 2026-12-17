@@ -64,6 +64,13 @@ public class ReviewQueryRepository {
 
     private final JdbcClient jdbc;
 
+    private static final String SELECT_VIBES = """
+            SELECT vibe AS name, COUNT(*) AS uses
+            FROM review, unnest(review.tags) AS vibe
+            GROUP BY vibe
+            ORDER BY uses DESC, name
+            """;
+
     public ReviewQueryRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
@@ -107,6 +114,12 @@ public class ReviewQueryRepository {
                 .param("id", id)
                 .param("limit", limit)
                 .query(ReviewQueryRepository::toResponse)
+                .list();
+    }
+
+    public List<VibeResponse> vibes() {
+        return jdbc.sql(SELECT_VIBES)
+                .query((rs, rowNum) -> new VibeResponse(rs.getString("name"), rs.getLong("uses")))
                 .list();
     }
 
