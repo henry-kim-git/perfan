@@ -2,8 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
-import { formatCredits, sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
+import { applyMusicBrainz, formatCredits, sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
 import type { Review } from '@/lib/music'
+import { MusicBrainzImport } from '../../musicbrainz-import'
 import { ReviewFieldInputs } from '../../review-fields'
 
 export function ReviewEditForm({ review }: { review: Review }) {
@@ -44,15 +45,23 @@ export function ReviewEditForm({ review }: { review: Review }) {
   }
 
   return (
-    <form onSubmit={save}>
-      <ReviewFieldInputs fields={fields} onChange={setFields} />
-      <button type="submit" disabled={pending}>
-        저장
-      </button>{' '}
-      <button type="button" disabled={pending} onClick={remove}>
-        삭제
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </form>
+    <>
+      <MusicBrainzImport
+        type={review.type}
+        artist={review.target.artistName}
+        title={review.target.title}
+        onImport={(details) => setFields((current) => applyMusicBrainz(current, details))}
+      />
+      <form onSubmit={save}>
+        <ReviewFieldInputs fields={fields} onChange={setFields} />
+        <button type="submit" disabled={pending}>
+          저장
+        </button>{' '}
+        <button type="button" disabled={pending} onClick={remove}>
+          삭제
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </>
   )
 }

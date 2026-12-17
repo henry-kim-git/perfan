@@ -16,3 +16,4 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [결정] 아티스트 이름은 itunesId가 같을 때만 바꾸고, 다르면 앨범·곡을 다른 아티스트로 옮김 — 컴필레이션 앨범이 곡 아티스트 소유로 생겨 이름을 덮으면 그 아티스트의 모든 평론이 바뀜 (music/MusicCatalog)
 - [결정] 곡 검색 결과의 releaseDate는 앨범에 쓰지 않음 — 선공개 싱글은 곡 날짜가 앨범 발매일보다 앞섬 (music/itunes/ItunesResponses)
 - [결정] 아티스트는 itunesId가 없으면 이름으로도 연결한다 — 직접 입력과 iTunes가 따로 생기면 이름 수정이 일부 평론에만 반영됨, 동명이인 합쳐짐은 감수 (music/MusicCatalog)
+- [결정] MusicBrainz 참여자는 프로듀서·작곡·작사·편곡을 앞으로 정렬한 뒤 30명에서 자름 — 연주자가 많은 앨범은 주요 역할이 저장 한도에 밀려남 (music/musicbrainz/MusicBrainzResponses)

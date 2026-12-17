@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import {
+  applyMusicBrainz,
   detachItunes,
   emptyTarget,
   fromItunesResult,
@@ -15,6 +16,7 @@ import {
 } from '@/lib/admin-music'
 import { ReviewFieldInputs } from '../../review-fields'
 import { ItunesSearch } from '../../itunes-search'
+import { MusicBrainzImport } from '../../musicbrainz-import'
 
 export function ReviewCreateForm({ today }: { today: string }) {
   const router = useRouter()
@@ -85,6 +87,13 @@ export function ReviewCreateForm({ today }: { today: string }) {
             current.genres === '' || current.genres === suggestedGenre ? { ...current, genres: genre } : current,
           )
         }}
+      />
+      <MusicBrainzImport
+        key={`${target.type}:${picked.albumItunesId}:${picked.trackItunesId}`}
+        type={target.type}
+        artist={target.artistName}
+        title={isTrack ? target.trackTitle : target.albumTitle}
+        onImport={(details) => setFields((current) => applyMusicBrainz(current, details))}
       />
       <form onSubmit={save}>
         {isItunesLinked(target) && (

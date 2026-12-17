@@ -40,6 +40,10 @@ app:
     revalidate-timeout: 3s
   itunes:
     timeout: 5s
+  musicbrainz:
+    timeout: 10s
+    interval: 1s
+    user-agent: ${MUSICBRAINZ_USER_AGENT:perfan/1.0}
 
 management:
   endpoints:

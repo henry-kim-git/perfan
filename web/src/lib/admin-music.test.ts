@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyMusicBrainz,
   detachItunes,
   emptyTarget,
   errorMessage,
@@ -185,5 +186,26 @@ describe('errorMessage', () => {
 describe('todayInSeoul', () => {
   it('서울 기준 날짜를 돌려준다', () => {
     expect(todayInSeoul(new Date('2026-12-14T16:00:00Z'))).toBe('2026-12-15')
+  })
+})
+
+describe('applyMusicBrainz', () => {
+  const details = { genres: ['art rock', 'alternative rock'], credits: [{ role: 'composer', name: 'Thom Yorke' }] }
+
+  it('장르는 대소문자 구분 없이 중복을 빼고 더하며 참여자는 교체한다', () => {
+    expect(applyMusicBrainz(fields, details)).toEqual({
+      ...fields,
+      genres: 'Art Rock, alternative rock',
+      credits: 'composer: Thom Yorke',
+    })
+  })
+
+  it('불러온 참여자가 없으면 입력해 둔 참여자를 남긴다', () => {
+    expect(applyMusicBrainz(fields, { genres: [], credits: [] })).toEqual(fields)
+  })
+
+  it('장르는 저장 한도인 10개까지만 담는다', () => {
+    const genres = Array.from({ length: 12 }, (_, index) => `g${index}`)
+    expect(parseGenres(applyMusicBrainz(fields, { genres, credits: [] }).genres)).toHaveLength(10)
   })
 })

@@ -210,3 +210,27 @@ export async function sendAdmin(
 export function todayInSeoul(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now)
 }
+
+export type MusicBrainzCandidate = {
+  mbid: string
+  title: string
+  artist: string
+  date: string | null
+  country: string | null
+  detail: string
+}
+
+export type MusicBrainzDetails = { genres: string[]; credits: Credit[] }
+
+const MAX_GENRES = 10
+
+export function applyMusicBrainz(fields: ReviewFields, { genres, credits }: MusicBrainzDetails): ReviewFields {
+  const current = parseGenres(fields.genres)
+  const known = new Set(current.map((genre) => genre.toLowerCase()))
+  const added = genres.filter((genre) => !known.has(genre.toLowerCase()))
+  return {
+    ...fields,
+    genres: [...current, ...added].slice(0, MAX_GENRES).join(', '),
+    credits: credits.length ? formatCredits(credits) : fields.credits,
+  }
+}
