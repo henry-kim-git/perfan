@@ -9,7 +9,6 @@ const IMAGE = '../assets/about/story.png'
 
 const DATA: Record<string, unknown> = {
   tagline: ['이성적이고, 조금 이상한', '까탈스러운 개발자'],
-  portrait: { src: '../assets/about/portrait.png', alt: '선으로 그린 초상화' },
   intro: '소개 문단',
   story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: IMAGE, alt: '컴퓨터 앞의 어린 나' } },
   interests: { title: '일 밖의 나', body: '사람을 관찰합니다.' },
@@ -30,7 +29,7 @@ const file = (change: (data: Record<string, unknown>) => void = () => {}, body =
   return matter.stringify(body, data)
 }
 
-const IMAGES = { 'assets/about/portrait.png': 'x', 'assets/about/story.png': 'x' }
+const IMAGES = { 'assets/about/story.png': 'x' }
 const POSTS = { 'posts/.gitkeep': '' }
 
 describe('About 로더', () => {
@@ -39,7 +38,6 @@ describe('About 로더', () => {
 
     expect(findAbout(root)).toMatchObject({
       tagline: ['이성적이고, 조금 이상한', '까탈스러운 개발자'],
-      portrait: { src: '/about-assets/portrait.png', alt: '선으로 그린 초상화' },
       intro: '소개 문단',
       story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: '/about-assets/story.png', alt: '컴퓨터 앞의 어린 나' } },
       interests: { title: '일 밖의 나', body: '사람을 관찰합니다.', image: null },
@@ -73,15 +71,18 @@ describe('About 로더', () => {
     expect(findAbout(root)?.timeline[0]).toMatchObject({ start: { year: 2023, month: 3 }, end: { year: 2023, month: 3 } })
   })
 
-  test('초상화와 링크는 없어도 된다', () => {
+  test('연락처 그림과 링크는 없어도 된다', () => {
+    const root = createContentRoot({ 'about.md': file((data) => delete data.links) })
+
+    expect(findAbout(root)).toMatchObject({ contactImage: null, links: [] })
+  })
+
+  test('연락처 그림은 About 에셋 주소로 바꾼다', () => {
     const root = createContentRoot({
-      'about.md': file((data) => {
-        delete data.portrait
-        delete data.links
-      }),
+      'about.md': file((data) => (data.contactImage = { src: '../assets/about/contact.png', alt: '종이비행기' })),
     })
 
-    expect(findAbout(root)).toMatchObject({ portrait: null, links: [] })
+    expect(findAbout(root)?.contactImage).toEqual({ src: '/about-assets/contact.png', alt: '종이비행기' })
   })
 
   test('파일이 없으면 null이다', () => {
@@ -98,8 +99,9 @@ describe('About 로더', () => {
     ['이야기 누락', (data: Record<string, unknown>) => delete data.story, /about\.md.*story/],
     ['이야기 본문 누락', (data: Record<string, unknown>) => delete (data.story as Record<string, unknown>).body, /about\.md.*story\.body/],
     ['관심사 제목 누락', (data: Record<string, unknown>) => delete (data.interests as Record<string, unknown>).title, /about\.md.*interests\.title/],
-    ['이미지 alt 누락', (data: Record<string, unknown>) => delete (data.portrait as Record<string, unknown>).alt, /about\.md.*portrait\.alt/],
-    ['이미지 경로 형식 오류', (data: Record<string, unknown>) => (data.portrait = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*portrait\.src/],
+    ['이미지 alt 누락', (data: Record<string, unknown>) => delete ((data.story as Record<string, unknown>).image as Record<string, unknown>).alt, /about\.md.*story\.image\.alt/],
+    ['이미지 경로 형식 오류', (data: Record<string, unknown>) => ((data.story as Record<string, unknown>).image = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*story\.image\.src/],
+    ['연락처 그림 경로 형식 오류', (data: Record<string, unknown>) => (data.contactImage = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*contactImage\.src/],
     ['원칙 필드 누락', (data: Record<string, unknown>) => (data.principles = [{ title: '제목' }]), /about\.md.*principles\[0\]\.description/],
     ['연혁 필드 누락', (data: Record<string, unknown>) => (data.timeline = [{ company: 'a', period: 'b', description: 'c' }]), /about\.md.*timeline\[0\]\.role/],
     ['기간에 월이 없음', withPeriod('2024 ~ 현재'), /about\.md.*timeline\[0\]\.period/],
@@ -134,7 +136,7 @@ describe('About 검사', () => {
   })
 
   test('이미지 파일이 없으면 보고한다', async () => {
-    const root = createContentRoot({ ...POSTS, 'assets/about/portrait.png': 'x', 'about.md': file() })
+    const root = createContentRoot({ ...POSTS, 'about.md': file() })
 
     expect(await findContentProblems(root)).toEqual([expect.stringMatching(/about\.md: .*story\.png/)])
   })

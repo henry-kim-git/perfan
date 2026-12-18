@@ -14,9 +14,11 @@ const RECENT_SIZE = 3
 function Column({ title, href, linkLabel, children }: { title: string; href: string; linkLabel: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
-      <h3 className="text-title font-semibold">{title}</h3>
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-title font-semibold">{title}</h3>
+        <MoreLink href={href}>{linkLabel}</MoreLink>
+      </div>
       {children}
-      <MoreLink href={href}>{linkLabel}</MoreLink>
     </div>
   )
 }

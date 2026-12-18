@@ -89,7 +89,7 @@ function withoutMailContacts(source: string, about: About) {
 }
 
 function findAboutProblemsOf(about: About, root: string) {
-  const images = [about.portrait, about.story.image, about.interests.image].filter((image): image is AboutImage => image !== null)
+  const images = [about.contactImage, about.story.image, about.interests.image].filter((image): image is AboutImage => image !== null)
   const imageProblems = images.flatMap((image) => {
     const asset = findAssetByUrl(image.src.replace('/about-assets/', `/blog-assets/${ABOUT_SLUG}/`), root)
     return asset ? [] : [`이미지 파일이 없거나 지원하지 않는 형식입니다: ${image.src.replace('/about-assets/', 'assets/about/')}`]
