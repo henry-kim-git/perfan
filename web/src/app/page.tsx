@@ -2,13 +2,12 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import { EmptyState, UnavailableState } from '@/components/ui/state-panel'
 import { loadBlog } from '@/lib/content/load-blog'
-import { listProjects } from '@/lib/content/portfolio'
 import { pickLatestPosts, settle, type Settled } from '@/lib/home'
 import { fetchLatestReviews } from '@/lib/music'
 import { ScoreBadge } from '@/components/ui/score-badge'
 
 const INTRODUCTION =
-  '프론트엔드 엔지니어 perfan의 개인 사이트입니다. 기획에서 빠진 부분을 직접 정의하고, 화면보다 공통 구조를 먼저 설계합니다. 만든 프로젝트와 기술 글, 요즘 듣는 음악의 평론을 모았습니다.'
+  '프론트엔드 엔지니어 perfan의 개인 사이트입니다. 기획에서 빠진 부분을 직접 정의하고, 화면보다 공통 구조를 먼저 설계합니다. 기술 글, 요즘 듣는 음악의 평론을 모았습니다.'
 
 const SECTION_SIZE = 3
 
@@ -19,8 +18,7 @@ function orFallback<T>(result: Settled<T[]>, render: (items: T[]) => React.React
 
 export default async function Home() {
   await connection()
-  const [projects, blog, reviews] = await Promise.all([
-    settle(Promise.resolve().then(() => listProjects().slice(0, SECTION_SIZE))),
+  const [blog, reviews] = await Promise.all([
     settle(loadBlog().then(({ posts, readable, drafts }) => ({ posts: pickLatestPosts(posts, readable, SECTION_SIZE), drafts }))),
     settle(fetchLatestReviews(SECTION_SIZE)),
   ])
@@ -29,24 +27,6 @@ export default async function Home() {
     <main>
       <h1>perfan</h1>
       <p>{INTRODUCTION}</p>
-
-      <section aria-labelledby="projects-heading">
-        <h2 id="projects-heading">프로젝트</h2>
-        {orFallback(projects, (items) => (
-          <ul>
-            {items.map((project) => (
-              <li key={project.slug}>
-                <Link href={`/portfolio#${project.slug}`}>
-                  <h3>{project.title}</h3>
-                </Link>
-                <p>{project.summary}</p>
-                <p>{project.period}</p>
-              </li>
-            ))}
-          </ul>
-        ))}
-        <Link href="/portfolio">포트폴리오 전체 보기</Link>
-      </section>
 
       <section aria-labelledby="posts-heading">
         <h2 id="posts-heading">최신 글</h2>

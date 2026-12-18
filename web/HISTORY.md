@@ -21,3 +21,4 @@
 - [결정] 참여자 textarea는 저장 form 밖에서 form 속성으로 연결 — 같은 섹션의 MusicBrainz 검색 form과 중첩할 수 없음 (web/src/app/admin/(protected)/music/review-fields.tsx)
 - [결정] 검색 초안은 자기가 보낸 검색어가 돌아올 때 입력창을 덮어쓰지 않는다 — 관리자 검색은 router 이동이 늦게 도착해 그사이 친 글자가 지워짐 (web/src/components/music/use-search-draft.ts)
 - [결정] Vercel 배포는 Render의 live 배포가 같은 api/를 담은 뒤에 한다 — 동시에 배포하면 새 web이 옛 api를 호출해 404. 같은 커밋 SHA를 기다리면 안 됨, Render는 api/가 안 바뀐 커밋은 배포하지 않음 (.github/workflows/deploy.yml, scripts/wait-for-render.mjs)
+- [결정] 포트폴리오 상세 사례는 사이트에서 제거하고 About(about.md)만 둔다 — 회사·수치 공개 부담, 상세는 이력서로 (web/src/lib/content/about.ts)

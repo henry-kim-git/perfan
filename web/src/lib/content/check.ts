@@ -5,12 +5,13 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import { findAbout, type About } from './about'
 import { findAssetByUrl, toAssetUrl } from './assets'
 import { defaultContentRoot, isValidSlug } from './paths'
-import { findOrderConflicts, findProject, readProjectEntries, type Project } from './portfolio'
 import { findPost, type Post } from './posts'
 import { renderMarkdown } from './render'
 
+const ABOUT_FILE = 'about.md'
 const REMOTE_URL = /^https?:[/][/]/
 const VECTOR_IMAGE = /[.]svg$/i
 const MAX_TITLE_LENGTH = 32
@@ -33,49 +34,47 @@ export async function findContentProblems(root = defaultContentRoot()) {
   if (!existsSync(directory)) {
     return [`${directory}: posts 폴더가 없습니다`]
   }
-  const [postProblems, portfolioProblems] = await Promise.all([
-    findFolderProblems(root, 'posts', '', (slug) => findPost(slug, root), findMarkdownProblems),
-    findFolderProblems(root, 'portfolio', 'portfolio/', (slug) => findProject(slug, root), findProjectProblems),
-  ])
-  return [...postProblems, ...portfolioProblems, ...findDuplicateOrderProblems(root)]
+  const [postProblems, aboutProblems] = await Promise.all([findPostProblems(root, directory), findAboutProblems(root)])
+  return [...postProblems, ...aboutProblems]
 }
 
-function findDuplicateOrderProblems(root: string) {
-  return findOrderConflicts(readProjectEntries(root)).map((problem) => `portfolio: ${problem}`)
-}
-
-async function findFolderProblems<T extends { body: string }>(
-  root: string,
-  folder: string,
-  labelPrefix: string,
-  find: (slug: string) => T | null,
-  findStructureProblems: (item: T, root: string) => string[],
-) {
-  const directory = path.join(root, folder)
-  if (!existsSync(directory)) {
-    return []
-  }
+async function findPostProblems(root: string, directory: string) {
   const files = readdirSync(directory).filter((file) => file.endsWith('.md'))
   const problems = await Promise.all(
     files.map(async (file) => {
-      const prefixed = (reason: string) =>
-        reason.startsWith(`${file}: `) ? `${labelPrefix}${reason}` : `${labelPrefix}${file}: ${reason}`
       const slug = path.basename(file, '.md')
       if (!isValidSlug(slug)) {
-        return [prefixed('slug(파일 이름)는 소문자 kebab 형식이어야 합니다')]
+        return [`${file}: slug(파일 이름)는 소문자 kebab 형식이어야 합니다`]
       }
       try {
-        const item = find(slug)!
+        const post = findPost(slug, root)!
         const source = readFileSync(path.join(directory, file), 'utf8')
-        const found = [...findForbiddenText(source), ...findStructureProblems(item, root)]
-        await renderMarkdown(item.body, root)
-        return found.map(prefixed)
+        const found = [...findForbiddenText(source), ...findMarkdownProblems(post, root)]
+        await renderMarkdown(post.body, root)
+        return found.map((reason) => `${file}: ${reason}`)
       } catch (error) {
-        return [prefixed(error instanceof Error ? error.message : String(error))]
+        const reason = error instanceof Error ? error.message : String(error)
+        return [reason.startsWith(`${file}: `) ? reason : `${file}: ${reason}`]
       }
     }),
   )
   return problems.flat()
+}
+
+async function findAboutProblems(root: string) {
+  const file = path.join(root, ABOUT_FILE)
+  if (!existsSync(file)) {
+    return []
+  }
+  try {
+    const about = findAbout(root)!
+    const found = [...findForbiddenText(readFileSync(file, 'utf8')), ...findAboutBodyProblems(about)]
+    await renderMarkdown(about.body, root)
+    return found.map((reason) => `${ABOUT_FILE}: ${reason}`)
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return [reason.startsWith(`${ABOUT_FILE}: `) ? reason : `${ABOUT_FILE}: ${reason}`]
+  }
 }
 
 function findForbiddenText(source: string) {
@@ -93,8 +92,8 @@ function findStructureProblem(node: Nodes) {
   return node.type === 'html' ? '원시 HTML은 화면에서 사라집니다' : null
 }
 
-function findProjectProblems(project: Project) {
-  const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(project.body)
+function findAboutBodyProblems(about: About) {
+  const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(about.body)
   const problems: string[] = []
   visit(tree, (node) => {
     const problem = findStructureProblem(node)
@@ -102,7 +101,7 @@ function findProjectProblems(project: Project) {
       problems.push(problem)
     }
     if (node.type === 'image' || node.type === 'imageReference') {
-      problems.push('포트폴리오 본문에는 이미지를 쓸 수 없습니다')
+      problems.push('About 본문에는 이미지를 쓸 수 없습니다')
     }
   })
   return [...new Set(problems)]
