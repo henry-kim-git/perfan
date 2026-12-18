@@ -1,8 +1,26 @@
+import Image from 'next/image'
 import { connection } from 'next/server'
-import { findAbout } from '@/lib/content/about'
+import { findAbout, type AboutImage, type AboutSection } from '@/lib/content/about'
 import { renderMarkdown } from '@/lib/content/render'
 
 export const metadata = { title: 'About | perfan' }
+
+const ILLUSTRATION_SIZE = 800
+
+function Illustration({ image }: { image: AboutImage }) {
+  return <Image src={image.src} alt={image.alt} width={ILLUSTRATION_SIZE} height={ILLUSTRATION_SIZE} className="h-auto w-full" />
+}
+
+async function Story({ id, section }: { id: string; section: AboutSection }) {
+  const { content } = await renderMarkdown(section.body)
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id}>{section.title}</h2>
+      {section.image && <Illustration image={section.image} />}
+      {content}
+    </section>
+  )
+}
 
 export default async function AboutPage() {
   await connection()
@@ -15,12 +33,18 @@ export default async function AboutPage() {
       </main>
     )
   }
-  const { content } = await renderMarkdown(about.body)
 
   return (
     <main>
-      <h1>About</h1>
+      <h1>
+        {about.tagline.map((line) => (
+          <span key={line}>{line} </span>
+        ))}
+      </h1>
+      {about.portrait && <Illustration image={about.portrait} />}
       <p>{about.intro}</p>
+
+      <Story id="story-heading" section={about.story} />
 
       <section aria-labelledby="principles-heading">
         <h2 id="principles-heading">일하는 방식</h2>
@@ -48,10 +72,7 @@ export default async function AboutPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="site-heading">
-        <h2 id="site-heading">이 사이트에 대해</h2>
-        {content}
-      </section>
+      <Story id="interests-heading" section={about.interests} />
 
       {about.links.length > 0 && (
         <section aria-labelledby="contact-heading">
