@@ -12,21 +12,34 @@ const STYLE = [
   'One clear focal point, nothing important near the edges.',
 ].join(' ')
 const LINE_ART_STYLE = [
-  'Minimal single-weight line illustration drawn with thin dark green strokes on a flat pale blue-grey background.',
-  'Match the line weight, color, background and level of detail of the reference image exactly.',
+  'Minimal single-weight line illustration drawn with thin dark strokes on a plain pure white background.',
+  'Match the line weight and level of detail of the reference image exactly.',
   'No shading, no fills, no text, letters, numbers, logos or watermarks.',
 ].join(' ')
 const LINE_ART_SIZE = 800
+const LINE_COLOR = [19, 61, 10]
+const GRAY_LEVELS = 256
+const DARKEST_PERCENTILE = 0.005
 const COVER_ONLY = 'Do not include any text, letters, numbers, logos or watermarks.'
 
 const args = process.argv.slice(2)
-const refIndex = args.indexOf('--ref')
-const referencePath = refIndex < 0 ? null : args.splice(refIndex, 2)[1]
+const referencePath = takeOption('--ref')
+const tracePath = takeOption('--trace')
 const [slug, name, subject] = args
 const kebab = /^[a-z0-9]+(-[a-z0-9]+)*$/
-if (!kebab.test(slug ?? '') || !kebab.test(name ?? '') || !subject) {
-  fail('usage: npm run image -- <slug> <name> "<subject>" [--ref <png>]')
+if (!kebab.test(slug ?? '') || !kebab.test(name ?? '') || !(subject || tracePath)) {
+  fail('usage: npm run image -- <slug> <name> "<subject>" [--ref <png>]  |  <slug> <name> --trace <png>')
 }
+
+const directory = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content', 'assets', slug)
+mkdirSync(directory, { recursive: true })
+const target = path.join(directory, `${name}.png`)
+
+if (tracePath) {
+  await saveLineArt(readFileSync(tracePath), target)
+  process.exit(0)
+}
+
 const apiKey = process.env.GEMINI_API_KEY
 if (!apiKey) {
   fail('GEMINI_API_KEY가 없습니다. web/.env.local에 GEMINI_API_KEY=... 줄을 추가합니다')
@@ -60,14 +73,43 @@ if (!image) {
   fail(`이미지가 오지 않았습니다: ${parts.map((part) => part.text).join(' ') || body.candidates?.[0]?.finishReason}`)
 }
 
-const directory = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content', 'assets', slug)
-mkdirSync(directory, { recursive: true })
-const size = referencePath ? { width: LINE_ART_SIZE } : isCover ? { width: 1200, height: 630 } : { width: 1200 }
-const { width, height } = await sharp(Buffer.from(image.inlineData.data, 'base64'))
-  .resize(size)
-  .png({ palette: true, quality: 90 })
-  .toFile(path.join(directory, `${name}.png`))
-console.log(`${name}.png ${width}x${height}`)
+const generated = Buffer.from(image.inlineData.data, 'base64')
+if (referencePath) {
+  await saveLineArt(generated, target)
+} else {
+  const size = isCover ? { width: 1200, height: 630 } : { width: 1200 }
+  const { width, height } = await sharp(generated).resize(size).png({ palette: true, quality: 90 }).toFile(target)
+  console.log(`${name}.png ${width}x${height}`)
+}
+
+function takeOption(flag) {
+  const index = args.indexOf(flag)
+  return index < 0 ? null : args.splice(index, 2)[1]
+}
+
+async function saveLineArt(source, destination) {
+  const { data, info } = await sharp(source)
+    .resize({ width: LINE_ART_SIZE })
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const histogram = new Array(GRAY_LEVELS).fill(0)
+  data.forEach((gray) => (histogram[gray] += 1))
+  const background = histogram.indexOf(Math.max(...histogram))
+  const darkest = percentile(histogram, data.length * DARKEST_PERCENTILE)
+  const output = Buffer.alloc(data.length * 4)
+  data.forEach((gray, index) => {
+    const alpha = Math.round(Math.min(1, Math.max(0, (background - gray) / (background - darkest))) * 255)
+    output.set([...LINE_COLOR, alpha], index * 4)
+  })
+  await sharp(output, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toFile(destination)
+  console.log(`${path.basename(destination)} ${info.width}x${info.height} (transparent)`)
+}
+
+function percentile(histogram, count) {
+  let seen = 0
+  return histogram.findIndex((value) => (seen += value) >= count)
+}
 
 function fail(message) {
   console.error(message)

@@ -22,4 +22,4 @@
 - [결정] 검색 초안은 자기가 보낸 검색어가 돌아올 때 입력창을 덮어쓰지 않는다 — 관리자 검색은 router 이동이 늦게 도착해 그사이 친 글자가 지워짐 (web/src/components/music/use-search-draft.ts)
 - [결정] Vercel 배포는 Render의 live 배포가 같은 api/를 담은 뒤에 한다 — 동시에 배포하면 새 web이 옛 api를 호출해 404. 같은 커밋 SHA를 기다리면 안 됨, Render는 api/가 안 바뀐 커밋은 배포하지 않음 (.github/workflows/deploy.yml, scripts/wait-for-render.mjs)
 - [결정] 포트폴리오 상세 사례는 사이트에서 제거하고 About(about.md)만 둔다 — 회사·수치 공개 부담, 상세는 이력서로 (web/src/lib/content/about.ts)
-- [결정] About 이미지는 선 일러스트로 통일 — 얼굴 사진은 부담스럽다는 피드백, 새 그림은 `npm run image -- about <name> "<주제>" --ref <초상화>`로 생성 (web/scripts/generate-image.mjs)
+- [결정] About 이미지는 선 일러스트로 통일하고 투명 PNG로 저장 — 얼굴 사진은 부담스럽다는 피드백, 배경색을 굳히면 사이트 배경과 어긋남. 새 그림은 `npm run image -- about <name> "<주제>" --ref <초상화>`, 기존 그림은 `--trace <png>` (web/scripts/generate-image.mjs)
