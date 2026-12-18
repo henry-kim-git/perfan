@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MoreLink } from '../ui/more-link'
 
 type Neighbor = { slug: string; title: string }
 
@@ -26,9 +27,9 @@ export function AdjacentPosts({ older, newer }: { older: Neighbor | null; newer:
           {newer && <NeighborCard label="다음 글" post={newer} align={both ? 'right' : 'left'} />}
         </div>
       )}
-      <Link href="/blog" className="self-center text-caption text-muted underline underline-offset-4 hover:text-fg">
-        목록으로
-      </Link>
+      <MoreLink href="/blog" className="self-center">
+        블로그 전체 보기
+      </MoreLink>
     </nav>
   )
 }
