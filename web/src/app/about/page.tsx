@@ -8,6 +8,8 @@ import { renderMarkdown } from '@/lib/content/render'
 
 export const metadata = { title: 'About | perfan' }
 
+const DESK_WIDTH = 394
+const DESK_HEIGHT = 292
 const ILLUSTRATION_SIZE = 800
 const ILLUSTRATION_SIZES = '(max-width: 1280px) 256px, 480px'
 const STICKY = 'xl:sticky xl:top-[calc(var(--spacing-header)+2rem)]'
@@ -34,7 +36,7 @@ function Frame({ labelledBy, lead, aside, divided = true, children }: FrameProps
   return (
     <section
       aria-labelledby={labelledBy}
-      className="mx-auto w-full max-w-tv px-gutter xl:grid xl:grid-cols-[1fr_minmax(0,var(--container-prose))_1fr] xl:gap-x-12"
+      className="mx-auto w-full max-w-tv px-gutter xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,var(--container-prose))_minmax(0,1fr)] xl:gap-x-12"
     >
       {lead && (
         <div className={`${NARROW_COLUMN} border-t ${divider} pt-6 xl:col-start-1 xl:row-start-1 xl:border-t-0`}>
@@ -51,13 +53,14 @@ function Frame({ labelledBy, lead, aside, divided = true, children }: FrameProps
   )
 }
 
-type SectionProps = { id: string; number: string; title: string; aside?: ReactNode; children: ReactNode }
+type SectionProps = { id: string; number: string; title: string; aside?: ReactNode; divided?: boolean; children: ReactNode }
 
-function Section({ id, number, title, aside, children }: SectionProps) {
+function Section({ id, number, title, aside, divided, children }: SectionProps) {
   return (
     <Frame
       labelledBy={id}
       aside={aside}
+      divided={divided}
       lead={
         <h2 id={id} className="flex items-baseline gap-3 text-heading font-semibold xl:flex-col xl:items-end xl:gap-1 xl:text-title">
           <span className="text-caption font-medium text-muted tabular-nums">{number}</span>
@@ -99,9 +102,9 @@ export default async function AboutPage() {
   }
 
   return (
-    <main className="flex w-full flex-col gap-section py-10">
+    <main className="flex w-full flex-col gap-chapter pt-10 pb-chapter">
       <div className="flex flex-col gap-8">
-        <h1 className="mx-auto w-full max-w-tv px-gutter text-display">
+        <h1 className="mx-auto w-full max-w-tv px-gutter text-tagline">
           {about.tagline.map((line) => (
             <span key={line} className="block">
               {line}
@@ -115,26 +118,27 @@ export default async function AboutPage() {
 
       <Story id="story-heading" number="01" section={about.story} />
 
-      <Section id="principles-heading" number="02" title="일하는 방식">
-        <div className="prose">
-          {about.principles.map((principle) => (
+      <Story id="interests-heading" number="02" section={about.interests} />
+
+      <Section id="principles-heading" number="03" title="일하는 방식">
+        <div className="prose flex flex-col gap-10">
+          {about.principles.map((principle, index) => (
             <div key={principle.title}>
-              <h3>{principle.title}</h3>
-              <p>{principle.description}</p>
+              <span className="text-caption font-medium text-point tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+              <h3 className="mt-1">{principle.title}</h3>
+              <p className="mt-2 mb-0">{principle.description}</p>
             </div>
           ))}
         </div>
       </Section>
 
-      <Section id="timeline-heading" number="03" title="지나온 길">
+      <Section id="timeline-heading" number="04" title="지나온 길" divided={false}>
         <CareerTimeline careers={about.timeline} today={currentMonth()} />
       </Section>
 
-      <Section id="recent-heading" number="04" title="요즘">
+      <Section id="recent-heading" number="05" title="요즘">
         <RecentActivity />
       </Section>
-
-      <Story id="interests-heading" number="05" section={about.interests} />
 
       {about.links.length > 0 && (
         <Section id="contact-heading" number="06" title="연락처">
@@ -152,6 +156,7 @@ export default async function AboutPage() {
               </li>
             ))}
           </ul>
+          <Image src="/images/about-desk.svg" alt="" width={DESK_WIDTH} height={DESK_HEIGHT} unoptimized className="mt-12 h-auto w-full max-w-sm" />
         </Section>
       )}
     </main>

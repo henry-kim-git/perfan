@@ -70,12 +70,6 @@ describe('연혁 타임라인', () => {
     expect(lanes).toBe(2)
   })
 
-  test('가장 짧은 근무 개월 수를 돌려준다', () => {
-    const { shortest } = buildTimeline([CURRENT, PREVIOUS, career('짧은 회사', [2022, 1], [2022, 3])], TODAY)
-
-    expect(shortest).toBe(3)
-  })
-
   test('미래에 끝나는 기간은 오늘까지로 본다', () => {
     const { bars } = buildTimeline([career('회사', [2026, 10], [2027, 6])], TODAY)
 

@@ -3,24 +3,20 @@ import type { ReactNode } from 'react'
 import { loadBlog } from '@/lib/content/load-blog'
 import type { Post } from '@/lib/content/posts'
 import { pickLatestPosts, settle, type Settled } from '@/lib/home'
-import { fetchLatestReviews, type Review } from '@/lib/music'
-import { AlbumCover } from '../music/album-cover'
+import { fetchLatestReviews } from '@/lib/music'
 import { DraftBadge } from '../ui/draft-badge'
+import { MoreLink } from '../ui/more-link'
 import { EmptyState, UnavailableState } from '../ui/state-panel'
-import { ScoreBadge } from '../ui/score-badge'
+import { RecentReviewRow } from './recent-review-row'
 
 const RECENT_SIZE = 3
-const COVER_SIZES = '96px'
-const MORE_LINK = 'w-fit text-caption font-semibold text-muted underline-offset-4 hover:text-active hover:underline'
 
 function Column({ title, href, linkLabel, children }: { title: string; href: string; linkLabel: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-4">
       <h3 className="text-title font-semibold">{title}</h3>
       {children}
-      <Link href={href} className={MORE_LINK}>
-        {linkLabel} →
-      </Link>
+      <MoreLink href={href}>{linkLabel}</MoreLink>
     </div>
   )
 }
@@ -34,7 +30,7 @@ function whenReady<T>(result: Settled<T[]>, render: (items: T[]) => ReactNode) {
 
 function PostRow({ post, draft }: { post: Post; draft: boolean }) {
   return (
-    <li className="group relative flex flex-col gap-1 rounded-2xl border border-border bg-surface p-5 transition-transform duration-500 ease-soft hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <li className="group relative flex flex-col gap-1 rounded-2xl border border-border bg-surface p-5 transition-shadow duration-500 hover:shadow-md motion-reduce:transition-none">
       <p className="flex items-center gap-3 text-caption text-muted">
         <time dateTime={post.date}>{post.date}</time>
         {draft && <DraftBadge />}
@@ -49,24 +45,6 @@ function PostRow({ post, draft }: { post: Post; draft: boolean }) {
   )
 }
 
-function ReviewRow({ review }: { review: Review }) {
-  const { target } = review
-  return (
-    <li className="group relative flex items-center gap-4 rounded-2xl border border-border bg-surface p-3 transition-transform duration-500 ease-soft hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <AlbumCover url={target.coverUrl} sizes={COVER_SIZES} className="size-16 shrink-0 rounded-lg" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h4 className="truncate font-semibold">
-          <Link href={`/music/reviews/${review.id}`} className="after:absolute after:inset-0">
-            {target.title}
-          </Link>
-        </h4>
-        <p className="truncate text-caption text-muted">{target.artistName}</p>
-      </div>
-      <ScoreBadge rating={review.rating} />
-    </li>
-  )
-}
-
 export async function RecentActivity() {
   const [blog, reviews] = await Promise.all([
     settle(loadBlog().then(({ posts, readable, drafts }) => ({ posts: pickLatestPosts(posts, readable, RECENT_SIZE), drafts }))),
@@ -75,7 +53,7 @@ export async function RecentActivity() {
   const posts = blog.ok ? ({ ok: true, value: blog.value.posts } as const) : blog
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       <Column title="최근 글" href="/blog" linkLabel="블로그 전체 보기">
         {whenReady(posts, (items) => (
           <ul className="flex flex-col gap-3">
@@ -89,7 +67,7 @@ export async function RecentActivity() {
         {whenReady(reviews, (items) => (
           <ul className="flex flex-col gap-3">
             {items.map((review) => (
-              <ReviewRow key={review.id} review={review} />
+              <RecentReviewRow key={review.id} review={review} />
             ))}
           </ul>
         ))}

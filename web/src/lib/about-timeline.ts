@@ -5,7 +5,7 @@ const MIN_BAR_MONTHS = 1
 
 export type TimelineBar = { career: Career; left: number; width: number; lane: number }
 export type TimelineTick = { year: number; left: number }
-export type Timeline = { bars: TimelineBar[]; ticks: TimelineTick[]; months: number; lanes: number; shortest: number }
+export type Timeline = { bars: TimelineBar[]; ticks: TimelineTick[]; months: number; lanes: number }
 
 function toBar(career: Career, current: number): Omit<TimelineBar, 'lane'> {
   const end = Math.min(career.end ? monthIndex(career.end) : current, current)
@@ -39,6 +39,5 @@ export function buildTimeline(careers: Career[], today: YearMonth): Timeline {
     ticks: toTicks(current, today, earliestYear),
     months: current - earliestYear * MONTHS_PER_YEAR,
     lanes: Math.max(...bars.map((bar) => bar.lane + 1), 1),
-    shortest: Math.min(...bars.map((bar) => bar.width)),
   }
 }
