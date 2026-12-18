@@ -14,12 +14,15 @@ const DATA: Record<string, unknown> = {
   story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: IMAGE, alt: '컴퓨터 앞의 어린 나' } },
   interests: { title: '일 밖의 나', body: '사람을 관찰합니다.' },
   principles: [{ title: '공통 목표', description: '목표를 먼저 맞춥니다' }],
-  timeline: [{ company: '회사 A', period: '2024 ~ 현재', role: '프론트엔드', description: '서비스를 만들었습니다' }],
+  timeline: [{ company: '회사 A', period: '2024.09 ~ 현재', role: '프론트엔드', description: '서비스를 만들었습니다' }],
   links: [
     { label: 'GitHub', url: 'https://github.com/someone' },
     { label: 'me@mail.test', url: 'mailto:me@mail.test' },
   ],
 }
+
+const withPeriod = (period: string) => (data: Record<string, unknown>) =>
+  (data.timeline = [{ company: '회사 A', period, role: '프론트엔드', description: '서비스를 만들었습니다' }])
 
 const file = (change: (data: Record<string, unknown>) => void = () => {}, body = '') => {
   const data = structuredClone(DATA)
@@ -41,12 +44,33 @@ describe('About 로더', () => {
       story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: '/about-assets/story.png', alt: '컴퓨터 앞의 어린 나' } },
       interests: { title: '일 밖의 나', body: '사람을 관찰합니다.', image: null },
       principles: [{ title: '공통 목표', description: '목표를 먼저 맞춥니다' }],
-      timeline: [{ company: '회사 A', period: '2024 ~ 현재', role: '프론트엔드', description: '서비스를 만들었습니다' }],
+      timeline: [
+        {
+          company: '회사 A',
+          period: '2024.09 ~ 현재',
+          start: { year: 2024, month: 9 },
+          end: null,
+          role: '프론트엔드',
+          description: '서비스를 만들었습니다',
+        },
+      ],
       links: [
         { label: 'GitHub', url: 'https://github.com/someone' },
         { label: 'me@mail.test', url: 'mailto:me@mail.test' },
       ],
     })
+  })
+
+  test('끝나는 연월이 있는 기간은 시작과 끝을 읽는다', () => {
+    const root = createContentRoot({ 'about.md': file(withPeriod('2023.03 ~ 2024.04')) })
+
+    expect(findAbout(root)?.timeline[0]).toMatchObject({ start: { year: 2023, month: 3 }, end: { year: 2024, month: 4 } })
+  })
+
+  test('한 달만 일한 기간도 허용한다', () => {
+    const root = createContentRoot({ 'about.md': file(withPeriod('2023.03 ~ 2023.03')) })
+
+    expect(findAbout(root)?.timeline[0]).toMatchObject({ start: { year: 2023, month: 3 }, end: { year: 2023, month: 3 } })
   })
 
   test('초상화와 링크는 없어도 된다', () => {
@@ -78,6 +102,11 @@ describe('About 로더', () => {
     ['이미지 경로 형식 오류', (data: Record<string, unknown>) => (data.portrait = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*portrait\.src/],
     ['원칙 필드 누락', (data: Record<string, unknown>) => (data.principles = [{ title: '제목' }]), /about\.md.*principles\[0\]\.description/],
     ['연혁 필드 누락', (data: Record<string, unknown>) => (data.timeline = [{ company: 'a', period: 'b', description: 'c' }]), /about\.md.*timeline\[0\]\.role/],
+    ['기간에 월이 없음', withPeriod('2024 ~ 현재'), /about\.md.*timeline\[0\]\.period/],
+    ['기간 형식 오류', withPeriod('작년부터 올해까지'), /about\.md.*timeline\[0\]\.period/],
+    ['기간의 월이 13', withPeriod('2024.13 ~ 현재'), /about\.md.*timeline\[0\]\.period/],
+    ['기간의 월이 0', withPeriod('2024.00 ~ 현재'), /about\.md.*timeline\[0\]\.period/],
+    ['기간 시작이 끝보다 늦음', withPeriod('2024.05 ~ 2023.01'), /about\.md.*timeline\[0\]\.period/],
     ['연혁이 목록이 아님', (data: Record<string, unknown>) => (data.timeline = '회사 A'), /about\.md.*timeline/],
     ['링크가 https도 mailto도 아님', (data: Record<string, unknown>) => (data.links = [{ label: 'x', url: 'javascript:alert(1)' }]), /about\.md.*links\[0\]\.url/],
   ])('%s이면 파일 이름과 원인을 담아 실패한다', (_, change, message) => {

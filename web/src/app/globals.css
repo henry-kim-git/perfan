@@ -143,6 +143,8 @@
   padding-inline: var(--spacing-gutter);
 }
 
+@custom-variant touch (@media (hover: none));
+
 @utility scrollbar-none {
   scrollbar-width: none;
 

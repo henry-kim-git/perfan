@@ -11,11 +11,47 @@ const ABOUT_ASSET_URL_PREFIX = '/about-assets/'
 const LINK_URL = /^(https:[/][/]|mailto:)/
 const MAILTO = 'mailto:'
 const MAX_TAGLINE_LINES = 2
+const PERIOD = /^(\d{4})[.](\d{2}) ~ (?:(\d{4})[.](\d{2})|현재)$/
+const MONTHS_PER_YEAR = 12
+
+function toYearMonth(year: string | undefined, month: string | undefined): YearMonth | null {
+  if (year === undefined || month === undefined) {
+    return null
+  }
+  const parsed = { year: Number(year), month: Number(month) }
+  return parsed.month >= 1 && parsed.month <= MONTHS_PER_YEAR ? parsed : null
+}
+
+export function monthIndex({ year, month }: YearMonth) {
+  return year * MONTHS_PER_YEAR + month
+}
+
+export function parsePeriod(period: string): { start: YearMonth; end: YearMonth | null } | null {
+  const match = PERIOD.exec(period)
+  const start = match && toYearMonth(match[1], match[2])
+  if (!match || !start) {
+    return null
+  }
+  const ongoing = match[3] === undefined
+  const end = toYearMonth(match[3], match[4])
+  if (!ongoing && (!end || monthIndex(end) < monthIndex(start))) {
+    return null
+  }
+  return { start, end }
+}
 
 export type AboutImage = { src: string; alt: string }
 export type AboutSection = { title: string; body: string; image: AboutImage | null }
 export type Principle = { title: string; description: string }
-export type Career = { company: string; period: string; role: string; description: string }
+export type YearMonth = { year: number; month: number }
+export type Career = {
+  company: string
+  period: string
+  start: YearMonth
+  end: YearMonth | null
+  role: string
+  description: string
+}
 export type AboutLink = { label: string; url: string }
 
 export type About = {
@@ -106,7 +142,12 @@ function parseAbout(source: string): About {
     story: section('story'),
     interests: section('interests'),
     principles: entries('principles', ['title', 'description']),
-    timeline: entries('timeline', ['company', 'period', 'role', 'description']),
+    timeline: entries('timeline', ['company', 'period', 'role', 'description']).map((career, index): Career => {
+      const range =
+        parsePeriod(career.period) ??
+        fail(`timeline[${index}].period는 2024.09 ~ 2025.03 또는 2024.09 ~ 현재 형식이어야 합니다: ${career.period}`)
+      return { ...career, ...range }
+    }),
     links,
     body: content,
   }
