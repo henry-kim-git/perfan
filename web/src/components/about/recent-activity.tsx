@@ -75,7 +75,7 @@ export async function RecentActivity() {
   const posts = blog.ok ? ({ ok: true, value: blog.value.posts } as const) : blog
 
   return (
-    <div className="grid gap-10 md:grid-cols-2 md:gap-8">
+    <div className="flex flex-col gap-12">
       <Column title="최근 글" href="/blog" linkLabel="블로그 전체 보기">
         {whenReady(posts, (items) => (
           <ul className="flex flex-col gap-3">

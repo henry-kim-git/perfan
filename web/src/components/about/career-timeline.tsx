@@ -12,7 +12,7 @@ const CARD_WIDTH_REM = 26
 const MONTH_REM = 0.75
 
 const TRACK_OFFSET =
-  'pl-[calc(max(0px,(100vw_-_var(--container-wide))/2)_+_var(--spacing-gutter))] pr-gutter'
+  'pl-[max(var(--spacing-gutter),calc((100vw_-_var(--container-prose))/2))] pr-gutter'
 const FIT_CARD_PER_MONTH = 'touch:[--month:max(var(--month-base),calc(var(--card-width)/var(--shortest)))]'
 const BAR_FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-point'
 const CARD_REVEAL =

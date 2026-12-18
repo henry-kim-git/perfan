@@ -9,12 +9,12 @@ import { renderMarkdown } from '@/lib/content/render'
 export const metadata = { title: 'About | perfan' }
 
 const ILLUSTRATION_SIZE = 800
-const ILLUSTRATION_SIZES = '(max-width: 768px) 100vw, 640px'
-const LINK_STYLE = 'text-title font-semibold underline-offset-4 transition-colors hover:text-active hover:underline'
+const ILLUSTRATION_SIZES = '(max-width: 1280px) 256px, 480px'
+const STICKY = 'xl:sticky xl:top-[calc(var(--spacing-header)+2rem)]'
+const NARROW_COLUMN = 'mx-auto w-full max-w-prose'
+const LINK_STYLE = 'font-semibold underline-offset-4 transition-colors hover:text-active hover:underline'
 
-const numberLabel = (index: number) => String(index + 1).padStart(2, '0')
-
-function Illustration({ image, className = '' }: { image: AboutImage; className?: string }) {
+function Illustration({ image }: { image: AboutImage }) {
   return (
     <Image
       src={image.src}
@@ -22,36 +22,62 @@ function Illustration({ image, className = '' }: { image: AboutImage; className?
       width={ILLUSTRATION_SIZE}
       height={ILLUSTRATION_SIZE}
       sizes={ILLUSTRATION_SIZES}
-      className={`h-auto w-full ${className}`}
+      className="h-auto w-full max-w-64 xl:max-w-sm"
     />
   )
 }
 
-type SectionFrameProps = { id: string; number: string; title: string; children: ReactNode }
+type FrameProps = { labelledBy?: string; lead?: ReactNode; aside?: ReactNode; divided?: boolean; children: ReactNode }
 
-function SectionFrame({ id, number, title, children }: SectionFrameProps) {
+function Frame({ labelledBy, lead, aside, divided = true, children }: FrameProps) {
+  const divider = divided ? 'border-border' : 'border-transparent'
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-8 border-t border-border pt-6 md:gap-12">
-      <h2 id={id} className="flex items-baseline gap-4 text-heading font-semibold">
-        <span className="text-caption font-medium text-muted tabular-nums">{number}</span>
-        {title}
-      </h2>
-      {children}
+    <section
+      aria-labelledby={labelledBy}
+      className="mx-auto w-full max-w-tv px-gutter xl:grid xl:grid-cols-[1fr_minmax(0,var(--container-prose))_1fr] xl:gap-x-12"
+    >
+      {lead && (
+        <div className={`${NARROW_COLUMN} border-t ${divider} pt-6 xl:col-start-1 xl:row-start-1 xl:border-t-0`}>
+          <div className={`${STICKY} xl:text-right`}>{lead}</div>
+        </div>
+      )}
+      {aside && (
+        <div className={`${NARROW_COLUMN} pt-6 xl:col-start-3 xl:row-start-1`}>
+          <div className={STICKY}>{aside}</div>
+        </div>
+      )}
+      <div className={`${NARROW_COLUMN} pt-6 xl:col-start-2 xl:row-start-1 xl:border-t ${divider}`}>{children}</div>
     </section>
   )
 }
 
-type StoryProps = { id: string; number: string; section: AboutSection; imageFirst: boolean }
+type SectionProps = { id: string; number: string; title: string; aside?: ReactNode; children: ReactNode }
 
-async function Story({ id, number, section, imageFirst }: StoryProps) {
+function Section({ id, number, title, aside, children }: SectionProps) {
+  return (
+    <Frame
+      labelledBy={id}
+      aside={aside}
+      lead={
+        <h2 id={id} className="flex items-baseline gap-3 text-heading font-semibold xl:flex-col xl:items-end xl:gap-1 xl:text-title">
+          <span className="text-caption font-medium text-muted tabular-nums">{number}</span>
+          {title}
+        </h2>
+      }
+    >
+      {children}
+    </Frame>
+  )
+}
+
+type StoryProps = { id: string; number: string; section: AboutSection }
+
+async function Story({ id, number, section }: StoryProps) {
   const { content } = await renderMarkdown(section.body)
   return (
-    <SectionFrame id={id} number={number} title={section.title}>
-      <div className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
-        {section.image && <Illustration image={section.image} className={`max-w-lg justify-self-center ${imageFirst ? '' : 'md:order-2'}`} />}
-        <div className="prose w-full max-w-prose">{content}</div>
-      </div>
-    </SectionFrame>
+    <Section id={id} number={number} title={section.title} aside={section.image && <Illustration image={section.image} />}>
+      <div className="prose">{content}</div>
+    </Section>
   )
 }
 
@@ -73,47 +99,45 @@ export default async function AboutPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-col gap-section px-gutter py-10">
-      <section className="grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-16">
-        <div className="flex flex-col gap-8">
-          <h1 className="text-display">
-            {about.tagline.map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </h1>
-          <p className="max-w-prose text-muted">{about.intro}</p>
-        </div>
-        {about.portrait && <Illustration image={about.portrait} className="max-w-sm justify-self-end max-md:order-first max-md:max-w-48" />}
-      </section>
-
-      <Story id="story-heading" number="01" section={about.story} imageFirst />
-
-      <SectionFrame id="principles-heading" number="02" title="일하는 방식">
-        <ol className="grid gap-x-16 gap-y-10 md:grid-cols-2">
-          {about.principles.map((principle, index) => (
-            <li key={principle.title} className="flex flex-col gap-3">
-              <span className="text-caption font-medium text-point tabular-nums">{numberLabel(index)}</span>
-              <h3 className="text-title font-semibold">{principle.title}</h3>
-              <p className="text-muted">{principle.description}</p>
-            </li>
+    <main className="flex w-full flex-col gap-section py-10">
+      <div className="flex flex-col gap-8">
+        <h1 className="mx-auto w-full max-w-tv px-gutter text-display">
+          {about.tagline.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
           ))}
-        </ol>
-      </SectionFrame>
+        </h1>
+        <Frame divided={false} aside={about.portrait && <Illustration image={about.portrait} />}>
+          <p className="prose">{about.intro}</p>
+        </Frame>
+      </div>
 
-      <SectionFrame id="timeline-heading" number="03" title="지나온 길">
+      <Story id="story-heading" number="01" section={about.story} />
+
+      <Section id="principles-heading" number="02" title="일하는 방식">
+        <div className="prose">
+          {about.principles.map((principle) => (
+            <div key={principle.title}>
+              <h3>{principle.title}</h3>
+              <p>{principle.description}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="timeline-heading" number="03" title="지나온 길">
         <CareerTimeline careers={about.timeline} today={currentMonth()} />
-      </SectionFrame>
+      </Section>
 
-      <SectionFrame id="recent-heading" number="04" title="요즘">
+      <Section id="recent-heading" number="04" title="요즘">
         <RecentActivity />
-      </SectionFrame>
+      </Section>
 
-      <Story id="interests-heading" number="05" section={about.interests} imageFirst={false} />
+      <Story id="interests-heading" number="05" section={about.interests} />
 
       {about.links.length > 0 && (
-        <SectionFrame id="contact-heading" number="06" title="연락처">
+        <Section id="contact-heading" number="06" title="연락처">
           <ul className="flex flex-wrap gap-x-10 gap-y-3">
             {about.links.map((link) => (
               <li key={link.url}>
@@ -128,7 +152,7 @@ export default async function AboutPage() {
               </li>
             ))}
           </ul>
-        </SectionFrame>
+        </Section>
       )}
     </main>
   )
