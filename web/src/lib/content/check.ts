@@ -5,9 +5,9 @@ import remarkGfm from 'remark-gfm'
 import remarkParse from 'remark-parse'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
+import { ABOUT_FILE, ABOUT_SLUG, findAbout, isMailLink, type About, type AboutImage } from './about'
 import { findAssetByUrl, toAssetUrl } from './assets'
 import { defaultContentRoot, isValidSlug } from './paths'
-import { findOrderConflicts, findProject, readProjectEntries, type Project } from './portfolio'
 import { findPost, type Post } from './posts'
 import { renderMarkdown } from './render'
 
@@ -33,49 +33,70 @@ export async function findContentProblems(root = defaultContentRoot()) {
   if (!existsSync(directory)) {
     return [`${directory}: posts 폴더가 없습니다`]
   }
-  const [postProblems, portfolioProblems] = await Promise.all([
-    findFolderProblems(root, 'posts', '', (slug) => findPost(slug, root), findMarkdownProblems),
-    findFolderProblems(root, 'portfolio', 'portfolio/', (slug) => findProject(slug, root), findProjectProblems),
-  ])
-  return [...postProblems, ...portfolioProblems, ...findDuplicateOrderProblems(root)]
+  const [postProblems, aboutProblems] = await Promise.all([findPostProblems(root, directory), findAboutProblems(root)])
+  return [...postProblems, ...aboutProblems]
 }
 
-function findDuplicateOrderProblems(root: string) {
-  return findOrderConflicts(readProjectEntries(root)).map((problem) => `portfolio: ${problem}`)
-}
-
-async function findFolderProblems<T extends { body: string }>(
-  root: string,
-  folder: string,
-  labelPrefix: string,
-  find: (slug: string) => T | null,
-  findStructureProblems: (item: T, root: string) => string[],
-) {
-  const directory = path.join(root, folder)
-  if (!existsSync(directory)) {
-    return []
-  }
+async function findPostProblems(root: string, directory: string) {
   const files = readdirSync(directory).filter((file) => file.endsWith('.md'))
   const problems = await Promise.all(
     files.map(async (file) => {
-      const prefixed = (reason: string) =>
-        reason.startsWith(`${file}: `) ? `${labelPrefix}${reason}` : `${labelPrefix}${file}: ${reason}`
       const slug = path.basename(file, '.md')
       if (!isValidSlug(slug)) {
-        return [prefixed('slug(파일 이름)는 소문자 kebab 형식이어야 합니다')]
+        return [`${file}: slug(파일 이름)는 소문자 kebab 형식이어야 합니다`]
+      }
+      if (slug === ABOUT_SLUG) {
+        return [`${file}: slug ${ABOUT_SLUG}는 About 이미지 폴더(assets/${ABOUT_SLUG})와 겹쳐 쓸 수 없습니다`]
       }
       try {
-        const item = find(slug)!
+        const post = findPost(slug, root)!
         const source = readFileSync(path.join(directory, file), 'utf8')
-        const found = [...findForbiddenText(source), ...findStructureProblems(item, root)]
-        await renderMarkdown(item.body, root)
-        return found.map(prefixed)
+        const found = [...findForbiddenText(source), ...findMarkdownProblems(post, root)]
+        await renderMarkdown(post.body, root)
+        return found.map((reason) => `${file}: ${reason}`)
       } catch (error) {
-        return [prefixed(error instanceof Error ? error.message : String(error))]
+        const reason = error instanceof Error ? error.message : String(error)
+        return [reason.startsWith(`${file}: `) ? reason : `${file}: ${reason}`]
       }
     }),
   )
   return problems.flat()
+}
+
+async function findAboutProblems(root: string) {
+  const file = path.join(root, ABOUT_FILE)
+  if (!existsSync(file)) {
+    return []
+  }
+  try {
+    const about = findAbout(root)!
+    const found = [
+      ...findForbiddenText(withoutMailContacts(readFileSync(file, 'utf8'), about)),
+      ...findAboutProblemsOf(about, root),
+    ]
+    await Promise.all([about.story, about.interests].map((section) => renderMarkdown(section.body, root)))
+    return found.map((reason) => `${ABOUT_FILE}: ${reason}`)
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return [reason.startsWith(`${ABOUT_FILE}: `) ? reason : `${ABOUT_FILE}: ${reason}`]
+  }
+}
+
+function withoutMailContacts(source: string, about: About) {
+  return about.links
+    .filter(isMailLink)
+    .reduce((text, link) => text.split(link.url).join('').split(link.label).join(''), source)
+}
+
+function findAboutProblemsOf(about: About, root: string) {
+  const images = [about.contactImage, about.story.image, about.interests.image].filter((image): image is AboutImage => image !== null)
+  const imageProblems = images.flatMap((image) => {
+    const asset = findAssetByUrl(image.src.replace('/about-assets/', `/blog-assets/${ABOUT_SLUG}/`), root)
+    return asset ? [] : [`이미지 파일이 없거나 지원하지 않는 형식입니다: ${image.src.replace('/about-assets/', 'assets/about/')}`]
+  })
+  const bodyProblems = [about.story, about.interests].flatMap((section) => findAboutBodyProblems(section.body))
+  const leftover = about.body.trim() ? ['파일 본문은 쓰지 않습니다. 내용은 frontmatter의 story, interests에 씁니다'] : []
+  return [...new Set([...imageProblems, ...bodyProblems, ...leftover])]
 }
 
 function findForbiddenText(source: string) {
@@ -93,8 +114,8 @@ function findStructureProblem(node: Nodes) {
   return node.type === 'html' ? '원시 HTML은 화면에서 사라집니다' : null
 }
 
-function findProjectProblems(project: Project) {
-  const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(project.body)
+function findAboutBodyProblems(body: string) {
+  const tree: Root = unified().use(remarkParse).use(remarkGfm).parse(body)
   const problems: string[] = []
   visit(tree, (node) => {
     const problem = findStructureProblem(node)
@@ -102,10 +123,10 @@ function findProjectProblems(project: Project) {
       problems.push(problem)
     }
     if (node.type === 'image' || node.type === 'imageReference') {
-      problems.push('포트폴리오 본문에는 이미지를 쓸 수 없습니다')
+      problems.push('About 본문에는 이미지를 쓸 수 없습니다. 이미지는 image 필드에 씁니다')
     }
   })
-  return [...new Set(problems)]
+  return problems
 }
 
 function findPostStyleProblem(node: Nodes) {

@@ -78,17 +78,17 @@ export function MusicToolbar({ filter, years, view, onViewChange, onSelect, onSe
           options={[...SORT_OPTIONS]}
           onChange={(sort) => onSelect(musicHref({ ...filter, sort: sort as ReviewSort }))}
         />
-        {filter.tag && (
-          <Tag href={musicHref({ ...filter, tag: null })} active onSelect={() => onSelect(musicHref({ ...filter, tag: null }))}>
-            #{filter.tag} ×
-          </Tag>
-        )}
         <Select
           label="보기 방식"
           value={view}
           options={VIEW_OPTIONS}
           onChange={(mode) => onViewChange(mode as ViewMode)}
         />
+        {filter.tag && (
+          <Tag href={musicHref({ ...filter, tag: null })} active onSelect={() => onSelect(musicHref({ ...filter, tag: null }))}>
+            #{filter.tag} ×
+          </Tag>
+        )}
         </div>
       </div>
     </div>

@@ -4,14 +4,14 @@
 
 ```mermaid
 flowchart TD
-    Home["/ 랜딩<br/>소개 · 대표 프로젝트 3 · 최신 글 3 · 최근 평론 3"]
-    Portfolio["/portfolio<br/>프로젝트 4개 (정적 MD)"]
+    Home["/ 랜딩<br/>소개 · 최신 글 3 · 최근 평론 3"]
+    About["/about<br/>소개 · 일하는 방식 · 연혁 (정적 MD)"]
     BlogList["/blog<br/>글 목록 · 태그 필터"]
     BlogPost["/blog/[slug]<br/>본문 · 목차 · 이전/다음"]
     Music["/music<br/>평론 카드"]
     NotFound["404"]
 
-    Home --> Portfolio
+    Home --> About
     Home --> BlogList
     Home -->|최신 글| BlogPost
     Home --> Music
@@ -48,7 +48,7 @@ flowchart TD
 | 화면 | 사용 API |
 |---|---|
 | `/` | `GET /api/home`, `GET /api/posts/visible` |
-| `/portfolio` | 없음 (정적) |
+| `/about` | 없음 (정적) |
 | `/blog`, `/blog/[slug]` | `GET /api/posts/visible` (본문은 MD) |
 | `/music` | `GET /api/music/reviews`, `GET /api/music/reviews/{id}` |
 | `/admin/login` | `GET /api/auth/oauth2/authorization/google`, `GET /api/auth/me` |

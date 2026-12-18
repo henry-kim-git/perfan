@@ -32,6 +32,7 @@
 
   --spacing-gutter: clamp(1rem, 0.4rem + 3vw, 6rem);
   --spacing-section: clamp(4rem, 2rem + 8vw, 14rem);
+  --spacing-chapter: clamp(3rem, 2rem + 3vw, 6.5rem);
 
   --text-caption: clamp(0.75rem, 0.7rem + 0.12vw, 1rem);
   --text-caption--line-height: 1.4;
@@ -142,6 +143,8 @@
   margin-inline: auto;
   padding-inline: var(--spacing-gutter);
 }
+
+@custom-variant touch (@media (hover: none));
 
 @utility scrollbar-none {
   scrollbar-width: none;
