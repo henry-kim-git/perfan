@@ -20,7 +20,7 @@ export function AlbumRow({ review, onArtistSelect, onTagSelect }: { review: Revi
           <ArtistLink name={review.target.artistName} onSelect={onArtistSelect} />
           <ReviewTitle review={review} className="line-clamp-1 text-body" />
           <ReleaseInfo review={review} />
-          <ReviewTags tags={review.tags} onSelect={onTagSelect} className="flex-nowrap overflow-hidden py-px" />
+          <ReviewTags tags={review.tags} onSelect={onTagSelect} className="hidden flex-nowrap overflow-hidden py-px md:flex" />
         </div>
         <span className="z-[1] ml-auto shrink-0">
           <ScoreBadge rating={review.rating} />
