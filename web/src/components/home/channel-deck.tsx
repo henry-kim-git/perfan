@@ -11,6 +11,7 @@ import {
   expandedRing,
   frameRadius,
   radiusFromClip,
+  scaleFromTransform,
   shouldIntercept,
   type FrameSnapshot,
 } from '@/lib/channel-transition'
@@ -21,12 +22,12 @@ import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES }
 
 const ENTRY_FADE_MS = 600
 const ENTRY_FADE_EASE = 'inOutSine'
-const ENTRY_ZOOM_MS = 1800
+const ENTRY_ZOOM_MS = 1100
 const ENTRY_ZOOM_EASE = 'outCubic'
 const ENTRY_ZOOM_FROM = 1.15
 const DESKTOP_QUERY = '(min-width: 64rem)'
 const HOVER_QUERY = '(hover: hover)'
-const ENTRY_STAGGER_MS = 120
+const ENTRY_STAGGER_MS = 80
 const LINE_DELAY_BASE_MS = 150
 const LINE_DELAY_STEP_MS = 90
 const SQUARE_WAIT_MS = 1500
@@ -92,7 +93,7 @@ function enter(reveal: HTMLElement, delay: number) {
       })
     : null
   const animations = zoom ? [fade, zoom] : [fade]
-  return { animations, finished: Promise.all(animations.map((animation) => animation.then(() => undefined))) }
+  return { animations, faded: fade.then(() => undefined) }
 }
 
 function setArchWithoutTransition(frame: HTMLElement, radius: number) {
@@ -107,7 +108,8 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
   const glass = frame.querySelector<HTMLElement>('[data-glass]')
   const viewportBox = frame.querySelector<HTMLElement>('[data-window]')
   const dim = frame.querySelector<HTMLElement>('[data-veil-dim]')
-  if (!glass || !viewportBox || !dim) return null
+  const image = viewportBox?.querySelector<HTMLElement>('img')
+  if (!glass || !viewportBox || !dim || !image) return null
   const frameRect = frame.getBoundingClientRect()
   const windowRect = viewportBox.getBoundingClientRect()
   const ring = glass.getBoundingClientRect().left - frameRect.left
@@ -117,6 +119,7 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
     ring,
     ringEnd: expandedRing(frameRect, windowRect, ring),
     dim: Number(getComputedStyle(dim).opacity),
+    zoom: scaleFromTransform(getComputedStyle(image).transform),
     lineTranslates: Array.from(frame.querySelectorAll('[data-veil-line]'), (line) => getComputedStyle(line).translate),
   }
 }
@@ -194,7 +197,7 @@ export function ChannelDeck() {
       if (cancelled) return
       const entries = reveals.map((reveal, index) => enter(reveal, index * ENTRY_STAGGER_MS))
       entries.forEach((entry) => running.push(...entry.animations))
-      await Promise.all(entries.map((entry) => entry.finished))
+      await Promise.all(entries.map((entry) => entry.faded))
       if (!cancelled) setEntering(false)
     }
 
@@ -227,6 +230,7 @@ export function ChannelDeck() {
                         src={channel.banner}
                         alt=""
                         fill
+                        preload
                         sizes={FULL_BLEED_SIZES}
                         className="object-cover"
                         style={{ objectPosition: channel.bannerPosition }}

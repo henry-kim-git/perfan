@@ -13,14 +13,15 @@ import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
-const GLINT_MS = 700
+const VEIL_FADE_MS = 700
+const EXPAND_AT_MS = 200
+const EXPAND_MS = 950
+const GLINT_MS = EXPAND_AT_MS + EXPAND_MS
 const GLINT_ANGLE = '225deg'
 const GLINT_BACKGROUND = `linear-gradient(${GLINT_ANGLE}, transparent 40%, rgb(255 255 255 / 0.7) 50%, transparent 60%)`
 const GLINT_SIZE = '300% 300%'
 const GLINT_FROM = '0% 100%'
 const GLINT_TO = '100% 0%'
-const EXPAND_AT_MS = 200
-const EXPAND_MS = 950
 const PUSH_AT_PROGRESS = 0.92
 const BANNER_WAIT_MS = 4000
 const MORPH_MS = 800
@@ -107,6 +108,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
   const windowRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
   const veilRef = useRef<HTMLDivElement>(null)
+  const dimRef = useRef<HTMLSpanElement>(null)
   const glintRef = useRef<HTMLDivElement>(null)
   const depthRef = useRef<HTMLSpanElement>(null)
 
@@ -129,11 +131,13 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     const imageWindow = windowRef.current
     const image = imageRef.current
     const veil = veilRef.current
+    const dim = dimRef.current
     const glint = glintRef.current
     const depth = depthRef.current
-    if (!departure || !root || !frameBox || !band || !imageWindow || !image || !veil || !glint || !depth) return
+    if (!departure || !root || !frameBox || !band || !imageWindow || !image || !veil || !dim || !glint || !depth) return
     const { channel, frame } = departure
     const { from, ring, ringEnd } = frame
+    const overlayImage = image.querySelector<HTMLElement>('img')
     let cancelled = false
     let bannerText: HTMLElement[] = []
     let bannerImage: HTMLElement | null = null
@@ -149,7 +153,20 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
 
     const run = async () => {
       play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: GLINT_MS, ease: 'inOutSine' }))
-      play(animate(veil, { opacity: [1, 0], duration: GLINT_MS, ease: 'inOutSine' }))
+      play(animate(veil, { opacity: [1, 0], duration: VEIL_FADE_MS, ease: 'inOutSine' }))
+      if (frame.zoom !== 1 && overlayImage) {
+        play(
+          animate(overlayImage, {
+            scale: [frame.zoom, 1],
+            duration: EXPAND_MS,
+            ease: 'outCubic',
+            onComplete: () => {
+              overlayImage.style.transform = ''
+            },
+          }),
+        )
+      }
+      play(animate(dim, { opacity: [frame.dim, 0], duration: EXPAND_AT_MS, ease: 'outSine' }))
       await finished((resolve) =>
         createTimeline({ onComplete: resolve })
           .add(frameBox, {
@@ -265,7 +282,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
               <div className={VIEWPORT_WINDOW}>
                 <div className="absolute overflow-hidden" style={veilBoxStyle(departure.frame)}>
                   <div ref={veilRef} className="absolute inset-0">
-                    <span className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
+                    <span ref={dimRef} className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
                     <span className={GLASS_SHEEN} />
                     <div className={VEIL_LINES}>
                       {departure.channel.lines.map((line, index) => (
@@ -277,13 +294,13 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
                       ))}
                     </div>
                   </div>
-                  <div
-                    ref={glintRef}
-                    className="absolute inset-0"
-                    style={{ backgroundImage: GLINT_BACKGROUND, backgroundSize: GLINT_SIZE, backgroundPosition: GLINT_FROM }}
-                  />
                 </div>
               </div>
+              <div
+                ref={glintRef}
+                className="absolute inset-0"
+                style={{ backgroundImage: GLINT_BACKGROUND, backgroundSize: GLINT_SIZE, backgroundPosition: GLINT_FROM }}
+              />
               <span ref={depthRef} className="glass-depth" />
             </div>
           </div>

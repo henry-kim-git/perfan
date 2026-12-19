@@ -7,6 +7,7 @@ import {
   frameRadius,
   isScrollKey,
   radiusFromClip,
+  scaleFromTransform,
   shouldIntercept,
 } from './channel-transition'
 
@@ -36,6 +37,18 @@ describe('radiusFromClip', () => {
   test('inset이 아니면 fallback', () => {
     expect(radiusFromClip('none', 50)).toBe(50)
     expect(radiusFromClip('', 50)).toBe(50)
+  })
+})
+
+describe('scaleFromTransform', () => {
+  test('computed matrix의 가로 배율을 읽는다', () => {
+    expect(scaleFromTransform('matrix(1.05, 0, 0, 1.05, 0, 0)')).toBe(1.05)
+    expect(scaleFromTransform('matrix3d(1.2, 0, 0, 0, 0, 1.2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)')).toBe(1.2)
+  })
+
+  test('transform이 없으면 배율 1', () => {
+    expect(scaleFromTransform('none')).toBe(1)
+    expect(scaleFromTransform('')).toBe(1)
   })
 })
 

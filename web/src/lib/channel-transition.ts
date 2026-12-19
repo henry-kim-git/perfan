@@ -2,9 +2,17 @@ export type PanelRect = { top: number; left: number; right: number; bottom: numb
 export type ClickLike = { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
 export type ClipStart = { top: number; right: number; bottom: number; left: number; radius: number }
 export type BannerTarget = { top: number; height: number; left: number; right: number }
-export type FrameSnapshot = { from: ClipStart; ring: number; ringEnd: number; dim: number; lineTranslates: string[] }
+export type FrameSnapshot = {
+  from: ClipStart
+  ring: number
+  ringEnd: number
+  dim: number
+  zoom: number
+  lineTranslates: string[]
+}
 
 const ROUND_RADIUS = /round\s+(-?\d*\.?\d+)px/
+const MATRIX_SCALE = /^matrix(?:3d)?\(\s*(-?\d*\.?\d+(?:e-?\d+)?)/
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
 
 const STACKED_RADIUS_RATIO = 0.16
@@ -22,6 +30,11 @@ export function radiusFromClip(clipPath: string, fallback: number) {
   const match = ROUND_RADIUS.exec(clipPath)
   if (match) return Number(match[1])
   return clipPath.startsWith('inset(') ? 0 : fallback
+}
+
+export function scaleFromTransform(transform: string) {
+  const match = MATRIX_SCALE.exec(transform)
+  return match ? Number(match[1]) : 1
 }
 
 export function clipFromRect(rect: PanelRect, container: PanelRect, radius: number): ClipStart {
