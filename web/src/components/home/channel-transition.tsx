@@ -184,6 +184,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         bannerImage = banner.querySelector<HTMLElement>('[data-page-banner-image]')
         bannerText.forEach((element) => {
           element.style.opacity = '0'
+          element.style.willChange = 'transform, opacity'
         })
         if (bannerImage) bannerImage.style.opacity = '0'
         const box = root.getBoundingClientRect()
@@ -218,7 +219,12 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
             delay: stagger(TEXT_STAGGER_MS),
             duration: TEXT_MS,
             ease: 'outExpo',
-            onComplete: resolve,
+            onComplete: () => {
+              bannerText.forEach((element) => {
+                element.style.willChange = ''
+              })
+              resolve()
+            },
           }),
         )
         if (cancelled) return
@@ -233,6 +239,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       bannerText.forEach((element) => {
         element.style.opacity = ''
         element.style.transform = ''
+        element.style.willChange = ''
       })
       if (bannerImage) bannerImage.style.opacity = ''
       unlockScroll()

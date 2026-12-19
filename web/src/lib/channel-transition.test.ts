@@ -4,10 +4,9 @@ import {
   bannerTarget,
   clipFromRect,
   expandedRing,
-  innerArchRadius,
+  frameRadius,
   isScrollKey,
   radiusFromClip,
-  revealClip,
   shouldIntercept,
 } from './channel-transition'
 
@@ -66,8 +65,12 @@ describe('isScrollKey', () => {
 })
 
 describe('bannerTarget', () => {
-  test('배너 rect를 컨테이너 기준 정수 top·height·left·right로 바꾼다', () => {
-    expect(bannerTarget({ top: 20.4, left: 0, right: 1000, bottom: 354 }, CONTAINER)).toEqual({ top: 20, height: 334, left: 0, right: 0 })
+  test('배너 rect를 컨테이너 기준 top·height·left·right로 바꾼다', () => {
+    expect(bannerTarget({ top: 20, left: 0, right: 1000, bottom: 354 }, CONTAINER)).toEqual({ top: 20, height: 334, left: 0, right: 0 })
+  })
+
+  test('소수 픽셀 배너도 반올림하지 않고 그대로 따라간다', () => {
+    expect(bannerTarget({ top: 61, left: -3, right: 1003, bottom: 682.5 }, CONTAINER)).toEqual({ top: 61, height: 621.5, left: -3, right: -3 })
   })
 
   test('화면 위로 나간 top은 0으로 자른다', () => {
@@ -79,15 +82,20 @@ describe('bannerTarget', () => {
   })
 })
 
-describe('innerArchRadius', () => {
-  const frame = { top: 100, left: 50, right: 450, bottom: 900 }
+describe('frameRadius', () => {
+  const wide = { top: 0, left: 0, right: 600, bottom: 150 }
 
-  test('프레임 반경에서 유리 안쪽 여백만큼 뺀다', () => {
-    expect(innerArchRadius(frame, { top: 112, left: 62, right: 438, bottom: 888 })).toBe(188)
+  test('가로 배치는 아치 반경 그대로', () => {
+    expect(frameRadius({ top: 100, left: 50, right: 250, bottom: 700 }, false)).toBe(100)
+    expect(frameRadius(wide, false)).toBe(150)
   })
 
-  test('여백이 반경보다 크면 0', () => {
-    expect(innerArchRadius({ top: 0, left: 0, right: 40, bottom: 10 }, { top: 12, left: 12, right: 28, bottom: -2 })).toBe(0)
+  test('세로로 쌓인 가로형 액자는 높이의 16%만 둥글게', () => {
+    expect(frameRadius(wide, true)).toBe(24)
+  })
+
+  test('쌓인 액자도 아치 반경보다 커지지 않는다', () => {
+    expect(frameRadius({ top: 0, left: 0, right: 40, bottom: 300 }, true)).toBe(20)
   })
 })
 
@@ -101,20 +109,6 @@ describe('expandedRing', () => {
 
   test('프레임이 창과 같으면 두께 그대로', () => {
     expect(expandedRing(frame, frame, 12)).toBe(12)
-  })
-})
-
-describe('revealClip', () => {
-  test('아무것도 안 보이는 시작은 전부 가리고 세로 반경 0', () => {
-    expect(revealClip(120, 0)).toBe('inset(100% 0px 0px 0px round 120px 120px 0px 0px / 0px 0px 0px 0px)')
-  })
-
-  test('다 드러난 끝은 아치 반경 그대로', () => {
-    expect(revealClip(120, 1)).toBe('inset(0% 0px 0px 0px round 120px 120px 0px 0px / 120px 120px 0px 0px)')
-  })
-
-  test('가로 반경은 고정이고 세로 반경만 드러난 만큼 커진다', () => {
-    expect(revealClip(100, 0.5)).toBe('inset(50% 0px 0px 0px round 100px 100px 0px 0px / 50px 50px 0px 0px)')
   })
 })
 

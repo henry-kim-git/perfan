@@ -70,6 +70,7 @@
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-gentle: cubic-bezier(0.45, 0, 0.2, 1);
 
   --animate-shimmer: shimmer 1.4s linear infinite;
   --animate-progress: progress 1.2s ease-in-out infinite;
@@ -172,7 +173,7 @@
     var(--color-gold) 72%,
     var(--color-gold-deep) 100%
   );
-  transition: --frame-radius 900ms var(--ease-soft);
+  transition: --frame-radius 1400ms var(--ease-gentle);
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

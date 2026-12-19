@@ -6,8 +6,7 @@ const EXPAND =
   'inline-grid shrink-0 grid-cols-[0fr] transition-[grid-template-columns] duration-500 ease-soft group-hover/logo:grid-cols-[1fr] group-focus-visible/logo:grid-cols-[1fr] motion-reduce:transition-none'
 const LETTER =
   'inline-block translate-y-[70%] opacity-0 transition-[translate,opacity] duration-500 ease-soft group-hover/logo:translate-y-0 group-hover/logo:opacity-100 group-hover/logo:[transition-delay:var(--delay)] group-focus-visible/logo:translate-y-0 group-focus-visible/logo:opacity-100 group-focus-visible/logo:[transition-delay:var(--delay)] motion-reduce:transition-none'
-const PLAN =
-  'inline-flex shrink-0 text-active transition-[font-weight,letter-spacing] duration-500 ease-soft group-hover/logo:[font-weight:250] group-hover/logo:[letter-spacing:-0.01em] group-focus-visible/logo:[font-weight:250] group-focus-visible/logo:[letter-spacing:-0.01em] motion-reduce:transition-none'
+const PLAN = 'inline-flex shrink-0 text-active [font-weight:250] [letter-spacing:-0.01em]'
 const LETTER_STEP_MS = 45
 
 function Unfold({ text, offset, plus = false }: { text: string; offset: number; plus?: boolean }) {
@@ -29,8 +28,9 @@ function Unfold({ text, offset, plus = false }: { text: string; offset: number; 
 export function LogoMark() {
   return (
     <Link href="/" aria-label="perfan 홈" className="group/logo relative col-start-2 block">
-      <span aria-hidden className={`invisible block ${LOGO_TYPE}`}>
-        PERFAN
+      <span aria-hidden className={`invisible flex ${LOGO_TYPE}`}>
+        <span>PERF</span>
+        <span className={PLAN}>AN</span>
       </span>
       <span aria-hidden className={`absolute inset-0 flex items-center justify-center ${LOGO_TYPE}`}>
         <span className="shrink-0">PERF</span>

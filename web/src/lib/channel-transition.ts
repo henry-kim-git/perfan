@@ -7,8 +7,15 @@ export type FrameSnapshot = { from: ClipStart; ring: number; ringEnd: number; di
 const ROUND_RADIUS = /round\s+(-?\d*\.?\d+)px/
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
 
+const STACKED_RADIUS_RATIO = 0.16
+
 export function archRadius(rect: PanelRect) {
   return Math.min((rect.right - rect.left) / 2, rect.bottom - rect.top)
+}
+
+export function frameRadius(rect: PanelRect, stacked: boolean) {
+  if (!stacked) return archRadius(rect)
+  return Math.min(archRadius(rect), Math.round((rect.bottom - rect.top) * STACKED_RADIUS_RATIO))
 }
 
 export function radiusFromClip(clipPath: string, fallback: number) {
@@ -29,27 +36,17 @@ export function clipFromRect(rect: PanelRect, container: PanelRect, radius: numb
 
 export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarget {
   return {
-    top: Math.max(0, Math.round(rect.top - container.top)),
-    height: Math.round(rect.bottom - rect.top),
-    left: Math.round(rect.left - container.left),
-    right: Math.round(container.right - rect.right),
+    top: Math.max(0, rect.top - container.top),
+    height: rect.bottom - rect.top,
+    left: rect.left - container.left,
+    right: container.right - rect.right,
   }
-}
-
-export function innerArchRadius(frame: PanelRect, glass: PanelRect) {
-  return Math.max(0, archRadius(frame) - (glass.left - frame.left))
 }
 
 export function expandedRing(frame: PanelRect, container: PanelRect, ring: number) {
   const scaleX = (container.right - container.left) / (frame.right - frame.left)
   const scaleY = (container.bottom - container.top) / (frame.bottom - frame.top)
   return ring * Math.max(scaleX, scaleY)
-}
-
-export function revealClip(radius: number, visible: number) {
-  const hidden = Math.round((1 - visible) * 100)
-  const rise = radius * visible
-  return `inset(${hidden}% 0px 0px 0px round ${radius}px ${radius}px 0px 0px / ${rise}px ${rise}px 0px 0px)`
 }
 
 export function shouldIntercept(click: ClickLike) {

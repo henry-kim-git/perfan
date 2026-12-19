@@ -5,14 +5,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
+import { cubicBezier } from 'animejs/easings/cubic-bezier'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
 import {
-  archRadius,
   clipFromRect,
   expandedRing,
-  innerArchRadius,
+  frameRadius,
   radiusFromClip,
-  revealClip,
   shouldIntercept,
   type FrameSnapshot,
 } from '@/lib/channel-transition'
@@ -20,7 +19,11 @@ import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion
 import { useChannelTransition } from './channel-transition'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
-const ENTRY_DURATION_MS = 1100
+const ENTRY_DURATION_MS = 1300
+const ENTRY_EASE = cubicBezier(0.25, 0.4, 0.1, 1)
+const REVEAL_FROM = 'inset(100% 0px 0px 0px)'
+const REVEAL_TO = 'inset(0% 0px 0px 0px)'
+const DESKTOP_QUERY = '(min-width: 64rem)'
 const ENTRY_STAGGER_MS = 120
 const LINE_DELAY_BASE_MS = 250
 const LINE_DELAY_STEP_MS = 130
@@ -34,6 +37,10 @@ const REVEAL_ON_HOVER =
   'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:opacity-100'
 const LINE_REVEAL =
   'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
+
+function isStacked() {
+  return !window.matchMedia(DESKTOP_QUERY).matches
+}
 
 function setArchWithoutTransition(frame: HTMLElement, radius: number) {
   frame.setAttribute(ARCH_SIZING_ATTRIBUTE, '')
@@ -51,7 +58,7 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
   const frameRect = frame.getBoundingClientRect()
   const windowRect = viewportBox.getBoundingClientRect()
   const ring = glass.getBoundingClientRect().left - frameRect.left
-  const radius = radiusFromClip(getComputedStyle(frame).clipPath, archRadius(frameRect))
+  const radius = radiusFromClip(getComputedStyle(frame).clipPath, frameRadius(frameRect, isStacked()))
   return {
     from: clipFromRect(frameRect, windowRect, radius),
     ring,
@@ -102,7 +109,7 @@ export function ChannelDeck() {
     if (!deck) return
     const observer = new ResizeObserver((entries) => {
       entries.forEach(({ target, contentRect }) => {
-        const radius = archRadius({ top: 0, left: 0, right: contentRect.width, bottom: contentRect.height })
+        const radius = frameRadius({ top: 0, left: 0, right: contentRect.width, bottom: contentRect.height }, isStacked())
         setArchWithoutTransition(target as HTMLElement, radius)
       })
     })
@@ -115,15 +122,12 @@ export function ChannelDeck() {
     if (!deck || reduced) return
     const reveals = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'))
     const animations = reveals.map((reveal, index) => {
-      const frame = reveal.closest('[data-frame]')
-      const glass = reveal.closest('[data-glass]')
-      const radius = frame && glass ? innerArchRadius(frame.getBoundingClientRect(), glass.getBoundingClientRect()) : 0
       const last = index === reveals.length - 1
       return animate(reveal, {
-        clipPath: [revealClip(radius, 0), revealClip(radius, 1)],
+        clipPath: [REVEAL_FROM, REVEAL_TO],
         delay: index * ENTRY_STAGGER_MS,
         duration: ENTRY_DURATION_MS,
-        ease: 'outExpo',
+        ease: ENTRY_EASE,
         onComplete: () => {
           reveal.style.clipPath = 'none'
           if (last) setEntering(false)
