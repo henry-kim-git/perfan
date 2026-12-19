@@ -71,18 +71,10 @@ describe('About 로더', () => {
     expect(findAbout(root)?.timeline[0]).toMatchObject({ start: { year: 2023, month: 3 }, end: { year: 2023, month: 3 } })
   })
 
-  test('연락처 그림과 링크는 없어도 된다', () => {
+  test('링크는 없어도 된다', () => {
     const root = createContentRoot({ 'about.md': file((data) => delete data.links) })
 
-    expect(findAbout(root)).toMatchObject({ contactImage: null, links: [] })
-  })
-
-  test('연락처 그림은 About 에셋 주소로 바꾼다', () => {
-    const root = createContentRoot({
-      'about.md': file((data) => (data.contactImage = { src: '../assets/about/contact.png', alt: '종이비행기' })),
-    })
-
-    expect(findAbout(root)?.contactImage).toEqual({ src: '/about-assets/contact.png', alt: '종이비행기' })
+    expect(findAbout(root)).toMatchObject({ links: [] })
   })
 
   test('파일이 없으면 null이다', () => {
@@ -101,7 +93,6 @@ describe('About 로더', () => {
     ['관심사 제목 누락', (data: Record<string, unknown>) => delete (data.interests as Record<string, unknown>).title, /about\.md.*interests\.title/],
     ['이미지 alt 누락', (data: Record<string, unknown>) => delete ((data.story as Record<string, unknown>).image as Record<string, unknown>).alt, /about\.md.*story\.image\.alt/],
     ['이미지 경로 형식 오류', (data: Record<string, unknown>) => ((data.story as Record<string, unknown>).image = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*story\.image\.src/],
-    ['연락처 그림 경로 형식 오류', (data: Record<string, unknown>) => (data.contactImage = { src: '../assets/other/a.png', alt: 'x' }), /about\.md.*contactImage\.src/],
     ['원칙 필드 누락', (data: Record<string, unknown>) => (data.principles = [{ title: '제목' }]), /about\.md.*principles\[0\]\.description/],
     ['연혁 필드 누락', (data: Record<string, unknown>) => (data.timeline = [{ company: 'a', period: 'b', description: 'c' }]), /about\.md.*timeline\[0\]\.role/],
     ['기간에 월이 없음', withPeriod('2024 ~ 현재'), /about\.md.*timeline\[0\]\.period/],

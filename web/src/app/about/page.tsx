@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { CareerTimeline } from '@/components/about/career-timeline'
 import { RecentActivity } from '@/components/about/recent-activity'
 import { PageBanner } from '@/components/ui/page-banner'
-import { findAbout, isMailLink, type AboutImage, type AboutSection } from '@/lib/content/about'
+import { findAbout, type AboutImage, type AboutSection } from '@/lib/content/about'
 import { renderMarkdown } from '@/lib/content/render'
 
 export const metadata = { title: 'About | perfan' }
@@ -15,7 +15,6 @@ const ILLUSTRATION_SIZES = '(max-width: 1280px) 256px, 480px'
 const ASIDE_ILLUSTRATION = 'max-w-64 xl:max-w-sm'
 const STICKY = 'xl:sticky xl:top-[calc(var(--spacing-header)+2rem)]'
 const NARROW_COLUMN = 'mx-auto w-full max-w-prose'
-const LINK_STYLE = 'font-semibold underline-offset-4 transition-colors hover:text-active hover:underline'
 
 function Illustration({ image, className = ASIDE_ILLUSTRATION }: { image: AboutImage; className?: string }) {
   return (
@@ -152,31 +151,6 @@ export default async function AboutPage() {
       <Section id="recent-heading" number="05" title="요즘">
         <RecentActivity />
       </Section>
-
-      {about.links.length > 0 && (
-        <Section
-          id="contact-heading"
-          number="06"
-          title="연락처"
-          aside={about.contactImage && <Illustration image={about.contactImage} />}
-          asideAfter
-        >
-          <ul className="flex flex-wrap gap-x-10 gap-y-3">
-            {about.links.map((link) => (
-              <li key={link.url}>
-                <a
-                  href={link.url}
-                  {...(isMailLink(link) ? {} : { target: '_blank' })}
-                  rel="noopener noreferrer"
-                  className={LINK_STYLE}
-                >
-                  {link.label} ↗
-                </a>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
     </main>
   )
 }

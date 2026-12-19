@@ -8,9 +8,6 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg">
       <div className="mx-auto grid max-w-tv grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter h-header">
-        <ChromeGate>
-          <p className="text-caption hidden text-muted md:block">FrontEnd Developer</p>
-        </ChromeGate>
         <LogoMark />
         <ChromeGate>
           <nav aria-label="주 메뉴" className="col-start-3 hidden justify-end gap-8 lg:flex">
