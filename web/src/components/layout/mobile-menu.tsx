@@ -50,8 +50,8 @@ export function MobileMenu() {
           </button>
         </div>
         <nav aria-label="주 메뉴" className="flex flex-1 flex-col justify-center gap-6">
-          {NAV_ITEMS.map((item, index) => (
-            <NavLink key={item.href} {...item} index={index} large onNavigate={() => setOpen(false)} />
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.href} {...item} large onNavigate={() => setOpen(false)} />
           ))}
         </nav>
       </div>

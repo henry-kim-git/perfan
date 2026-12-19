@@ -11,8 +11,8 @@ export function SiteHeader() {
         <LogoMark />
         <ChromeGate>
           <nav aria-label="주 메뉴" className="col-start-3 hidden justify-end gap-8 lg:flex">
-            {NAV_ITEMS.map((item, index) => (
-              <NavLink key={item.href} {...item} index={index} />
+            {NAV_ITEMS.map((item) => (
+              <NavLink key={item.href} {...item} />
             ))}
           </nav>
           <div className="col-start-3 row-start-1 lg:hidden">
