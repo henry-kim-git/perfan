@@ -8,9 +8,9 @@ import { createTimeline } from 'animejs/timeline'
 import { stagger } from 'animejs/utils'
 import { BANNER_MASK } from '@/lib/banner'
 import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
-import { bannerTarget, isScrollKey, type ClipStart, type FrameSnapshot } from '@/lib/channel-transition'
+import { bannerTarget, isScrollKey, type FrameSnapshot } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
-import { GLASS_SHADOW, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
 const GLINT_MS = 700
 const GLINT_ANGLE = '225deg'
@@ -20,7 +20,6 @@ const GLINT_FROM = '0% 100%'
 const GLINT_TO = '100% 0%'
 const EXPAND_AT_MS = 200
 const EXPAND_MS = 950
-const RADIUS_MS = 800
 const PUSH_AT_PROGRESS = 0.92
 const BANNER_WAIT_MS = 4000
 const IMAGE_WAIT_MS = 2000
@@ -42,14 +41,25 @@ export function useChannelTransition() {
   return value
 }
 
-function clipVars({ top, right, bottom, left, radius }: ClipStart) {
+function frameStyle({ from, ring }: FrameSnapshot) {
   return {
-    '--clip-top': `${top}px`,
-    '--clip-right': `${right}px`,
-    '--clip-bottom': `${bottom}px`,
-    '--clip-left': `${left}px`,
-    '--clip-radius': `${radius}px`,
+    top: from.top,
+    right: from.right,
+    bottom: from.bottom,
+    left: from.left,
+    transition: 'none',
+    '--arch': `${from.radius}px`,
+    '--spacing-frame': `${ring}px`,
   } as CSSProperties
+}
+
+function veilBoxStyle({ from, ring }: FrameSnapshot) {
+  return {
+    top: from.top + ring,
+    right: from.right + ring,
+    bottom: from.bottom + ring,
+    left: from.left + ring,
+  }
 }
 
 function untilBanner(href: string) {
@@ -99,9 +109,13 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
   const reduced = usePrefersReducedMotion()
   const [departure, setDeparture] = useState<Departure | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const bandRef = useRef<HTMLSpanElement>(null)
+  const windowRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
   const veilRef = useRef<HTMLDivElement>(null)
   const glintRef = useRef<HTMLDivElement>(null)
+  const depthRef = useRef<HTMLSpanElement>(null)
 
   const depart = useCallback(
     (channel: Channel, frame: FrameSnapshot) => {
@@ -117,12 +131,16 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
 
   useEffect(() => {
     const root = rootRef.current
+    const frameBox = frameRef.current
+    const band = bandRef.current
+    const imageWindow = windowRef.current
     const image = imageRef.current
     const veil = veilRef.current
     const glint = glintRef.current
-    if (!departure || !root || !image || !veil || !glint) return
+    const depth = depthRef.current
+    if (!departure || !root || !frameBox || !band || !imageWindow || !image || !veil || !glint || !depth) return
     const { channel, frame } = departure
-    const { from } = frame
+    const { from, ring, ringEnd } = frame
     let cancelled = false
     let bannerText: HTMLElement[] = []
     let bannerImage: HTMLElement | null = null
@@ -141,20 +159,24 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       play(animate(veil, { opacity: [1, 0], duration: GLINT_MS, ease: 'inOutSine' }))
       await finished((resolve) =>
         createTimeline({ onComplete: resolve })
-          .add(root, {
-            '--clip-top': [`${from.top}px`, '0px'],
-            '--clip-right': [`${from.right}px`, '0px'],
-            '--clip-bottom': [`${from.bottom}px`, '0px'],
-            '--clip-left': [`${from.left}px`, '0px'],
+          .add(frameBox, {
+            top: [`${from.top}px`, `${-ringEnd}px`],
+            right: [`${from.right}px`, `${-ringEnd}px`],
+            bottom: [`${from.bottom}px`, `${-ringEnd}px`],
+            left: [`${from.left}px`, `${-ringEnd}px`],
+            '--spacing-frame': [`${ring}px`, `${ringEnd}px`],
+            '--arch': [`${from.radius}px`, `${ringEnd}px`],
             duration: EXPAND_MS,
             ease: 'inOutCubic',
           }, EXPAND_AT_MS)
-          .add(root, { '--clip-radius': [`${from.radius}px`, '0px'], duration: RADIUS_MS, ease: 'inOutCubic' }, EXPAND_AT_MS)
+          .add(depth, { opacity: [1, 0], duration: EXPAND_MS, ease: 'inQuad' }, EXPAND_AT_MS)
           .call(() => {
             if (!cancelled) router.push(channel.href)
           }, EXPAND_AT_MS + EXPAND_MS * PUSH_AT_PROGRESS),
       )
       if (cancelled) return
+      frameBox.style.backgroundImage = 'none'
+      band.style.display = 'none'
       const banner = await untilBanner(channel.href)
       if (cancelled) return
       if (banner) {
@@ -169,7 +191,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         const ready = imageReady(banner.querySelector('img'))
         await finished((resolve) =>
           createTimeline({ onComplete: resolve })
-            .add(root, {
+            .add(imageWindow, {
               top: ['0px', `${target.top}px`],
               height: [`${box.height}px`, `${target.height}px`],
               left: ['0px', `${target.left}px`],
@@ -223,51 +245,47 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     <ChannelTransitionContext.Provider value={value}>
       {children}
       {departure && (
-        <div
-          ref={rootRef}
-          aria-hidden
-          className={`pointer-events-none z-50 overflow-hidden [clip-path:inset(var(--clip-top)_var(--clip-right)_var(--clip-bottom)_var(--clip-left)_round_var(--clip-radius)_var(--clip-radius)_0_0)] ${VIEWPORT_WINDOW}`}
-          style={clipVars(departure.frame.from)}
-        >
-          <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
-            <Image
-              src={departure.channel.banner}
-              alt=""
-              fill
-              priority
-              sizes={FULL_BLEED_SIZES}
-              className="object-cover"
-              style={{ objectPosition: departure.channel.bannerPosition }}
-            />
-          </div>
-          <div
-            className="absolute overflow-hidden"
-            style={{
-              top: departure.frame.from.top,
-              right: departure.frame.from.right,
-              bottom: departure.frame.from.bottom,
-              left: departure.frame.from.left,
-            }}
-          >
-            <div ref={veilRef} className="absolute inset-0" style={{ '--glass-radius': `${departure.frame.from.radius}px` } as CSSProperties}>
-              <span className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
-              <span className={GLASS_SHEEN} />
-              <span className={GLASS_SHADOW} />
-              <div className={VEIL_LINES}>
-                {departure.channel.lines.map((line, index) => (
-                  <span key={line} className={VEIL_LINE}>
-                    <span className="block" style={{ translate: departure.frame.lineTranslates[index] }}>
-                      {line}
-                    </span>
-                  </span>
-                ))}
+        <div ref={rootRef} aria-hidden className={`pointer-events-none z-50 ${VIEWPORT_WINDOW}`}>
+          <div ref={frameRef} className="mirror-frame absolute" style={frameStyle(departure.frame)}>
+            <span ref={bandRef} className={FRAME_BAND} />
+            <div className={GLASS_SHAPE}>
+              <div ref={windowRef} className={VIEWPORT_WINDOW}>
+                <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
+                  <Image
+                    src={departure.channel.banner}
+                    alt=""
+                    fill
+                    priority
+                    sizes={FULL_BLEED_SIZES}
+                    className="object-cover"
+                    style={{ objectPosition: departure.channel.bannerPosition }}
+                  />
+                </div>
               </div>
+              <div className={VIEWPORT_WINDOW}>
+                <div className="absolute overflow-hidden" style={veilBoxStyle(departure.frame)}>
+                  <div ref={veilRef} className="absolute inset-0">
+                    <span className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
+                    <span className={GLASS_SHEEN} />
+                    <div className={VEIL_LINES}>
+                      {departure.channel.lines.map((line, index) => (
+                        <span key={line} className={VEIL_LINE}>
+                          <span className="block" style={{ translate: departure.frame.lineTranslates[index] }}>
+                            {line}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div
+                    ref={glintRef}
+                    className="absolute inset-0"
+                    style={{ backgroundImage: GLINT_BACKGROUND, backgroundSize: GLINT_SIZE, backgroundPosition: GLINT_FROM }}
+                  />
+                </div>
+              </div>
+              <span ref={depthRef} className="glass-depth" />
             </div>
-            <div
-              ref={glintRef}
-              className="absolute inset-0"
-              style={{ backgroundImage: GLINT_BACKGROUND, backgroundSize: GLINT_SIZE, backgroundPosition: GLINT_FROM }}
-            />
           </div>
         </div>
       )}

@@ -179,6 +179,19 @@
   }
 }
 
+@utility glass-depth {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-top-left-radius: var(--glass-radius);
+  border-top-right-radius: var(--glass-radius);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.3),
+    inset calc(var(--spacing-frame) * 0.3) calc(var(--spacing-frame) * 0.35) calc(var(--spacing-frame) * 0.6)
+      calc(var(--spacing-frame) * -0.15) rgb(0 0 0 / 0.4),
+    inset 0 0 calc(var(--spacing-frame) * 1.5) rgb(0 0 0 / 0.15);
+}
+
 @utility prose-column {
   width: 100%;
   max-width: calc(var(--container-prose) + 2 * var(--spacing-gutter));

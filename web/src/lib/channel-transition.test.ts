@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'vitest'
-import { archRadius, bannerTarget, clipFromRect, isScrollKey, radiusFromClip, revealClip, shouldIntercept } from './channel-transition'
+import {
+  archRadius,
+  bannerTarget,
+  clipFromRect,
+  expandedRing,
+  innerArchRadius,
+  isScrollKey,
+  radiusFromClip,
+  revealClip,
+  shouldIntercept,
+} from './channel-transition'
 
 const CONTAINER = { top: 0, left: 0, right: 1000, bottom: 800 }
 
@@ -66,6 +76,31 @@ describe('bannerTarget', () => {
 
   test('컨테이너보다 넓은 배너는 left·right가 음수', () => {
     expect(bannerTarget({ top: 61, left: -3, right: 1003, bottom: 600 }, CONTAINER)).toEqual({ top: 61, height: 539, left: -3, right: -3 })
+  })
+})
+
+describe('innerArchRadius', () => {
+  const frame = { top: 100, left: 50, right: 450, bottom: 900 }
+
+  test('프레임 반경에서 유리 안쪽 여백만큼 뺀다', () => {
+    expect(innerArchRadius(frame, { top: 112, left: 62, right: 438, bottom: 888 })).toBe(188)
+  })
+
+  test('여백이 반경보다 크면 0', () => {
+    expect(innerArchRadius({ top: 0, left: 0, right: 40, bottom: 10 }, { top: 12, left: 12, right: 28, bottom: -2 })).toBe(0)
+  })
+})
+
+describe('expandedRing', () => {
+  const frame = { top: 100, left: 50, right: 450, bottom: 500 }
+
+  test('창을 덮으려면 더 많이 커져야 하는 쪽 배율로 두께를 키운다', () => {
+    expect(expandedRing(frame, { top: 0, left: 0, right: 1600, bottom: 800 }, 10)).toBe(40)
+    expect(expandedRing(frame, { top: 0, left: 0, right: 800, bottom: 1600 }, 10)).toBe(40)
+  })
+
+  test('프레임이 창과 같으면 두께 그대로', () => {
+    expect(expandedRing(frame, frame, 12)).toBe(12)
   })
 })
 

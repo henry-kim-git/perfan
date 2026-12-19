@@ -1,28 +1,35 @@
 'use client'
 
-import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
-import { archRadius, clipFromRect, radiusFromClip, revealClip, shouldIntercept, type FrameSnapshot } from '@/lib/channel-transition'
+import {
+  archRadius,
+  clipFromRect,
+  expandedRing,
+  innerArchRadius,
+  radiusFromClip,
+  revealClip,
+  shouldIntercept,
+  type FrameSnapshot,
+} from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
-import { GLASS_SHADOW, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
-const ENTRY_DURATION_MS = 1200
-const ENTRY_STAGGER_MS = 140
+const ENTRY_DURATION_MS = 1100
+const ENTRY_STAGGER_MS = 120
 const LINE_DELAY_BASE_MS = 250
 const LINE_DELAY_STEP_MS = 130
 const ARCH_SIZING_ATTRIBUTE = 'data-arch-sizing'
+const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 
-const REVEAL_SHAPE = 'min-h-0 flex-1 [clip-path:inset(100%_0_0_0)] motion-reduce:[clip-path:none]'
+const REVEAL_SHAPE = 'absolute inset-0 [clip-path:inset(100%_0_0_0)] motion-reduce:[clip-path:none]'
 const FRAME_SHAPE =
-  'mirror-frame data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px]'
-const BAND_SHAPE =
-  'pointer-events-none absolute inset-[calc(var(--spacing-frame)_-_2px)] bg-gold-light/80 [clip-path:inset(0_round_var(--band-radius)_var(--band-radius)_0_0)]'
-const GLASS_SHAPE = 'absolute inset-frame [clip-path:inset(0_round_var(--glass-radius)_var(--glass-radius)_0_0)]'
+  'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px]'
 const REVEAL_ON_HOVER =
   'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:opacity-100'
 const LINE_REVEAL =
@@ -33,6 +40,7 @@ function setArchWithoutTransition(frame: HTMLElement, radius: number) {
   frame.style.setProperty('--arch', `${radius}px`)
   getComputedStyle(frame).getPropertyValue('--frame-radius')
   frame.removeAttribute(ARCH_SIZING_ATTRIBUTE)
+  frame.setAttribute(ARCH_READY_ATTRIBUTE, '')
 }
 
 function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
@@ -40,10 +48,14 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
   const viewportBox = frame.querySelector<HTMLElement>('[data-window]')
   const dim = frame.querySelector<HTMLElement>('[data-veil-dim]')
   if (!glass || !viewportBox || !dim) return null
-  const rect = glass.getBoundingClientRect()
-  const radius = radiusFromClip(getComputedStyle(glass).clipPath, archRadius(rect))
+  const frameRect = frame.getBoundingClientRect()
+  const windowRect = viewportBox.getBoundingClientRect()
+  const ring = glass.getBoundingClientRect().left - frameRect.left
+  const radius = radiusFromClip(getComputedStyle(frame).clipPath, archRadius(frameRect))
   return {
-    from: clipFromRect(rect, viewportBox.getBoundingClientRect(), radius),
+    from: clipFromRect(frameRect, windowRect, radius),
+    ring,
+    ringEnd: expandedRing(frameRect, windowRect, ring),
     dim: Number(getComputedStyle(dim).opacity),
     lineTranslates: Array.from(frame.querySelectorAll('[data-veil-line]'), (line) => getComputedStyle(line).translate),
   }
@@ -54,8 +66,11 @@ export function ChannelDeck() {
   const deckRef = useRef<HTMLUListElement>(null)
   const reduced = usePrefersReducedMotion()
   const { depart } = useChannelTransition()
+  const [entering, setEntering] = useState(true)
+  const locked = entering && !reduced
 
   const departFrom = (channel: Channel) => {
+    if (locked) return
     const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector<HTMLElement>('[data-frame]')
     const snapshot = frame ? snapshotFrame(frame) : null
     if (!snapshot) return router.push(channel.href)
@@ -98,67 +113,76 @@ export function ChannelDeck() {
   useEffect(() => {
     const deck = deckRef.current
     if (!deck || reduced) return
-    const panels = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'), (panel, index) => {
-      const frame = panel.querySelector<HTMLElement>('[data-frame]')
-      const radius = frame ? archRadius(frame.getBoundingClientRect()) : 0
-      return animate(panel, {
+    const reveals = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'))
+    const animations = reveals.map((reveal, index) => {
+      const frame = reveal.closest('[data-frame]')
+      const glass = reveal.closest('[data-glass]')
+      const radius = frame && glass ? innerArchRadius(frame.getBoundingClientRect(), glass.getBoundingClientRect()) : 0
+      const last = index === reveals.length - 1
+      return animate(reveal, {
         clipPath: [revealClip(radius, 0), revealClip(radius, 1)],
         delay: index * ENTRY_STAGGER_MS,
         duration: ENTRY_DURATION_MS,
-        ease: 'outQuart',
+        ease: 'outExpo',
         onComplete: () => {
-          panel.style.clipPath = 'none'
+          reveal.style.clipPath = 'none'
+          if (last) setEntering(false)
         },
       })
     })
     return () => {
-      panels.forEach((panel) => panel.revert())
+      animations.forEach((animation) => animation.revert())
     }
   }, [reduced])
 
   return (
     <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
-        <li key={channel.href} data-reveal className={REVEAL_SHAPE}>
+        <li key={channel.href} className="min-h-0 flex-1">
           <Link
             href={channel.href}
             onClick={(event) => onPanelClick(event, channel)}
             className="group/panel pointer-events-none flex h-full flex-col gap-2 outline-none lg:gap-4"
           >
             <div className="relative min-h-0 flex-1">
-              <div data-frame className={`group/frame pointer-events-auto relative size-full cursor-pointer ${FRAME_SHAPE}`}>
-                <span aria-hidden className={BAND_SHAPE} />
-                <div data-glass className={GLASS_SHAPE}>
-                  <div aria-hidden data-window className={VIEWPORT_WINDOW}>
-                    <Image
-                      src={channel.banner}
-                      alt=""
-                      fill
-                      sizes={FULL_BLEED_SIZES}
-                      className="object-cover"
-                      style={{ objectPosition: channel.bannerPosition }}
+              <div
+                data-frame
+                className={`group/frame relative size-full cursor-pointer ${locked ? 'pointer-events-none' : 'pointer-events-auto'} ${FRAME_SHAPE}`}
+              >
+                <span aria-hidden className={FRAME_BAND} />
+                <div data-glass className={`${GLASS_SHAPE} bg-bg`}>
+                  <div data-reveal className={REVEAL_SHAPE}>
+                    <div aria-hidden data-window className={VIEWPORT_WINDOW}>
+                      <Image
+                        src={channel.banner}
+                        alt=""
+                        fill
+                        sizes={FULL_BLEED_SIZES}
+                        className="object-cover"
+                        style={{ objectPosition: channel.bannerPosition }}
+                      />
+                    </div>
+                    <span
+                      aria-hidden
+                      data-veil-dim
+                      className={`${VEIL_DIM} opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
                     />
-                  </div>
-                  <span
-                    aria-hidden
-                    data-veil-dim
-                    className={`${VEIL_DIM} opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
-                  />
-                  <span aria-hidden className={GLASS_SHEEN} />
-                  <span aria-hidden className={GLASS_SHADOW} />
-                  <div className={VEIL_LINES}>
-                    {channel.lines.map((line, index) => (
-                      <span key={line} className={VEIL_LINE}>
-                        <span
-                          data-veil-line
-                          className={LINE_REVEAL}
-                          style={{ '--line-delay': `${LINE_DELAY_BASE_MS + index * LINE_DELAY_STEP_MS}ms` } as CSSProperties}
-                        >
-                          {line}
+                    <div className={VEIL_LINES}>
+                      {channel.lines.map((line, index) => (
+                        <span key={line} className={VEIL_LINE}>
+                          <span
+                            data-veil-line
+                            className={LINE_REVEAL}
+                            style={{ '--line-delay': `${LINE_DELAY_BASE_MS + index * LINE_DELAY_STEP_MS}ms` } as CSSProperties}
+                          >
+                            {line}
+                          </span>
                         </span>
-                      </span>
-                    ))}
+                      ))}
+                    </div>
                   </div>
+                  <span aria-hidden className={GLASS_SHEEN} />
+                  <span aria-hidden className="glass-depth" />
                 </div>
               </div>
             </div>

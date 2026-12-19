@@ -2,7 +2,7 @@ export type PanelRect = { top: number; left: number; right: number; bottom: numb
 export type ClickLike = { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
 export type ClipStart = { top: number; right: number; bottom: number; left: number; radius: number }
 export type BannerTarget = { top: number; height: number; left: number; right: number }
-export type FrameSnapshot = { from: ClipStart; dim: number; lineTranslates: string[] }
+export type FrameSnapshot = { from: ClipStart; ring: number; ringEnd: number; dim: number; lineTranslates: string[] }
 
 const ROUND_RADIUS = /round\s+(-?\d*\.?\d+)px/
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
@@ -34,6 +34,16 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
     left: Math.round(rect.left - container.left),
     right: Math.round(container.right - rect.right),
   }
+}
+
+export function innerArchRadius(frame: PanelRect, glass: PanelRect) {
+  return Math.max(0, archRadius(frame) - (glass.left - frame.left))
+}
+
+export function expandedRing(frame: PanelRect, container: PanelRect, ring: number) {
+  const scaleX = (container.right - container.left) / (frame.right - frame.left)
+  const scaleY = (container.bottom - container.top) / (frame.bottom - frame.top)
+  return ring * Math.max(scaleX, scaleY)
 }
 
 export function revealClip(radius: number, visible: number) {

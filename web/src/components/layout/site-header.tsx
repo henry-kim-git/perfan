@@ -1,6 +1,5 @@
-import Image from 'next/image'
-import Link from 'next/link'
 import { ChromeGate } from './chrome-gate'
+import { LogoMark } from './logo-mark'
 import { MobileMenu } from './mobile-menu'
 import { NavLink } from './nav-link'
 import { NAV_ITEMS } from './nav-items'
@@ -12,9 +11,7 @@ export function SiteHeader() {
         <ChromeGate>
           <p className="text-caption hidden text-muted md:block">FrontEnd Developer</p>
         </ChromeGate>
-        <Link href="/" aria-label="perfan 홈" className="col-start-2 md:col-start-2">
-          <Image src="/logo.svg" alt="perfan" width={240} height={64} unoptimized priority className="h-7 w-auto 3xl:h-9" />
-        </Link>
+        <LogoMark />
         <ChromeGate>
           <nav aria-label="주 메뉴" className="col-start-3 hidden justify-end gap-8 lg:flex">
             {NAV_ITEMS.map((item, index) => (
