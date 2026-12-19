@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import localFont from 'next/font/local'
+import { ChromeGate } from '@/components/layout/chrome-gate'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { Providers } from '@/lib/providers'
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="flex-1">
           <Providers>{children}</Providers>
         </div>
-        <SiteFooter />
+        <ChromeGate>
+          <SiteFooter />
+        </ChromeGate>
       </body>
     </html>
   )
