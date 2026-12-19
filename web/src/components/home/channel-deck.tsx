@@ -5,7 +5,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
-import { cubicBezier } from 'animejs/easings/cubic-bezier'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
@@ -15,31 +14,85 @@ import {
   shouldIntercept,
   type FrameSnapshot,
 } from '@/lib/channel-transition'
+import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
-const ENTRY_DURATION_MS = 1300
-const ENTRY_EASE = cubicBezier(0.25, 0.4, 0.1, 1)
-const REVEAL_FROM = 'inset(100% 0px 0px 0px)'
-const REVEAL_TO = 'inset(0% 0px 0px 0px)'
+const ENTRY_FADE_MS = 600
+const ENTRY_FADE_EASE = 'inOutSine'
+const ENTRY_ZOOM_MS = 1800
+const ENTRY_ZOOM_EASE = 'outCubic'
+const ENTRY_ZOOM_FROM = 1.15
 const DESKTOP_QUERY = '(min-width: 64rem)'
+const HOVER_QUERY = '(hover: hover)'
 const ENTRY_STAGGER_MS = 120
-const LINE_DELAY_BASE_MS = 250
-const LINE_DELAY_STEP_MS = 130
+const LINE_DELAY_BASE_MS = 150
+const LINE_DELAY_STEP_MS = 90
+const SQUARE_WAIT_MS = 1500
 const ARCH_SIZING_ATTRIBUTE = 'data-arch-sizing'
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
+const DEPARTING_ATTRIBUTE = 'data-departing'
 
-const REVEAL_SHAPE = 'absolute inset-0 [clip-path:inset(100%_0_0_0)] motion-reduce:[clip-path:none]'
+const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
-  'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px]'
+  'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
 const REVEAL_ON_HOVER =
   'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:opacity-100'
 const LINE_REVEAL =
-  'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
+  'block translate-y-full transition-transform duration-[800ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
 
 function isStacked() {
   return !window.matchMedia(DESKTOP_QUERY).matches
+}
+
+function isSquaring(frame: HTMLElement) {
+  const hovered = window.matchMedia(HOVER_QUERY).matches && frame.matches(':hover')
+  return hovered || Boolean(frame.closest('a')?.matches(':focus-visible'))
+}
+
+function isSquare(frame: HTMLElement) {
+  return radiusFromClip(getComputedStyle(frame).clipPath, Number.POSITIVE_INFINITY) === 0
+}
+
+function untilSquare(frame: HTMLElement) {
+  return new Promise<void>((resolve) => {
+    if (isSquare(frame)) return resolve()
+    const finish = () => {
+      window.clearTimeout(timer)
+      frame.removeEventListener('transitionend', onTransitionEnd)
+      resolve()
+    }
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === frame && event.propertyName === '--frame-radius') finish()
+    }
+    const timer = window.setTimeout(finish, SQUARE_WAIT_MS)
+    frame.addEventListener('transitionend', onTransitionEnd)
+  })
+}
+
+function settleToSquare(frame: HTMLElement) {
+  if (!isSquaring(frame)) return Promise.resolve()
+  frame.setAttribute(DEPARTING_ATTRIBUTE, '')
+  return untilSquare(frame)
+}
+
+function enter(reveal: HTMLElement, delay: number) {
+  const image = reveal.querySelector<HTMLElement>('img')
+  const fade = animate(reveal, { opacity: [0, 1], delay, duration: ENTRY_FADE_MS, ease: ENTRY_FADE_EASE })
+  const zoom = image
+    ? animate(image, {
+        scale: [ENTRY_ZOOM_FROM, 1],
+        delay,
+        duration: ENTRY_ZOOM_MS,
+        ease: ENTRY_ZOOM_EASE,
+        onComplete: () => {
+          image.style.transform = ''
+        },
+      })
+    : null
+  const animations = zoom ? [fade, zoom] : [fade]
+  return { animations, finished: Promise.all(animations.map((animation) => animation.then(() => undefined))) }
 }
 
 function setArchWithoutTransition(frame: HTMLElement, radius: number) {
@@ -73,12 +126,17 @@ export function ChannelDeck() {
   const deckRef = useRef<HTMLUListElement>(null)
   const reduced = usePrefersReducedMotion()
   const { depart } = useChannelTransition()
+  const mountedRef = useRef(true)
+  const departingRef = useRef(false)
   const [entering, setEntering] = useState(true)
   const locked = entering && !reduced
 
-  const departFrom = (channel: Channel) => {
-    if (locked) return
+  const departFrom = async (channel: Channel) => {
+    if (locked || departingRef.current) return
+    departingRef.current = true
     const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector<HTMLElement>('[data-frame]')
+    if (frame) await settleToSquare(frame)
+    if (!mountedRef.current) return
     const snapshot = frame ? snapshotFrame(frame) : null
     if (!snapshot) return router.push(channel.href)
     depart(channel, snapshot)
@@ -89,6 +147,13 @@ export function ChannelDeck() {
     event.preventDefault()
     departFrom(channel)
   }
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -121,26 +186,27 @@ export function ChannelDeck() {
     const deck = deckRef.current
     if (!deck || reduced) return
     const reveals = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'))
-    const animations = reveals.map((reveal, index) => {
-      const last = index === reveals.length - 1
-      return animate(reveal, {
-        clipPath: [REVEAL_FROM, REVEAL_TO],
-        delay: index * ENTRY_STAGGER_MS,
-        duration: ENTRY_DURATION_MS,
-        ease: ENTRY_EASE,
-        onComplete: () => {
-          reveal.style.clipPath = 'none'
-          if (last) setEntering(false)
-        },
-      })
-    })
+    const running: { revert: () => unknown }[] = []
+    let cancelled = false
+
+    const run = async () => {
+      await Promise.all(reveals.map((reveal) => imageReady(reveal.querySelector('img'))))
+      if (cancelled) return
+      const entries = reveals.map((reveal, index) => enter(reveal, index * ENTRY_STAGGER_MS))
+      entries.forEach((entry) => running.push(...entry.animations))
+      await Promise.all(entries.map((entry) => entry.finished))
+      if (!cancelled) setEntering(false)
+    }
+
+    run()
     return () => {
-      animations.forEach((animation) => animation.revert())
+      cancelled = true
+      running.forEach((animation) => animation.revert())
     }
   }, [reduced])
 
   return (
-    <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-6">
+    <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
         <li key={channel.href} className="min-h-0 flex-1">
           <Link
@@ -169,7 +235,7 @@ export function ChannelDeck() {
                     <span
                       aria-hidden
                       data-veil-dim
-                      className={`${VEIL_DIM} opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
+                      className={`${VEIL_DIM} opacity-0 transition-opacity duration-[800ms] ease-soft ${REVEAL_ON_HOVER}`}
                     />
                     <div className={VEIL_LINES}>
                       {channel.lines.map((line, index) => (

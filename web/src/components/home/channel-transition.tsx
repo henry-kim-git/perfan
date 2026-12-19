@@ -9,6 +9,7 @@ import { stagger } from 'animejs/utils'
 import { BANNER_MASK } from '@/lib/banner'
 import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
 import { bannerTarget, isScrollKey, type FrameSnapshot } from '@/lib/channel-transition'
+import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
@@ -22,7 +23,6 @@ const EXPAND_AT_MS = 200
 const EXPAND_MS = 950
 const PUSH_AT_PROGRESS = 0.92
 const BANNER_WAIT_MS = 4000
-const IMAGE_WAIT_MS = 2000
 const MORPH_MS = 800
 const FADE_MS = 250
 const TEXT_MS = 800
@@ -73,13 +73,6 @@ function untilBanner(href: string) {
     }
     poll()
   })
-}
-
-function imageReady(image: HTMLImageElement | null) {
-  if (!image) return Promise.resolve()
-  const decoded = image.decode().then(() => undefined, () => undefined)
-  const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, IMAGE_WAIT_MS))
-  return Promise.race([decoded, timeout])
 }
 
 function lockScroll() {

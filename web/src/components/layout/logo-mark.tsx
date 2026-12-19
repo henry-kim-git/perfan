@@ -32,7 +32,7 @@ export function LogoMark() {
         <span>PERF</span>
         <span className={PLAN}>AN</span>
       </span>
-      <span aria-hidden className={`absolute inset-0 flex items-center justify-center ${LOGO_TYPE}`}>
+      <span aria-hidden className={`absolute inset-0 flex items-center justify-center will-change-transform ${LOGO_TYPE}`}>
         <span className="shrink-0">PERF</span>
         <Unfold text="ECT" offset={0} />
         <Unfold text="+" offset={3} plus />

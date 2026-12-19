@@ -3,7 +3,7 @@ const STAGGER_SECONDS = 0.02
 export function FlipText({ text }: { text: string }) {
   const letters = [...text]
   return (
-    <span className="relative block h-[1.3em] overflow-hidden leading-[1.3]" aria-label={text}>
+    <span className="relative block h-[1.3em] overflow-hidden leading-[1.3] will-change-transform" aria-label={text}>
       {[0, 1].map((row) => (
         <span
           key={row}

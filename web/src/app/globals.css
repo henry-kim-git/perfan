@@ -173,7 +173,7 @@
     var(--color-gold) 72%,
     var(--color-gold-deep) 100%
   );
-  transition: --frame-radius 1400ms var(--ease-gentle);
+  transition: --frame-radius 700ms var(--ease-gentle);
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
