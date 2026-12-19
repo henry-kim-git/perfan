@@ -6,7 +6,7 @@ type PageBannerProps = { image: string; title: string; description: string }
 export function PageBanner({ image, title, description }: PageBannerProps) {
   return (
     <section data-page-banner className="relative mx-[calc(50%-50vw)] -mt-10 flex w-screen flex-col justify-end aspect-[5/4] md:aspect-[2/1] lg:aspect-[3/1]">
-      <div className="absolute inset-0" style={{ maskImage: BANNER_MASK }}>
+      <div data-page-banner-image className="absolute inset-0" style={{ maskImage: BANNER_MASK }}>
         <Image
           src={image}
           alt=""

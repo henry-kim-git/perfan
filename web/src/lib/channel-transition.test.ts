@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { archRadius, bannerTarget, clipFromRect, isScrollKey, radiusFromClip, shouldIntercept } from './channel-transition'
+import { archRadius, bannerTarget, clipFromRect, isScrollKey, radiusFromClip, revealClip, shouldIntercept } from './channel-transition'
 
 const CONTAINER = { top: 0, left: 0, right: 1000, bottom: 800 }
 
@@ -66,6 +66,20 @@ describe('bannerTarget', () => {
 
   test('컨테이너보다 넓은 배너는 left·right가 음수', () => {
     expect(bannerTarget({ top: 61, left: -3, right: 1003, bottom: 600 }, CONTAINER)).toEqual({ top: 61, height: 539, left: -3, right: -3 })
+  })
+})
+
+describe('revealClip', () => {
+  test('아무것도 안 보이는 시작은 전부 가리고 세로 반경 0', () => {
+    expect(revealClip(120, 0)).toBe('inset(100% 0px 0px 0px round 120px 120px 0px 0px / 0px 0px 0px 0px)')
+  })
+
+  test('다 드러난 끝은 아치 반경 그대로', () => {
+    expect(revealClip(120, 1)).toBe('inset(0% 0px 0px 0px round 120px 120px 0px 0px / 120px 120px 0px 0px)')
+  })
+
+  test('가로 반경은 고정이고 세로 반경만 드러난 만큼 커진다', () => {
+    expect(revealClip(100, 0.5)).toBe('inset(50% 0px 0px 0px round 100px 100px 0px 0px / 50px 50px 0px 0px)')
   })
 })
 

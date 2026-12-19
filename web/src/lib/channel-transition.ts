@@ -36,6 +36,12 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
   }
 }
 
+export function revealClip(radius: number, visible: number) {
+  const hidden = Math.round((1 - visible) * 100)
+  const rise = radius * visible
+  return `inset(${hidden}% 0px 0px 0px round ${radius}px ${radius}px 0px 0px / ${rise}px ${rise}px 0px 0px)`
+}
+
 export function shouldIntercept(click: ClickLike) {
   return click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey
 }

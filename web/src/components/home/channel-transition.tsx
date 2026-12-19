@@ -10,7 +10,7 @@ import { BANNER_MASK } from '@/lib/banner'
 import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
 import { bannerTarget, isScrollKey, type ClipStart, type FrameSnapshot } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
-import { VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { GLASS_SHADOW, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
 const GLINT_MS = 700
 const GLINT_ANGLE = '225deg'
@@ -19,12 +19,13 @@ const GLINT_SIZE = '300% 300%'
 const GLINT_FROM = '0% 100%'
 const GLINT_TO = '100% 0%'
 const EXPAND_AT_MS = 200
-const EXPAND_MS = 1200
-const RADIUS_MS = 1000
+const EXPAND_MS = 950
+const RADIUS_MS = 800
+const PUSH_AT_PROGRESS = 0.92
 const BANNER_WAIT_MS = 4000
 const IMAGE_WAIT_MS = 2000
-const MORPH_MS = 1100
-const HANDOFF_MS = 250
+const MORPH_MS = 800
+const FADE_MS = 250
 const TEXT_MS = 800
 const TEXT_STAGGER_MS = 90
 const TEXT_RISE_PX = 24
@@ -124,6 +125,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     const { from } = frame
     let cancelled = false
     let bannerText: HTMLElement[] = []
+    let bannerImage: HTMLElement | null = null
     const running: { pause: () => unknown }[] = []
     const unlockScroll = lockScroll()
 
@@ -147,17 +149,21 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
             duration: EXPAND_MS,
             ease: 'inOutCubic',
           }, EXPAND_AT_MS)
-          .add(root, { '--clip-radius': [`${from.radius}px`, '0px'], duration: RADIUS_MS, ease: 'inOutCubic' }, EXPAND_AT_MS),
+          .add(root, { '--clip-radius': [`${from.radius}px`, '0px'], duration: RADIUS_MS, ease: 'inOutCubic' }, EXPAND_AT_MS)
+          .call(() => {
+            if (!cancelled) router.push(channel.href)
+          }, EXPAND_AT_MS + EXPAND_MS * PUSH_AT_PROGRESS),
       )
       if (cancelled) return
-      router.push(channel.href)
       const banner = await untilBanner(channel.href)
       if (cancelled) return
       if (banner) {
         bannerText = Array.from(banner.querySelectorAll<HTMLElement>('[data-page-banner-text] > *'))
+        bannerImage = banner.querySelector<HTMLElement>('[data-page-banner-image]')
         bannerText.forEach((element) => {
           element.style.opacity = '0'
         })
+        if (bannerImage) bannerImage.style.opacity = '0'
         const box = root.getBoundingClientRect()
         const target = bannerTarget(banner.getBoundingClientRect(), box)
         const ready = imageReady(banner.querySelector('img'))
@@ -169,28 +175,32 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
               left: ['0px', `${target.left}px`],
               right: ['0px', `${target.right}px`],
               duration: MORPH_MS,
-              ease: 'inOutCubic',
+              ease: 'outCubic',
             }, 0)
-            .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: MORPH_MS, ease: 'inOutCubic' }, 0),
+            .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: MORPH_MS, ease: 'outCubic' }, 0),
         )
         await ready
         if (cancelled) return
         unlockScroll()
+        if (bannerImage) bannerImage.style.opacity = ''
+        root.style.opacity = '0'
+      } else {
+        await finished((resolve) => animate(root, { opacity: [1, 0], duration: FADE_MS, ease: 'outQuad', onComplete: resolve }))
+        if (cancelled) return
       }
-      await finished((resolve) => {
-        const handoff = createTimeline({ onComplete: resolve }).add(root, { opacity: [1, 0], duration: HANDOFF_MS, ease: 'outQuad' }, 0)
-        if (bannerText.length > 0) {
-          handoff.add(bannerText, {
+      if (bannerText.length > 0) {
+        await finished((resolve) =>
+          animate(bannerText, {
             opacity: [0, 1],
             translateY: [TEXT_RISE_PX, 0],
             delay: stagger(TEXT_STAGGER_MS),
             duration: TEXT_MS,
             ease: 'outExpo',
-          }, 0)
-        }
-        return handoff
-      })
-      if (cancelled) return
+            onComplete: resolve,
+          }),
+        )
+        if (cancelled) return
+      }
       setDeparture(null)
     }
 
@@ -202,6 +212,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         element.style.opacity = ''
         element.style.transform = ''
       })
+      if (bannerImage) bannerImage.style.opacity = ''
       unlockScroll()
     }
   }, [departure, router])
@@ -238,8 +249,10 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
               left: departure.frame.from.left,
             }}
           >
-            <div ref={veilRef} className="absolute inset-0">
+            <div ref={veilRef} className="absolute inset-0" style={{ '--glass-radius': `${departure.frame.from.radius}px` } as CSSProperties}>
               <span className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
+              <span className={GLASS_SHEEN} />
+              <span className={GLASS_SHADOW} />
               <div className={VEIL_LINES}>
                 {departure.channel.lines.map((line, index) => (
                   <span key={line} className={VEIL_LINE}>
