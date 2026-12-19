@@ -32,3 +32,6 @@
 - [규칙] 배너 재생성은 API가 3:1을 지원하지 않아 21:9로 만들어 위아래를 잘라 맞춘다 — 4:1로 만들어 좌우를 자르면 가장자리 오브젝트가 사라짐
 - [시도실패] 레퍼런스로 읽은 webp를 sharp(경로)로 열면 libvips 캐시가 파일을 잡아 같은 경로에 저장할 때 Windows에서 'unable to open for write' — readFileSync 버퍼로 읽는다 (web/scripts/generate-image.mjs)
 - [결정] 액자 이미지는 화면 크기 fixed 이미지를 clip-path로 오려 보이는 창 방식 — 클릭 오버레이와 픽셀이 같아 이미지 위치가 안 변함, 그래서 액자·부모에 transform을 걸지 않는다 (web/src/components/home/channel-deck.tsx)
+- [결정] 랜딩 hover 그룹은 li가 아니라 액자(data-frame)에 둔다 — clip-path는 hit-test도 잘라서 아치 바깥 모서리·캡션에서는 hover가 안 걸림. 진입 reveal clip은 바깥 data-reveal, hover 아치→사각형 clip은 안쪽 data-frame으로 나눠야 인라인 clip이 hover 클래스를 덮지 않음 (web/src/components/home/channel-deck.tsx)
+- [결정] 아치 반경(--arch)은 ResizeObserver로 px로 계산 — 9999px 같은 큰 값은 transition 끝부분에서만 모양이 바뀌고, container query 단위는 containment가 fixed 이미지 기준을 바꿈. 클릭 시작 반경은 computed clip-path에서 읽어 hover 중에도 이어짐 (web/src/lib/channel-transition.ts)
+- [결정] 채널 전환은 확장 중(0.6초)에 router.push — 확장이 끝난 뒤 push하면 새 페이지가 그려질 때까지 전체 화면 이미지가 1~2초 멈춰 보였음. 페이지 크롬은 불투명 backdrop이 가리고 morph 뒤쪽에 걷어냄. 전환 중 휠·터치·스크롤 키·html overflow를 막음 (web/src/components/home/channel-transition.tsx)

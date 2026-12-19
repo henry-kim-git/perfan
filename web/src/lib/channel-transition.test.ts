@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { archRadius, bannerTarget, clipFromRect, shouldIntercept } from './channel-transition'
+import { archRadius, bannerTarget, clipFromRect, isScrollKey, radiusFromClip, shouldIntercept } from './channel-transition'
 
 const VIEWPORT = { width: 1000, height: 800 }
 
@@ -13,15 +13,36 @@ describe('archRadius', () => {
   })
 })
 
+describe('radiusFromClip', () => {
+  test('computed clip-path의 첫 round 값을 읽는다', () => {
+    expect(radiusFromClip('inset(0px round 120px 120px 0px 0px)', 50)).toBe(120)
+    expect(radiusFromClip('inset(0px round 37.5px 37.5px 0px 0px)', 50)).toBe(37.5)
+    expect(radiusFromClip('inset(0px round 0px)', 50)).toBe(0)
+  })
+
+  test('round가 없거나 none이면 fallback', () => {
+    expect(radiusFromClip('inset(0px)', 50)).toBe(50)
+    expect(radiusFromClip('none', 50)).toBe(50)
+  })
+})
+
 describe('clipFromRect', () => {
-  test('패널 rect를 뷰포트 기준 여백과 아치 반경으로 바꾼다', () => {
+  test('패널 rect를 뷰포트 기준 여백과 넘겨받은 반경으로 바꾼다', () => {
     const rect = { top: 100, left: 50, right: 450, bottom: 700 }
-    expect(clipFromRect(rect, VIEWPORT)).toEqual({ top: 100, right: 550, bottom: 100, left: 50, radius: 200 })
+    expect(clipFromRect(rect, VIEWPORT, 200)).toEqual({ top: 100, right: 550, bottom: 100, left: 50, radius: 200 })
   })
 
   test('뷰포트 전체를 덮는 rect는 여백 0', () => {
     const rect = { top: 0, left: 0, right: 1000, bottom: 800 }
-    expect(clipFromRect(rect, VIEWPORT)).toMatchObject({ top: 0, right: 0, bottom: 0, left: 0 })
+    expect(clipFromRect(rect, VIEWPORT, 0)).toMatchObject({ top: 0, right: 0, bottom: 0, left: 0 })
+  })
+})
+
+describe('isScrollKey', () => {
+  test('스크롤을 일으키는 키만 true', () => {
+    expect(isScrollKey(' ')).toBe(true)
+    expect(isScrollKey('PageDown')).toBe(true)
+    expect(isScrollKey('a')).toBe(false)
   })
 })
 

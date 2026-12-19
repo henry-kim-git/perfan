@@ -7,22 +7,24 @@ import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { stagger } from 'animejs/utils'
 import { CHANNELS, channelForKey, type Channel } from '@/lib/channels'
-import { shouldIntercept } from '@/lib/channel-transition'
+import { archRadius, radiusFromClip, shouldIntercept } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
 
 const ENTRY_DURATION_MS = 1200
 const ENTRY_STAGGER_MS = 140
 const CAPTION_DELAY_MS = 500
-const FRAME_CLIP = 'inset(0% 0% 0% 0% round 9999px 9999px 0px 0px)'
-const FRAME_CLIP_HIDDEN = 'inset(100% 0% 0% 0% round 9999px 9999px 0px 0px)'
+const REVEAL_CLIP = 'inset(0% 0% 0% 0%)'
+const REVEAL_CLIP_HIDDEN = 'inset(100% 0% 0% 0%)'
 const LINE_DELAY_BASE_MS = 250
 const LINE_DELAY_STEP_MS = 130
 
+const FRAME_SHAPE =
+  '[clip-path:inset(0_round_var(--arch,0px)_var(--arch,0px)_0_0)] transition-[clip-path] duration-[900ms] ease-soft hover:[clip-path:inset(0_round_0_0_0_0)] group-focus-visible/panel:[clip-path:inset(0_round_0_0_0_0)]'
 const REVEAL_ON_HOVER =
-  'group-hover/panel:opacity-100 group-focus-within/panel:opacity-100 touch:opacity-100'
+  'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:opacity-100'
 const LINE_REVEAL =
-  'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/panel:translate-y-0 group-hover/panel:[transition-delay:var(--line-delay)] group-focus-within/panel:translate-y-0 group-focus-within/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
+  'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
 
 export function ChannelDeck() {
   const router = useRouter()
@@ -31,9 +33,10 @@ export function ChannelDeck() {
   const { depart } = useChannelTransition()
 
   const departFrom = (channel: Channel) => {
-    const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector('[data-frame]')
+    const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector<HTMLElement>('[data-frame]')
     if (!frame) return router.push(channel.href)
-    depart(channel, frame.getBoundingClientRect())
+    const rect = frame.getBoundingClientRect()
+    depart(channel, rect, radiusFromClip(getComputedStyle(frame).clipPath, archRadius(rect)))
   }
 
   const onPanelClick = (event: MouseEvent, channel: Channel) => {
@@ -54,9 +57,22 @@ export function ChannelDeck() {
 
   useEffect(() => {
     const deck = deckRef.current
+    if (!deck) return
+    const observer = new ResizeObserver((entries) => {
+      entries.forEach(({ target, contentRect }) => {
+        const radius = archRadius({ top: 0, left: 0, right: contentRect.width, bottom: contentRect.height })
+        ;(target as HTMLElement).style.setProperty('--arch', `${radius}px`)
+      })
+    })
+    deck.querySelectorAll('[data-frame]').forEach((frame) => observer.observe(frame))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const deck = deckRef.current
     if (!deck || reduced) return
-    const frames = animate(deck.querySelectorAll('[data-frame]'), {
-      clipPath: [FRAME_CLIP_HIDDEN, FRAME_CLIP],
+    const frames = animate(deck.querySelectorAll('[data-reveal]'), {
+      clipPath: [REVEAL_CLIP_HIDDEN, REVEAL_CLIP],
       delay: stagger(ENTRY_STAGGER_MS),
       duration: ENTRY_DURATION_MS,
       ease: 'outQuart',
@@ -80,15 +96,16 @@ export function ChannelDeck() {
         <li
           key={channel.href}
           data-fade-on-leave
-          className="group/panel min-h-0 flex-1 transition-[flex-grow] duration-[1100ms] ease-soft lg:hover:grow-[2.4] lg:focus-within:grow-[2.4]"
+          className="min-h-0 flex-1"
         >
           <Link
             href={channel.href}
             onClick={(event) => onPanelClick(event, channel)}
             onMouseEnter={() => router.prefetch(channel.href)}
-            className="flex h-full flex-col gap-2 outline-none lg:gap-4"
+            className="group/panel flex h-full flex-col gap-2 outline-none lg:gap-4"
           >
-            <div data-frame className="relative min-h-0 flex-1 [clip-path:inset(0_round_9999px_9999px_0_0)]">
+            <div data-reveal className="relative min-h-0 flex-1">
+            <div data-frame className={`group/frame relative size-full ${FRAME_SHAPE}`}>
               <div aria-hidden className="fixed left-0 top-0 h-dvh w-screen">
                 <Image
                   src={channel.banner}
@@ -115,6 +132,7 @@ export function ChannelDeck() {
                   </span>
                 ))}
               </div>
+            </div>
             </div>
             <div data-caption className="flex items-baseline gap-3 px-1">
               <span className="text-caption tabular-nums text-muted">{channel.number}</span>
