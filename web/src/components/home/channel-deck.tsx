@@ -1,31 +1,47 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type MouseEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { stagger } from 'animejs/utils'
-import { CHANNELS, channelForKey } from '@/lib/channels'
+import { CHANNELS, channelForKey, type Channel } from '@/lib/channels'
+import { shouldIntercept } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
+import { useChannelTransition } from './channel-transition'
 
 const ENTRY_DURATION_MS = 1100
 const ENTRY_STAGGER_MS = 120
+const PANEL_RADIUS_PX = 16
 
 export function ChannelDeck() {
   const router = useRouter()
   const deckRef = useRef<HTMLUListElement>(null)
   const reduced = usePrefersReducedMotion()
+  const { leaving, depart } = useChannelTransition()
+
+  const departFrom = (channel: Channel) => {
+    const panel = deckRef.current?.children[CHANNELS.indexOf(channel)]
+    if (!panel) return router.push(channel.href)
+    depart(channel, panel.getBoundingClientRect(), PANEL_RADIUS_PX)
+  }
+
+  const onPanelClick = (event: MouseEvent, channel: Channel) => {
+    if (!shouldIntercept(event.nativeEvent)) return
+    event.preventDefault()
+    departFrom(channel)
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const channel = channelForKey(event.key)
-      if (channel) router.push(channel.href)
+      if (channel) departFrom(channel)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [router])
+  })
 
   useEffect(() => {
     const deck = deckRef.current
@@ -48,10 +64,11 @@ export function ChannelDeck() {
         <li
           key={channel.href}
           data-panel
-          className="group/panel relative min-h-0 flex-1 overflow-hidden rounded-2xl transition-[flex-grow] duration-700 ease-out-expo lg:hover:grow-[3] lg:focus-within:grow-[3]"
+          className={`group/panel relative min-h-0 flex-1 overflow-hidden rounded-2xl transition-[flex-grow,opacity,scale] duration-700 ease-out-expo lg:hover:grow-[3] lg:focus-within:grow-[3] ${leaving && leaving !== channel ? 'scale-95 opacity-0' : ''}`}
         >
           <Link
             href={channel.href}
+            onClick={(event) => onPanelClick(event, channel)}
             onMouseEnter={() => router.prefetch(channel.href)}
             className="absolute inset-0 flex flex-col justify-end gap-2 p-5 outline-none lg:p-8"
           >
