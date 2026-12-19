@@ -56,7 +56,6 @@ export type AboutLink = { label: string; url: string }
 
 export type About = {
   tagline: string[]
-  contactImage: AboutImage | null
   intro: string
   story: AboutSection
   interests: AboutSection
@@ -137,7 +136,6 @@ function parseAbout(source: string): About {
 
   return {
     tagline: tagline as string[],
-    contactImage: data.contactImage === undefined ? null : image(data.contactImage, 'contactImage'),
     intro: text(data.intro, 'intro'),
     story: section('story'),
     interests: section('interests'),

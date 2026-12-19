@@ -1,73 +1,10 @@
-import Link from 'next/link'
-import { connection } from 'next/server'
-import { EmptyState, UnavailableState } from '@/components/ui/state-panel'
-import { loadBlog } from '@/lib/content/load-blog'
-import { pickLatestPosts, settle, type Settled } from '@/lib/home'
-import { fetchLatestReviews } from '@/lib/music'
-import { ScoreBadge } from '@/components/ui/score-badge'
+import { ChannelDeck } from '@/components/home/channel-deck'
 
-const INTRODUCTION =
-  '프론트엔드 엔지니어 perfan의 개인 사이트입니다. 기획에서 빠진 부분을 직접 정의하고, 화면보다 공통 구조를 먼저 설계합니다. 기술 글, 요즘 듣는 음악의 평론을 모았습니다.'
-
-const SECTION_SIZE = 3
-
-function orFallback<T>(result: Settled<T[]>, render: (items: T[]) => React.ReactNode) {
-  if (!result.ok) return <UnavailableState />
-  return result.value.length === 0 ? <EmptyState /> : render(result.value)
-}
-
-export default async function Home() {
-  await connection()
-  const [blog, reviews] = await Promise.all([
-    settle(loadBlog().then(({ posts, readable, drafts }) => ({ posts: pickLatestPosts(posts, readable, SECTION_SIZE), drafts }))),
-    settle(fetchLatestReviews(SECTION_SIZE)),
-  ])
-
+export default function Home() {
   return (
-    <main>
-      <h1>perfan</h1>
-      <p>{INTRODUCTION}</p>
-
-      <section aria-labelledby="posts-heading">
-        <h2 id="posts-heading">최신 글</h2>
-        {!blog.ok ? (
-          <UnavailableState />
-        ) : blog.value.posts.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <ul>
-            {blog.value.posts.map((post) => (
-              <li key={post.slug}>
-                <Link href={`/blog/${post.slug}`}>
-                  <h3>{post.title}</h3>
-                </Link>
-                <time dateTime={post.date}>{post.date}</time>
-                {blog.value.drafts.has(post.slug) && <strong> · 미공개</strong>}
-                <p>{post.summary}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/blog">블로그 전체 보기</Link>
-      </section>
-
-      <section aria-labelledby="reviews-heading">
-        <h2 id="reviews-heading">최근 평론</h2>
-        {orFallback(reviews, (items) => (
-          <ul>
-            {items.map((review) => (
-              <li key={review.id}>
-                <h3>{review.target.title}</h3>
-                <p>{review.target.artistName}</p>
-                <p>
-                  <ScoreBadge rating={review.rating} />
-                </p>
-              </li>
-            ))}
-          </ul>
-        ))}
-        <Link href="/music">음악 전체 보기</Link>
-      </section>
+    <main className="mx-auto flex h-[calc(100dvh-var(--spacing-header)-1px)] max-w-tv flex-col px-gutter pt-4 pb-4 lg:pt-6 lg:pb-6">
+      <h1 className="sr-only">perfan = perfect + plan</h1>
+      <ChannelDeck />
     </main>
   )
 }

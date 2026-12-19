@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import localFont from 'next/font/local'
+import { ChromeGate } from '@/components/layout/chrome-gate'
+import { ChannelTransitionProvider } from '@/components/home/channel-transition'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { Providers } from '@/lib/providers'
@@ -20,9 +22,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="flex min-h-dvh flex-col">
         <SiteHeader />
         <div className="flex-1">
-          <Providers>{children}</Providers>
+          <Providers>
+            <ChannelTransitionProvider>{children}</ChannelTransitionProvider>
+          </Providers>
         </div>
-        <SiteFooter />
+        <ChromeGate>
+          <SiteFooter />
+        </ChromeGate>
       </body>
     </html>
   )
