@@ -1,8 +1,8 @@
 export type PanelRect = { top: number; left: number; right: number; bottom: number }
-export type Viewport = { width: number; height: number }
 export type ClickLike = { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
 export type ClipStart = { top: number; right: number; bottom: number; left: number; radius: number }
-export type BannerTarget = { top: number; height: number }
+export type BannerTarget = { top: number; height: number; left: number; right: number }
+export type FrameSnapshot = { from: ClipStart; dim: number; lineTranslates: string[] }
 
 const ROUND_RADIUS = /round\s+(-?\d*\.?\d+)px/
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
@@ -13,21 +13,27 @@ export function archRadius(rect: PanelRect) {
 
 export function radiusFromClip(clipPath: string, fallback: number) {
   const match = ROUND_RADIUS.exec(clipPath)
-  return match ? Number(match[1]) : fallback
+  if (match) return Number(match[1])
+  return clipPath.startsWith('inset(') ? 0 : fallback
 }
 
-export function clipFromRect(rect: PanelRect, viewport: Viewport, radius: number): ClipStart {
+export function clipFromRect(rect: PanelRect, container: PanelRect, radius: number): ClipStart {
   return {
-    top: rect.top,
-    right: viewport.width - rect.right,
-    bottom: viewport.height - rect.bottom,
-    left: rect.left,
+    top: rect.top - container.top,
+    right: container.right - rect.right,
+    bottom: container.bottom - rect.bottom,
+    left: rect.left - container.left,
     radius,
   }
 }
 
-export function bannerTarget(rect: { top: number; height: number }): BannerTarget {
-  return { top: Math.max(0, Math.round(rect.top)), height: Math.round(rect.height) }
+export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarget {
+  return {
+    top: Math.max(0, Math.round(rect.top - container.top)),
+    height: Math.round(rect.bottom - rect.top),
+    left: Math.round(rect.left - container.left),
+    right: Math.round(container.right - rect.right),
+  }
 }
 
 export function shouldIntercept(click: ClickLike) {

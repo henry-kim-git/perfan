@@ -6,14 +6,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { stagger } from 'animejs/utils'
-import { CHANNELS, channelForKey, type Channel } from '@/lib/channels'
-import { archRadius, radiusFromClip, shouldIntercept } from '@/lib/channel-transition'
+import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
+import { archRadius, clipFromRect, radiusFromClip, shouldIntercept, type FrameSnapshot } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
+import { VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
 const ENTRY_DURATION_MS = 1200
 const ENTRY_STAGGER_MS = 140
-const CAPTION_DELAY_MS = 500
 const REVEAL_CLIP = 'inset(0% 0% 0% 0%)'
 const REVEAL_CLIP_HIDDEN = 'inset(100% 0% 0% 0%)'
 const LINE_DELAY_BASE_MS = 250
@@ -26,6 +26,19 @@ const REVEAL_ON_HOVER =
 const LINE_REVEAL =
   'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
 
+function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
+  const viewportBox = frame.querySelector<HTMLElement>('[data-window]')
+  const dim = frame.querySelector<HTMLElement>('[data-veil-dim]')
+  if (!viewportBox || !dim) return null
+  const rect = frame.getBoundingClientRect()
+  const radius = radiusFromClip(getComputedStyle(frame).clipPath, archRadius(rect))
+  return {
+    from: clipFromRect(rect, viewportBox.getBoundingClientRect(), radius),
+    dim: Number(getComputedStyle(dim).opacity),
+    lineTranslates: Array.from(frame.querySelectorAll('[data-veil-line]'), (line) => getComputedStyle(line).translate),
+  }
+}
+
 export function ChannelDeck() {
   const router = useRouter()
   const deckRef = useRef<HTMLUListElement>(null)
@@ -34,9 +47,9 @@ export function ChannelDeck() {
 
   const departFrom = (channel: Channel) => {
     const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector<HTMLElement>('[data-frame]')
-    if (!frame) return router.push(channel.href)
-    const rect = frame.getBoundingClientRect()
-    depart(channel, rect, radiusFromClip(getComputedStyle(frame).clipPath, archRadius(rect)))
+    const snapshot = frame ? snapshotFrame(frame) : null
+    if (!snapshot) return router.push(channel.href)
+    depart(channel, snapshot)
   }
 
   const onPanelClick = (event: MouseEvent, channel: Channel) => {
@@ -56,6 +69,10 @@ export function ChannelDeck() {
   })
 
   useEffect(() => {
+    CHANNELS.forEach((channel) => router.prefetch(channel.href))
+  }, [router])
+
+  useEffect(() => {
     const deck = deckRef.current
     if (!deck) return
     const observer = new ResizeObserver((entries) => {
@@ -71,70 +88,59 @@ export function ChannelDeck() {
   useEffect(() => {
     const deck = deckRef.current
     if (!deck || reduced) return
-    const frames = animate(deck.querySelectorAll('[data-reveal]'), {
+    const panels = animate(deck.querySelectorAll('[data-reveal]'), {
       clipPath: [REVEAL_CLIP_HIDDEN, REVEAL_CLIP],
       delay: stagger(ENTRY_STAGGER_MS),
       duration: ENTRY_DURATION_MS,
       ease: 'outQuart',
     })
-    const captions = animate(deck.querySelectorAll('[data-caption]'), {
-      opacity: [0, 1],
-      translateY: [16, 0],
-      delay: stagger(ENTRY_STAGGER_MS, { start: CAPTION_DELAY_MS }),
-      duration: ENTRY_DURATION_MS,
-      ease: 'outQuart',
-    })
     return () => {
-      frames.revert()
-      captions.revert()
+      panels.revert()
     }
   }, [reduced])
 
   return (
     <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
-        <li
-          key={channel.href}
-          data-fade-on-leave
-          className="min-h-0 flex-1"
-        >
+        <li key={channel.href} data-reveal className="min-h-0 flex-1">
           <Link
             href={channel.href}
             onClick={(event) => onPanelClick(event, channel)}
-            onMouseEnter={() => router.prefetch(channel.href)}
-            className="group/panel flex h-full flex-col gap-2 outline-none lg:gap-4"
+            className="group/panel pointer-events-none flex h-full flex-col gap-2 outline-none lg:gap-4"
           >
-            <div data-reveal className="relative min-h-0 flex-1">
-            <div data-frame className={`group/frame relative size-full ${FRAME_SHAPE}`}>
-              <div aria-hidden className="fixed left-0 top-0 h-dvh w-screen">
-                <Image
-                  src={channel.banner}
-                  alt=""
-                  fill
-                  sizes="100vw"
-                  className="object-cover"
-                  style={{ objectPosition: channel.bannerPosition }}
+            <div className="relative min-h-0 flex-1">
+              <div data-frame className={`group/frame pointer-events-auto relative size-full cursor-pointer ${FRAME_SHAPE}`}>
+                <div aria-hidden data-window className={VIEWPORT_WINDOW}>
+                  <Image
+                    src={channel.banner}
+                    alt=""
+                    fill
+                    sizes={FULL_BLEED_SIZES}
+                    className="object-cover"
+                    style={{ objectPosition: channel.bannerPosition }}
+                  />
+                </div>
+                <span
+                  aria-hidden
+                  data-veil-dim
+                  className={`${VEIL_DIM} opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
                 />
-              </div>
-              <span
-                aria-hidden
-                className={`pointer-events-none absolute inset-0 bg-linear-to-t from-ink/80 via-ink/20 to-transparent opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
-              />
-              <div className="absolute inset-x-0 bottom-0 hidden flex-col px-8 pb-8 text-white lg:flex">
-                {channel.lines.map((line, index) => (
-                  <span key={line} className="block overflow-hidden text-body">
-                    <span
-                      className={LINE_REVEAL}
-                      style={{ '--line-delay': `${LINE_DELAY_BASE_MS + index * LINE_DELAY_STEP_MS}ms` } as CSSProperties}
-                    >
-                      {line}
+                <div className={VEIL_LINES}>
+                  {channel.lines.map((line, index) => (
+                    <span key={line} className={VEIL_LINE}>
+                      <span
+                        data-veil-line
+                        className={LINE_REVEAL}
+                        style={{ '--line-delay': `${LINE_DELAY_BASE_MS + index * LINE_DELAY_STEP_MS}ms` } as CSSProperties}
+                      >
+                        {line}
+                      </span>
                     </span>
-                  </span>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
-            </div>
-            <div data-caption className="flex items-baseline gap-3 px-1">
+            <div className="flex items-baseline gap-3 px-1">
               <span className="text-caption tabular-nums text-muted">{channel.number}</span>
               <span className="text-title leading-none">{channel.label}</span>
               <span className="text-caption text-muted">{channel.tagline}</span>

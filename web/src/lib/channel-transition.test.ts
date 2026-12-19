@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { archRadius, bannerTarget, clipFromRect, isScrollKey, radiusFromClip, shouldIntercept } from './channel-transition'
 
-const VIEWPORT = { width: 1000, height: 800 }
+const CONTAINER = { top: 0, left: 0, right: 1000, bottom: 800 }
 
 describe('archRadius', () => {
   test('세로로 긴 액자는 폭의 절반이 반경', () => {
@@ -20,21 +20,30 @@ describe('radiusFromClip', () => {
     expect(radiusFromClip('inset(0px round 0px)', 50)).toBe(0)
   })
 
-  test('round가 없거나 none이면 fallback', () => {
-    expect(radiusFromClip('inset(0px)', 50)).toBe(50)
+  test('round 없는 inset은 직각이라 0', () => {
+    expect(radiusFromClip('inset(0px)', 50)).toBe(0)
+  })
+
+  test('inset이 아니면 fallback', () => {
     expect(radiusFromClip('none', 50)).toBe(50)
+    expect(radiusFromClip('', 50)).toBe(50)
   })
 })
 
 describe('clipFromRect', () => {
-  test('패널 rect를 뷰포트 기준 여백과 넘겨받은 반경으로 바꾼다', () => {
+  test('패널 rect를 컨테이너 기준 여백과 넘겨받은 반경으로 바꾼다', () => {
     const rect = { top: 100, left: 50, right: 450, bottom: 700 }
-    expect(clipFromRect(rect, VIEWPORT, 200)).toEqual({ top: 100, right: 550, bottom: 100, left: 50, radius: 200 })
+    expect(clipFromRect(rect, CONTAINER, 200)).toEqual({ top: 100, right: 550, bottom: 100, left: 50, radius: 200 })
   })
 
-  test('뷰포트 전체를 덮는 rect는 여백 0', () => {
-    const rect = { top: 0, left: 0, right: 1000, bottom: 800 }
-    expect(clipFromRect(rect, VIEWPORT, 0)).toMatchObject({ top: 0, right: 0, bottom: 0, left: 0 })
+  test('컨테이너 전체를 덮는 rect는 여백 0', () => {
+    expect(clipFromRect(CONTAINER, CONTAINER, 0)).toMatchObject({ top: 0, right: 0, bottom: 0, left: 0 })
+  })
+
+  test('스크롤바를 뺀 컨테이너 기준으로 오른쪽 여백을 잰다', () => {
+    const rect = { top: 100, left: 50, right: 450, bottom: 700 }
+    const container = { top: 0, left: 0, right: 994, bottom: 800 }
+    expect(clipFromRect(rect, container, 10)).toEqual({ top: 100, right: 544, bottom: 100, left: 50, radius: 10 })
   })
 })
 
@@ -47,9 +56,16 @@ describe('isScrollKey', () => {
 })
 
 describe('bannerTarget', () => {
-  test('배너 rect를 정수 top·height로 바꾸고 화면 위로 나간 top은 0으로 자른다', () => {
-    expect(bannerTarget({ top: 20.4, height: 333.6 })).toEqual({ top: 20, height: 334 })
-    expect(bannerTarget({ top: -12, height: 300 })).toEqual({ top: 0, height: 300 })
+  test('배너 rect를 컨테이너 기준 정수 top·height·left·right로 바꾼다', () => {
+    expect(bannerTarget({ top: 20.4, left: 0, right: 1000, bottom: 354 }, CONTAINER)).toEqual({ top: 20, height: 334, left: 0, right: 0 })
+  })
+
+  test('화면 위로 나간 top은 0으로 자른다', () => {
+    expect(bannerTarget({ top: -12, left: 0, right: 1000, bottom: 288 }, CONTAINER)).toMatchObject({ top: 0, height: 300 })
+  })
+
+  test('컨테이너보다 넓은 배너는 left·right가 음수', () => {
+    expect(bannerTarget({ top: 61, left: -3, right: 1003, bottom: 600 }, CONTAINER)).toEqual({ top: 61, height: 539, left: -3, right: -3 })
   })
 })
 

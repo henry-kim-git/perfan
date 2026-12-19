@@ -34,4 +34,11 @@
 - [결정] 액자 이미지는 화면 크기 fixed 이미지를 clip-path로 오려 보이는 창 방식 — 클릭 오버레이와 픽셀이 같아 이미지 위치가 안 변함, 그래서 액자·부모에 transform을 걸지 않는다 (web/src/components/home/channel-deck.tsx)
 - [결정] 랜딩 hover 그룹은 li가 아니라 액자(data-frame)에 둔다 — clip-path는 hit-test도 잘라서 아치 바깥 모서리·캡션에서는 hover가 안 걸림. 진입 reveal clip은 바깥 data-reveal, hover 아치→사각형 clip은 안쪽 data-frame으로 나눠야 인라인 clip이 hover 클래스를 덮지 않음 (web/src/components/home/channel-deck.tsx)
 - [결정] 아치 반경(--arch)은 ResizeObserver로 px로 계산 — 9999px 같은 큰 값은 transition 끝부분에서만 모양이 바뀌고, container query 단위는 containment가 fixed 이미지 기준을 바꿈. 클릭 시작 반경은 computed clip-path에서 읽어 hover 중에도 이어짐 (web/src/lib/channel-transition.ts)
-- [결정] 채널 전환은 확장 중(0.6초)에 router.push — 확장이 끝난 뒤 push하면 새 페이지가 그려질 때까지 전체 화면 이미지가 1~2초 멈춰 보였음. 페이지 크롬은 불투명 backdrop이 가리고 morph 뒤쪽에 걷어냄. 전환 중 휠·터치·스크롤 키·html overflow를 막음 (web/src/components/home/channel-transition.tsx)
+- [시도실패] 채널 전환에서 fade-out·backdrop으로 나머지를 가리면 덮는 연출이 아니라 사라지는 연출이 됨 — 오버레이가 덮은 뒤에 router.push하고, deck 마운트 때 세 채널을 prefetch (web/src/components/home/channel-transition.tsx)
+- [규칙] anime로 height·top을 움직일 때는 값에 px 단위를 직접 쓴다 — 인라인 style이 100dvh면 숫자 949를 949dvh(약 9000px)로 해석해 morph 중 이미지가 9배로 확대돼 보였음 (web/src/components/home/channel-transition.tsx)
+- [결정] 랜딩 클릭 영역은 액자만 — Link에 pointer-events-none, 액자에 pointer-events-auto. hover로 반경이 0이면 computed clip-path가 round 없는 inset(0px)로 나와 radiusFromClip이 0으로 읽어야 사각형 그대로 확장됨 (web/src/lib/channel-transition.ts)
+- [결정] 화면 크기 fixed 이미지의 sizes는 (max-aspect-ratio: 16/9) 178vh, 100vw — 세로 화면에선 object-cover라 실제 폭이 높이×16/9인데 100vw로 두면 작은 srcset을 골라 4배 늘려 그려 깨져 보임 (web/src/lib/channels.ts)
+- [시도실패] 액자 안 fixed 이미지에 w-screen(100vw)을 쓰면 클릭 순간 이미지가 밀려 보임 — 100vw는 스크롤바 거터(6px)를 포함해 1864px, inset-x-0 오버레이는 1858px이라 object-cover 배율·위치가 달랐음. 둘 다 VIEWPORT_WINDOW를 쓰고 클립 시작 여백도 이 박스(data-window) rect 기준으로 잰다 (web/src/lib/channels.ts, web/src/lib/channel-transition.ts)
+- [결정] 클릭 때 액자의 딤·문구는 스냅샷(딤 opacity, 줄별 translate)을 오버레이에 그대로 옮겨 glint와 같은 시간에 지운다 — 오버레이가 이미지만 그리면 마운트 순간 딤·문구가 툭 사라짐. Tailwind translate-y-*는 transform이 아니라 translate 속성이라 computed translate를 읽어야 함 (web/src/components/home/channel-deck.tsx, channel-transition.tsx)
+- [결정] 전체 화면→배너 morph는 배너 rect 전체(top·height·left·right)로 맞추고 오버레이에는 타이틀을 그리지 않는다 — PageBanner가 100vw라 left -3px·폭 1864px인데 top·height만 맞추면 끝에서 어긋나고, 오버레이 타이틀은 실제 타이틀과 위치·모양이 달라 마스크 사이로 두 개가 비쳤음. 실제 배너 텍스트는 morph 동안 숨겼다가 오버레이를 걷을 때 올라오게 하고, 배너 이미지 decode를 기다린 뒤 걷는다 (web/src/components/home/channel-transition.tsx)
+- [규칙] 배너 마스크는 web/src/lib/banner.ts의 BANNER_MASK 한 곳에서 정의 — PageBanner와 전환 morph가 같은 값을 써야 마스크가 이어짐

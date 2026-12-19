@@ -7,7 +7,7 @@ import { NAV_ITEMS } from './nav-items'
 
 export function SiteHeader() {
   return (
-    <header data-fade-on-leave className="sticky top-0 z-40 border-b border-border bg-bg">
+    <header className="sticky top-0 z-40 border-b border-border bg-bg">
       <div className="mx-auto grid max-w-tv grid-cols-[1fr_auto_1fr] items-center gap-4 px-gutter h-header">
         <ChromeGate>
           <p className="text-caption hidden text-muted md:block">FrontEnd Developer</p>

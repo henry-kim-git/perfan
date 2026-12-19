@@ -8,6 +8,9 @@ export type Channel = {
   bannerPosition: string
 }
 
+export const FULL_BLEED_SIZES = '(max-aspect-ratio: 16/9) 178vh, 100vw'
+export const VIEWPORT_WINDOW = 'fixed inset-x-0 top-0 h-dvh'
+
 export const CHANNELS: Channel[] = [
   {
     href: '/about',

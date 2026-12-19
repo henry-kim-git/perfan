@@ -6,32 +6,32 @@ import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { createTimeline } from 'animejs/timeline'
 import { stagger } from 'animejs/utils'
-import type { Channel } from '@/lib/channels'
-import { bannerTarget, clipFromRect, isScrollKey, type ClipStart, type PanelRect } from '@/lib/channel-transition'
+import { BANNER_MASK } from '@/lib/banner'
+import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
+import { bannerTarget, isScrollKey, type ClipStart, type FrameSnapshot } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
+import { VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
 
-const FADE_OUT_MS = 500
 const GLINT_MS = 700
-const GLINT_TRAVEL = '450%'
+const GLINT_ANGLE = '225deg'
+const GLINT_BACKGROUND = `linear-gradient(${GLINT_ANGLE}, transparent 40%, rgb(255 255 255 / 0.7) 50%, transparent 60%)`
+const GLINT_SIZE = '300% 300%'
+const GLINT_FROM = '0% 100%'
+const GLINT_TO = '100% 0%'
 const EXPAND_AT_MS = 200
-const EXPAND_MS = 1500
-const RADIUS_MS = 1300
-const PUSH_AT_MS = 600
-const CHARS_OFFSET_MS = 500
-const CHAR_STAGGER_MS = 50
-const CHAR_MS = 800
+const EXPAND_MS = 1200
+const RADIUS_MS = 1000
 const BANNER_WAIT_MS = 4000
+const IMAGE_WAIT_MS = 2000
 const MORPH_MS = 1100
-const BACKDROP_REVEAL_AT_MS = 450
-const BACKDROP_REVEAL_MS = 650
 const HANDOFF_MS = 250
-const TITLE_COLOR_END = '#222222'
+const TEXT_MS = 800
+const TEXT_STAGGER_MS = 90
+const TEXT_RISE_PX = 24
 const MASK_FULL = 'linear-gradient(to bottom, black 100%, transparent 100%)'
-const MASK_BANNER = 'linear-gradient(to bottom, black 40%, transparent 100%)'
-const FADE_TARGETS = '[data-fade-on-leave]'
 
-type Departure = { channel: Channel; from: ClipStart }
-type ChannelTransition = { depart: (channel: Channel, rect: PanelRect, radius: number) => void }
+type Departure = { channel: Channel; frame: FrameSnapshot }
+type ChannelTransition = { depart: (channel: Channel, frame: FrameSnapshot) => void }
 
 const ChannelTransitionContext = createContext<ChannelTransition | null>(null)
 
@@ -64,10 +64,11 @@ function untilBanner(href: string) {
   })
 }
 
-function restoreFaded() {
-  document.querySelectorAll<HTMLElement>(FADE_TARGETS).forEach((element) => {
-    element.style.opacity = ''
-  })
+function imageReady(image: HTMLImageElement | null) {
+  if (!image) return Promise.resolve()
+  const decoded = image.decode().then(() => undefined, () => undefined)
+  const timeout = new Promise<void>((resolve) => window.setTimeout(resolve, IMAGE_WAIT_MS))
+  return Promise.race([decoded, timeout])
 }
 
 function lockScroll() {
@@ -77,11 +78,14 @@ function lockScroll() {
   const stopKey = (event: KeyboardEvent) => {
     if (isScrollKey(event.key)) event.preventDefault()
   }
+  let locked = true
   html.style.overflow = 'hidden'
   window.addEventListener('wheel', stop, { passive: false })
   window.addEventListener('touchmove', stop, { passive: false })
   window.addEventListener('keydown', stopKey)
   return () => {
+    if (!locked) return
+    locked = false
     html.style.overflow = previousOverflow
     window.removeEventListener('wheel', stop)
     window.removeEventListener('touchmove', stop)
@@ -94,35 +98,33 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
   const reduced = usePrefersReducedMotion()
   const [departure, setDeparture] = useState<Departure | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const backdropRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
+  const veilRef = useRef<HTMLDivElement>(null)
   const glintRef = useRef<HTMLDivElement>(null)
-  const titleRef = useRef<HTMLParagraphElement>(null)
 
   const depart = useCallback(
-    (channel: Channel, rect: PanelRect, radius: number) => {
+    (channel: Channel, frame: FrameSnapshot) => {
       if (departure) return
       if (reduced) {
         router.push(channel.href)
         return
       }
-      setDeparture({ channel, from: clipFromRect(rect, { width: window.innerWidth, height: window.innerHeight }, radius) })
+      setDeparture({ channel, frame })
     },
     [departure, reduced, router],
   )
 
   useEffect(() => {
     const root = rootRef.current
-    const backdrop = backdropRef.current
     const image = imageRef.current
+    const veil = veilRef.current
     const glint = glintRef.current
-    const title = titleRef.current
-    if (!departure || !root || !backdrop || !image || !glint || !title) return
-    const { channel, from } = departure
-    const chars = title.querySelectorAll('[data-char]')
+    if (!departure || !root || !image || !veil || !glint) return
+    const { channel, frame } = departure
+    const { from } = frame
     let cancelled = false
+    let bannerText: HTMLElement[] = []
     const running: { pause: () => unknown }[] = []
-    const timers: number[] = []
     const unlockScroll = lockScroll()
 
     const play = <T extends { pause: () => unknown }>(animation: T) => {
@@ -131,13 +133,11 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     }
     const finished = (start: (resolve: () => void) => { pause: () => unknown }) =>
       new Promise<void>((resolve) => play(start(resolve)))
-    const wait = (ms: number) => new Promise<void>((resolve) => timers.push(window.setTimeout(resolve, ms)))
 
     const run = async () => {
-      play(animate(FADE_TARGETS, { opacity: 0, duration: FADE_OUT_MS, ease: 'outQuad' }))
-      play(animate(backdrop, { opacity: [0, 1], duration: FADE_OUT_MS, ease: 'outQuad' }))
-      play(animate(glint, { translateX: ['0%', GLINT_TRAVEL], duration: GLINT_MS, ease: 'inOutSine' }))
-      const expanded = finished((resolve) =>
+      play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: GLINT_MS, ease: 'inOutSine' }))
+      play(animate(veil, { opacity: [1, 0], duration: GLINT_MS, ease: 'inOutSine' }))
+      await finished((resolve) =>
         createTimeline({ onComplete: resolve })
           .add(root, {
             '--clip-top': [`${from.top}px`, '0px'],
@@ -147,38 +147,50 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
             duration: EXPAND_MS,
             ease: 'inOutCubic',
           }, EXPAND_AT_MS)
-          .add(root, { '--clip-radius': [`${from.radius}px`, '0px'], duration: RADIUS_MS, ease: 'inOutCubic' }, EXPAND_AT_MS)
-          .add(chars, {
-            opacity: [0, 1],
-            rotateX: [90, 0],
-            delay: stagger(CHAR_STAGGER_MS),
-            duration: CHAR_MS,
-            ease: 'outExpo',
-          }, EXPAND_AT_MS + CHARS_OFFSET_MS),
+          .add(root, { '--clip-radius': [`${from.radius}px`, '0px'], duration: RADIUS_MS, ease: 'inOutCubic' }, EXPAND_AT_MS),
       )
-      await wait(PUSH_AT_MS)
       if (cancelled) return
       router.push(channel.href)
-      const bannerFound = untilBanner(channel.href)
-      await expanded
-      const banner = await bannerFound
+      const banner = await untilBanner(channel.href)
       if (cancelled) return
       if (banner) {
-        const target = bannerTarget(banner.getBoundingClientRect())
+        bannerText = Array.from(banner.querySelectorAll<HTMLElement>('[data-page-banner-text] > *'))
+        bannerText.forEach((element) => {
+          element.style.opacity = '0'
+        })
+        const box = root.getBoundingClientRect()
+        const target = bannerTarget(banner.getBoundingClientRect(), box)
+        const ready = imageReady(banner.querySelector('img'))
         await finished((resolve) =>
           createTimeline({ onComplete: resolve })
-            .add(root, { top: [0, target.top], height: [window.innerHeight, target.height], duration: MORPH_MS, ease: 'inOutCubic' }, 0)
-            .add(image, { maskImage: [MASK_FULL, MASK_BANNER], duration: MORPH_MS, ease: 'inOutCubic' }, 0)
-            .add(title, { color: ['#ffffff', TITLE_COLOR_END], duration: MORPH_MS, ease: 'inOutCubic' }, 0)
-            .add(backdrop, { opacity: [1, 0], duration: BACKDROP_REVEAL_MS, ease: 'inOutQuad' }, BACKDROP_REVEAL_AT_MS),
+            .add(root, {
+              top: ['0px', `${target.top}px`],
+              height: [`${box.height}px`, `${target.height}px`],
+              left: ['0px', `${target.left}px`],
+              right: ['0px', `${target.right}px`],
+              duration: MORPH_MS,
+              ease: 'inOutCubic',
+            }, 0)
+            .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: MORPH_MS, ease: 'inOutCubic' }, 0),
         )
-      } else {
-        await finished((resolve) => animate(backdrop, { opacity: [1, 0], duration: BACKDROP_REVEAL_MS, ease: 'inOutQuad', onComplete: resolve }))
+        await ready
+        if (cancelled) return
+        unlockScroll()
       }
+      await finished((resolve) => {
+        const handoff = createTimeline({ onComplete: resolve }).add(root, { opacity: [1, 0], duration: HANDOFF_MS, ease: 'outQuad' }, 0)
+        if (bannerText.length > 0) {
+          handoff.add(bannerText, {
+            opacity: [0, 1],
+            translateY: [TEXT_RISE_PX, 0],
+            delay: stagger(TEXT_STAGGER_MS),
+            duration: TEXT_MS,
+            ease: 'outExpo',
+          }, 0)
+        }
+        return handoff
+      })
       if (cancelled) return
-      await finished((resolve) => animate(root, { opacity: [1, 0], duration: HANDOFF_MS, ease: 'outQuad', onComplete: resolve }))
-      if (cancelled) return
-      restoreFaded()
       setDeparture(null)
     }
 
@@ -186,9 +198,11 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     return () => {
       cancelled = true
       running.forEach((animation) => animation.pause())
-      timers.forEach((timer) => window.clearTimeout(timer))
+      bannerText.forEach((element) => {
+        element.style.opacity = ''
+        element.style.transform = ''
+      })
       unlockScroll()
-      restoreFaded()
     }
   }, [departure, router])
 
@@ -198,46 +212,51 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     <ChannelTransitionContext.Provider value={value}>
       {children}
       {departure && (
-        <>
-          <div ref={backdropRef} aria-hidden className="pointer-events-none fixed inset-0 z-40 bg-bg opacity-0" />
+        <div
+          ref={rootRef}
+          aria-hidden
+          className={`pointer-events-none z-50 overflow-hidden [clip-path:inset(var(--clip-top)_var(--clip-right)_var(--clip-bottom)_var(--clip-left)_round_var(--clip-radius)_var(--clip-radius)_0_0)] ${VIEWPORT_WINDOW}`}
+          style={clipVars(departure.frame.from)}
+        >
+          <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
+            <Image
+              src={departure.channel.banner}
+              alt=""
+              fill
+              priority
+              sizes={FULL_BLEED_SIZES}
+              className="object-cover"
+              style={{ objectPosition: departure.channel.bannerPosition }}
+            />
+          </div>
           <div
-            ref={rootRef}
-            aria-hidden
-            className="pointer-events-none fixed inset-x-0 z-50 overflow-hidden [clip-path:inset(var(--clip-top)_var(--clip-right)_var(--clip-bottom)_var(--clip-left)_round_var(--clip-radius)_var(--clip-radius)_0_0)]"
-            style={{ top: 0, height: '100dvh', ...clipVars(departure.from) }}
+            className="absolute overflow-hidden"
+            style={{
+              top: departure.frame.from.top,
+              right: departure.frame.from.right,
+              bottom: departure.frame.from.bottom,
+              left: departure.frame.from.left,
+            }}
           >
-            <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
-              <Image
-                src={departure.channel.banner}
-                alt=""
-                fill
-                priority
-                sizes="100vw"
-                className="object-cover"
-                style={{ objectPosition: departure.channel.bannerPosition }}
-              />
-            </div>
-            <div
-              className="absolute overflow-hidden"
-              style={{ top: departure.from.top, right: departure.from.right, bottom: departure.from.bottom, left: departure.from.left }}
-            >
-              <div
-                ref={glintRef}
-                className="absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent"
-              />
-            </div>
-            <div className="relative mx-auto flex h-full w-full max-w-wide flex-col justify-end gap-2 px-gutter pb-2">
-              <p ref={titleRef} className="text-display leading-none text-white [perspective:800px]">
-                {[...departure.channel.label].map((char, index) => (
-                  <span key={index} data-char className="inline-block opacity-0 [transform-origin:50%_100%]">
-                    {char}
+            <div ref={veilRef} className="absolute inset-0">
+              <span className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
+              <div className={VEIL_LINES}>
+                {departure.channel.lines.map((line, index) => (
+                  <span key={line} className={VEIL_LINE}>
+                    <span className="block" style={{ translate: departure.frame.lineTranslates[index] }}>
+                      {line}
+                    </span>
                   </span>
                 ))}
-              </p>
-              <p className="invisible text-body">&nbsp;</p>
+              </div>
             </div>
+            <div
+              ref={glintRef}
+              className="absolute inset-0"
+              style={{ backgroundImage: GLINT_BACKGROUND, backgroundSize: GLINT_SIZE, backgroundPosition: GLINT_FROM }}
+            />
           </div>
-        </>
+        </div>
       )}
     </ChannelTransitionContext.Provider>
   )
