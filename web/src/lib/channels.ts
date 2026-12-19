@@ -3,7 +3,7 @@ export type Channel = {
   number: string
   label: string
   tagline: string
-  description: string
+  lines: string[]
   banner: string
   bannerPosition: string
 }
@@ -14,7 +14,7 @@ export const CHANNELS: Channel[] = [
     number: '01',
     label: 'About',
     tagline: '나를 소개합니다',
-    description: '일하는 방식과 지나온 길, 요즘의 관심사를 한 페이지에 담았습니다.',
+    lines: ['일하는 방식과 지나온 길,', '요즘의 관심사를 한 페이지에 담았습니다.'],
     banner: '/images/about-banner.webp',
     bannerPosition: '50% 50%',
   },
@@ -23,7 +23,7 @@ export const CHANNELS: Channel[] = [
     number: '02',
     label: 'Blog',
     tagline: '만들면서 배운 기록',
-    description: '화면보다 구조를 먼저 고민하며 쓴 기술 글을 모았습니다.',
+    lines: ['화면보다 구조를 먼저 고민하며', '쓴 기술 글을 모았습니다.'],
     banner: '/images/blog-banner.webp',
     bannerPosition: '50% 50%',
   },
@@ -32,7 +32,7 @@ export const CHANNELS: Channel[] = [
     number: '03',
     label: 'Music',
     tagline: '듣고 남긴 점수',
-    description: '요즘 들은 앨범과 싱글을 100점 만점으로 평가한 평론입니다.',
+    lines: ['요즘 들은 앨범과 싱글을', '100점 만점으로 평가한 평론입니다.'],
     banner: '/images/music-banner.webp',
     bannerPosition: '50% 50%',
   },

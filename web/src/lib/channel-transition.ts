@@ -1,13 +1,25 @@
 export type PanelRect = { top: number; left: number; right: number; bottom: number }
 export type Viewport = { width: number; height: number }
 export type ClickLike = { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
+export type ClipStart = { top: number; right: number; bottom: number; left: number; radius: number }
+export type BannerTarget = { top: number; height: number }
 
-export const FULL_INSET = 'inset(0px 0px 0px 0px round 0px)'
+export function archRadius(rect: PanelRect) {
+  return Math.min((rect.right - rect.left) / 2, rect.bottom - rect.top)
+}
 
-export function insetFromRect(rect: PanelRect, viewport: Viewport, radius: number) {
-  const right = viewport.width - rect.right
-  const bottom = viewport.height - rect.bottom
-  return `inset(${rect.top}px ${right}px ${bottom}px ${rect.left}px round ${radius}px)`
+export function clipFromRect(rect: PanelRect, viewport: Viewport): ClipStart {
+  return {
+    top: rect.top,
+    right: viewport.width - rect.right,
+    bottom: viewport.height - rect.bottom,
+    left: rect.left,
+    radius: archRadius(rect),
+  }
+}
+
+export function bannerTarget(rect: { top: number; height: number }): BannerTarget {
+  return { top: Math.max(0, Math.round(rect.top)), height: Math.round(rect.height) }
 }
 
 export function shouldIntercept(click: ClickLike) {

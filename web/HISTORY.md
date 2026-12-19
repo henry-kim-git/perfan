@@ -31,3 +31,4 @@
 - [시도실패] 워터마크가 있는 배너를 참조 이미지로 재생성하면 모델이 별 마크까지 따라 그림 — 프롬프트에 마크 위치를 적어 그리지 말라고 지시, 직접 패치한 참조는 자국이 남음 (web/public/images/*-banner.webp)
 - [규칙] 배너 재생성은 API가 3:1을 지원하지 않아 21:9로 만들어 위아래를 잘라 맞춘다 — 4:1로 만들어 좌우를 자르면 가장자리 오브젝트가 사라짐
 - [시도실패] 레퍼런스로 읽은 webp를 sharp(경로)로 열면 libvips 캐시가 파일을 잡아 같은 경로에 저장할 때 Windows에서 'unable to open for write' — readFileSync 버퍼로 읽는다 (web/scripts/generate-image.mjs)
+- [결정] 액자 이미지는 화면 크기 fixed 이미지를 clip-path로 오려 보이는 창 방식 — 클릭 오버레이와 픽셀이 같아 이미지 위치가 안 변함, 그래서 액자·부모에 transform을 걸지 않는다 (web/src/components/home/channel-deck.tsx)

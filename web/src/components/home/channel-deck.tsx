@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -11,20 +11,29 @@ import { shouldIntercept } from '@/lib/channel-transition'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
 
-const ENTRY_DURATION_MS = 1100
-const ENTRY_STAGGER_MS = 120
-const PANEL_RADIUS_PX = 16
+const ENTRY_DURATION_MS = 1200
+const ENTRY_STAGGER_MS = 140
+const CAPTION_DELAY_MS = 500
+const FRAME_CLIP = 'inset(0% 0% 0% 0% round 9999px 9999px 0px 0px)'
+const FRAME_CLIP_HIDDEN = 'inset(100% 0% 0% 0% round 9999px 9999px 0px 0px)'
+const LINE_DELAY_BASE_MS = 250
+const LINE_DELAY_STEP_MS = 130
+
+const REVEAL_ON_HOVER =
+  'group-hover/panel:opacity-100 group-focus-within/panel:opacity-100 touch:opacity-100'
+const LINE_REVEAL =
+  'block translate-y-full transition-transform duration-[1100ms] ease-soft group-hover/panel:translate-y-0 group-hover/panel:[transition-delay:var(--line-delay)] group-focus-within/panel:translate-y-0 group-focus-within/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
 
 export function ChannelDeck() {
   const router = useRouter()
   const deckRef = useRef<HTMLUListElement>(null)
   const reduced = usePrefersReducedMotion()
-  const { leaving, depart } = useChannelTransition()
+  const { depart } = useChannelTransition()
 
   const departFrom = (channel: Channel) => {
-    const panel = deckRef.current?.children[CHANNELS.indexOf(channel)]
-    if (!panel) return router.push(channel.href)
-    depart(channel, panel.getBoundingClientRect(), PANEL_RADIUS_PX)
+    const frame = deckRef.current?.children[CHANNELS.indexOf(channel)]?.querySelector('[data-frame]')
+    if (!frame) return router.push(channel.href)
+    depart(channel, frame.getBoundingClientRect())
   }
 
   const onPanelClick = (event: MouseEvent, channel: Channel) => {
@@ -46,48 +55,72 @@ export function ChannelDeck() {
   useEffect(() => {
     const deck = deckRef.current
     if (!deck || reduced) return
-    const panels = deck.querySelectorAll('[data-panel]')
-    const animation = animate(panels, {
-      clipPath: ['inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'],
+    const frames = animate(deck.querySelectorAll('[data-frame]'), {
+      clipPath: [FRAME_CLIP_HIDDEN, FRAME_CLIP],
       delay: stagger(ENTRY_STAGGER_MS),
       duration: ENTRY_DURATION_MS,
-      ease: 'outExpo',
+      ease: 'outQuart',
+    })
+    const captions = animate(deck.querySelectorAll('[data-caption]'), {
+      opacity: [0, 1],
+      translateY: [16, 0],
+      delay: stagger(ENTRY_STAGGER_MS, { start: CAPTION_DELAY_MS }),
+      duration: ENTRY_DURATION_MS,
+      ease: 'outQuart',
     })
     return () => {
-      animation.revert()
+      frames.revert()
+      captions.revert()
     }
   }, [reduced])
 
   return (
-    <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row lg:gap-3">
+    <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
         <li
           key={channel.href}
-          data-panel
-          className={`group/panel relative min-h-0 flex-1 overflow-hidden rounded-2xl transition-[flex-grow,opacity,scale] duration-700 ease-out-expo lg:hover:grow-[3] lg:focus-within:grow-[3] ${leaving && leaving !== channel ? 'scale-95 opacity-0' : ''}`}
+          data-fade-on-leave
+          className="group/panel min-h-0 flex-1 transition-[flex-grow] duration-[1100ms] ease-soft lg:hover:grow-[2.4] lg:focus-within:grow-[2.4]"
         >
           <Link
             href={channel.href}
             onClick={(event) => onPanelClick(event, channel)}
             onMouseEnter={() => router.prefetch(channel.href)}
-            className="absolute inset-0 flex flex-col justify-end gap-2 p-5 outline-none lg:p-8"
+            className="flex h-full flex-col gap-2 outline-none lg:gap-4"
           >
-            <Image
-              src={channel.banner}
-              alt=""
-              fill
-              sizes="(min-width: 64rem) 60vw, 100vw"
-              className="object-cover transition-transform duration-700 ease-out-expo group-hover/panel:scale-105 group-focus-within/panel:scale-105"
-              style={{ objectPosition: channel.bannerPosition }}
-            />
-            <span aria-hidden className="absolute inset-0 bg-ink/35 transition-colors duration-500 group-hover/panel:bg-ink/15 group-focus-within/panel:bg-ink/15" />
-            <span className="relative text-caption tracking-widest text-white/80">CH {channel.number}</span>
-            <span className="relative text-heading leading-none text-white">{channel.label}</span>
-            <span className="relative text-body text-white/90 lg:hidden">{channel.tagline}</span>
-            <span className="relative hidden max-w-prose overflow-hidden text-body text-white/90 opacity-0 transition-opacity duration-500 lg:block lg:max-h-0 lg:group-hover/panel:max-h-40 lg:group-hover/panel:opacity-100 lg:group-focus-within/panel:max-h-40 lg:group-focus-within/panel:opacity-100 touch:max-h-40 touch:opacity-100">
-              <strong className="mb-1 block font-semibold">{channel.tagline}</strong>
-              {channel.description}
-            </span>
+            <div data-frame className="relative min-h-0 flex-1 [clip-path:inset(0_round_9999px_9999px_0_0)]">
+              <div aria-hidden className="fixed left-0 top-0 h-dvh w-screen">
+                <Image
+                  src={channel.banner}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className="object-cover"
+                  style={{ objectPosition: channel.bannerPosition }}
+                />
+              </div>
+              <span
+                aria-hidden
+                className={`pointer-events-none absolute inset-0 bg-linear-to-t from-ink/80 via-ink/20 to-transparent opacity-0 transition-opacity duration-[1100ms] ease-soft ${REVEAL_ON_HOVER}`}
+              />
+              <div className="absolute inset-x-0 bottom-0 hidden flex-col px-8 pb-8 text-white lg:flex">
+                {channel.lines.map((line, index) => (
+                  <span key={line} className="block overflow-hidden text-body">
+                    <span
+                      className={LINE_REVEAL}
+                      style={{ '--line-delay': `${LINE_DELAY_BASE_MS + index * LINE_DELAY_STEP_MS}ms` } as CSSProperties}
+                    >
+                      {line}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div data-caption className="flex items-baseline gap-3 px-1">
+              <span className="text-caption tabular-nums text-muted">{channel.number}</span>
+              <span className="text-title leading-none">{channel.label}</span>
+              <span className="text-caption text-muted">{channel.tagline}</span>
+            </div>
           </Link>
         </li>
       ))}
