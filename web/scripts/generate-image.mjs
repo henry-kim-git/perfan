@@ -20,20 +20,29 @@ const LINE_ART_SIZE = 800
 const LINE_COLOR = [19, 61, 10]
 const GRAY_LEVELS = 256
 const DARKEST_PERCENTILE = 0.005
+const BANNER_STYLE = [
+  'Re-render the reference banner illustration at much higher resolution and detail.',
+  'Keep the exact composition, subjects, palette and illustration style of the reference.',
+  'Keep important content away from the top and bottom edges because the image is cropped to wide ratios.',
+  'No text, letters, numbers, logos, stars, sparkle marks or watermarks anywhere, especially in the corners.',
+].join(' ')
+const BANNER_WEBP_QUALITY = 82
 const COVER_ONLY = 'Do not include any text, letters, numbers, logos or watermarks.'
 
 const args = process.argv.slice(2)
 const referencePath = takeOption('--ref')
 const tracePath = takeOption('--trace')
 const [slug, name, subject] = args
+const isBanner = slug === 'banner'
 const kebab = /^[a-z0-9]+(-[a-z0-9]+)*$/
 if (!kebab.test(slug ?? '') || !kebab.test(name ?? '') || !(subject || tracePath)) {
-  fail('usage: npm run image -- <slug> <name> "<subject>" [--ref <png>]  |  <slug> <name> --trace <png>')
+  fail('usage: npm run image -- <slug> <name> "<subject>" [--ref <png>]  |  <slug> <name> --trace <png>  |  banner <name> "<subject>" --ref <webp>')
 }
 
-const directory = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'content', 'assets', slug)
+const webRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const directory = isBanner ? path.join(webRoot, 'public', 'images') : path.join(webRoot, 'content', 'assets', slug)
 mkdirSync(directory, { recursive: true })
-const target = path.join(directory, `${name}.png`)
+const target = path.join(directory, isBanner ? `${name}-banner.webp` : `${name}.png`)
 
 if (tracePath) {
   await saveLineArt(readFileSync(tracePath), target)
@@ -46,11 +55,11 @@ if (!apiKey) {
 }
 
 const isCover = name.startsWith('cover')
-const prompt = [referencePath ? LINE_ART_STYLE : STYLE, isCover && !referencePath ? COVER_ONLY : '', `Subject: ${subject}`]
+const prompt = [isBanner ? BANNER_STYLE : referencePath ? LINE_ART_STYLE : STYLE, isCover && !referencePath ? COVER_ONLY : '', `Subject: ${subject}`]
   .filter(Boolean)
   .join('\n')
 const referenceParts = referencePath
-  ? [{ inlineData: { mimeType: 'image/png', data: readFileSync(referencePath).toString('base64') } }]
+  ? [{ inlineData: { mimeType: 'image/png', data: (await referenceBytes(referencePath)).toString('base64') } }]
   : []
 const response = await fetch(ENDPOINT, {
   method: 'POST',
@@ -59,7 +68,7 @@ const response = await fetch(ENDPOINT, {
     contents: [{ parts: [...referenceParts, { text: prompt }] }],
     generationConfig: {
       responseModalities: ['TEXT', 'IMAGE'],
-      imageConfig: { aspectRatio: referencePath ? '1:1' : '16:9', imageSize: '2K' },
+      imageConfig: { aspectRatio: referencePath && !isBanner ? '1:1' : '16:9', imageSize: isBanner ? '4K' : '2K' },
     },
   }),
 })
@@ -74,12 +83,19 @@ if (!image) {
 }
 
 const generated = Buffer.from(image.inlineData.data, 'base64')
-if (referencePath) {
+if (isBanner) {
+  const { width, height } = await sharp(generated).webp({ quality: BANNER_WEBP_QUALITY }).toFile(target)
+  console.log(`${name}-banner.webp ${width}x${height}`)
+} else if (referencePath) {
   await saveLineArt(generated, target)
 } else {
   const size = isCover ? { width: 1200, height: 630 } : { width: 1200 }
   const { width, height } = await sharp(generated).resize(size).png({ palette: true, quality: 90 }).toFile(target)
   console.log(`${name}.png ${width}x${height}`)
+}
+
+async function referenceBytes(file) {
+  return isBanner ? sharp(readFileSync(file)).png().toBuffer() : readFileSync(file)
 }
 
 function takeOption(flag) {
