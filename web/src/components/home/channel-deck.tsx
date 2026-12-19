@@ -32,6 +32,8 @@ const LINE_DELAY_BASE_MS = 150
 const LINE_DELAY_STEP_MS = 90
 const SQUARE_WAIT_MS = 1500
 const ARCH_SIZING_ATTRIBUTE = 'data-arch-sizing'
+const DEPARTURE_GUARD_MS = 4000
+const NO_SCRIPT_STYLE = '[data-frame]{visibility:visible!important;pointer-events:auto!important}[data-reveal]{opacity:1!important}'
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
@@ -39,7 +41,7 @@ const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
   'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
 const REVEAL_ON_HOVER =
-  'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:opacity-100'
+  'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:lg:opacity-100'
 const LINE_REVEAL =
   'block translate-y-full transition-transform duration-[800ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
 
@@ -143,6 +145,9 @@ export function ChannelDeck() {
     const snapshot = frame ? snapshotFrame(frame) : null
     if (!snapshot) return router.push(channel.href)
     depart(channel, snapshot)
+    window.setTimeout(() => {
+      departingRef.current = false
+    }, DEPARTURE_GUARD_MS)
   }
 
   const onPanelClick = (event: MouseEvent, channel: Channel) => {
@@ -209,7 +214,11 @@ export function ChannelDeck() {
   }, [reduced])
 
   return (
-    <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
+    <>
+      <noscript>
+        <style>{NO_SCRIPT_STYLE}</style>
+      </noscript>
+      <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
         <li key={channel.href} className="min-h-0 flex-1">
           <Link
@@ -269,5 +278,6 @@ export function ChannelDeck() {
         </li>
       ))}
     </ul>
+    </>
   )
 }

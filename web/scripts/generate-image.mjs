@@ -39,6 +39,10 @@ if (!kebab.test(slug ?? '') || !kebab.test(name ?? '') || !(subject || tracePath
   fail('usage: npm run image -- <slug> <name> "<subject>" [--ref <png>]  |  <slug> <name> --trace <png>  |  banner <name> "<subject>" --ref <webp>')
 }
 
+if (isBanner && !referencePath) {
+  fail('banner 모드는 --ref <webp>가 필요합니다')
+}
+
 const webRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const directory = isBanner ? path.join(webRoot, 'public', 'images') : path.join(webRoot, 'content', 'assets', slug)
 mkdirSync(directory, { recursive: true })
