@@ -17,12 +17,23 @@ export function HeaderShell({ children }: { children: ReactNode }) {
     const target = document.querySelector('[data-page-banner-title]')
     const bar = header.current
     if (!bannerPage || !target || !bar) return
-    const observer = new IntersectionObserver(
-      ([entry]) => setPassed({ path: pathname, past: entry.boundingClientRect.top < bar.offsetHeight }),
-      { rootMargin: `-${bar.offsetHeight}px 0px 0px 0px`, threshold: [0, 1] },
-    )
-    observer.observe(target)
-    return () => observer.disconnect()
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      const next = target.getBoundingClientRect().top < bar.offsetHeight
+      setPassed((current) => (current.path === pathname && current.past === next ? current : { path: pathname, past: next }))
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+    measure()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
   }, [bannerPage, pathname])
 
   return (

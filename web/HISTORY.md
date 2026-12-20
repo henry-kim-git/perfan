@@ -70,3 +70,4 @@
 - [결정] 로고 hover는 글자가 아니라 padding으로 넓힌 고정 박스(Link)에 건다 — 펼침 중 글자 위치가 바뀌며 hover 경계가 흔들려 모션이 끊겨 보였음 (web/src/components/layout/logo-mark.tsx)
 - [결정] 채널 전환의 "검은 선"은 확장 중 금색 링이 먼저 얇아지고 `glass-depth`(1px 어두운 이음선·안쪽 그림자)가 끝까지 남아 이미지 가장자리를 따라다닌 것 — 링·몰딩·depth를 유지한 채 배너 rect(좌우는 `withinBox`로 화면 안)로 이동한 뒤, 링 축소와 몰딩·band·depth 페이드, 이미지 마스크 전환을 따로 한다. 몰딩은 페이드하려고 `--frame-molding` 변수와 별도 span 레이어로 분리 (web/src/components/home/channel-transition.tsx)
 - [결정] 헤더 `--nav-fg/active/muted/mark`를 `@property <color>`로 등록해 배경과 같은 500ms로 보간 — 안 하면 글자색만 즉시 뒤집혀 flip처럼 보임. 햄버거↔X는 SVG 선 3개에 translate·rotate를 다른 delay로 걸어 접혔다 꺾이게 함 (web/src/app/globals.css, mobile-menu.tsx)
+- [결정] 헤더 투명 복귀는 IntersectionObserver 임계값(ratio 1) 대신 scroll rAF로 타이틀 top을 직접 잰다 — 배너 타이틀 박스가 w-screen 안 max-w-wide라 스크롤바가 있는 PC에선 ratio가 1에 닿지 않아 올라와도 콜백이 없었음 (web/src/components/layout/header-shell.tsx)
