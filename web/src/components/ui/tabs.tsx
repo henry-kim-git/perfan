@@ -6,6 +6,10 @@ import { ScrollRow } from './scroll-row'
 
 export type TabItem = { label: string; href: string; active: boolean }
 
+const FADE_END = '[--fade-end:var(--spacing-gutter)] md:[--fade-end:1.5rem] md:-mr-6'
+const PINNED_FADE = `[--fade-start:1.25rem] ${FADE_END}`
+const FREE_FADE = `[--fade-start:var(--spacing-gutter)] md:[--fade-start:1.5rem] md:-ml-6 ${FADE_END}`
+
 type TabsProps = { items: TabItem[]; label: string; onSelect?: (href: string) => void; pinFirst?: boolean }
 
 export function Tabs({ items, label, onSelect, pinFirst = false }: TabsProps) {
@@ -40,7 +44,7 @@ export function Tabs({ items, label, onSelect, pinFirst = false }: TabsProps) {
           <span aria-hidden className="mt-1 h-6 w-px shrink-0 self-start bg-border" />
         </>
       )}
-      <ScrollRow className={`flex gap-6 pr-gutter md:pr-0 ${pinned ? 'pl-5' : 'pl-gutter md:pl-0'}`}>
+      <ScrollRow outerClassName={pinned ? PINNED_FADE : FREE_FADE} className="flex gap-6 pr-(--fade-end) pl-(--fade-start)">
         {scrolling.map(renderTab)}
       </ScrollRow>
     </nav>

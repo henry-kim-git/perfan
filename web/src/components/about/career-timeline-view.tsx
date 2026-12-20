@@ -13,6 +13,7 @@ const TICK_AREA_REM = 2
 
 const VARIABLES = '[--track-start:max(var(--spacing-gutter),calc((100vw_-_65ch)/2))]'
 const TRACK_PADDING = 'pl-(--track-start) pr-gutter'
+const FADE_VARIABLES = '[--fade-start:var(--track-start)] [--fade-end:var(--spacing-gutter)]'
 const TITLE_FADE =
   'xl:[mask-image:linear-gradient(to_right,transparent_calc(var(--track-start)_-_3rem),black_var(--track-start))]'
 const FLAG_STYLE =
@@ -93,7 +94,7 @@ export function CareerTimelineView({ timeline }: { timeline: Timeline }) {
   return (
     <>
       <div className={`relative mx-[calc(50%-50vw)] w-screen ${VARIABLES} ${TITLE_FADE}`}>
-        <ScrollRow className={`relative min-w-full ${TRACK_PADDING}`}>
+        <ScrollRow outerClassName={FADE_VARIABLES} className={`relative min-w-full ${TRACK_PADDING}`}>
           <div
             aria-hidden
             className="absolute right-0 left-(--track-start) h-0.5 -translate-y-1/2 bg-muted"
