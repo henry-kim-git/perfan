@@ -1,12 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { DatePicker } from '@/components/admin/date-picker'
 import { useToast } from '@/components/admin/toast'
-import { inputClass } from '@/components/admin/ui'
 import type { AdminPostRow } from '@/lib/content/admin-rows'
 
-const DATE_SAVE_DELAY_MS = 600
 const EARLIEST_DATE = '1900-01-01'
 
 type PostControlsProps = Pick<AdminPostRow, 'slug' | 'title' | 'visible' | 'publishedDate'>
@@ -14,25 +13,7 @@ type PostControlsProps = Pick<AdminPostRow, 'slug' | 'title' | 'visible' | 'publ
 export function PostControls({ slug, title, visible, publishedDate }: PostControlsProps) {
   const router = useRouter()
   const showToast = useToast()
-  const [date, setDate] = useState(publishedDate)
   const [pending, setPending] = useState(false)
-  const dateTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  const unsavedDate = useRef<() => void>(undefined)
-
-  function saveDateNow() {
-    clearTimeout(dateTimer.current)
-    unsavedDate.current?.()
-    unsavedDate.current = undefined
-  }
-
-  useEffect(
-    () => () => {
-      clearTimeout(dateTimer.current)
-      unsavedDate.current?.()
-    },
-    [],
-  )
 
   async function change(resource: 'visibility' | 'published-date', body: object, done: string) {
     setPending(true)
@@ -40,7 +21,6 @@ export function PostControls({ slug, title, visible, publishedDate }: PostContro
     setPending(false)
     if (failure) {
       showToast({ tone: 'error', message: failure })
-      setDate(publishedDate)
       return
     }
     showToast({ tone: 'success', message: done })
@@ -60,27 +40,14 @@ export function PostControls({ slug, title, visible, publishedDate }: PostContro
     }
   }
 
-  function changeDate(value: string) {
-    setDate(value)
-    clearTimeout(dateTimer.current)
-    unsavedDate.current = undefined
-    if (value < EARLIEST_DATE || value === publishedDate) {
-      return
-    }
-    unsavedDate.current = () => void change('published-date', { publishedDate: value }, '게시일을 저장했습니다')
-    dateTimer.current = setTimeout(saveDateNow, DATE_SAVE_DELAY_MS)
-  }
-
   return (
     <div className="flex shrink-0 items-center justify-end gap-3">
-      <input
-        type="date"
+      <DatePicker
+        label={`${title} 게시일`}
+        value={publishedDate}
         min={EARLIEST_DATE}
-        aria-label={`${title} 게시일`}
-        value={date}
-        onChange={(event) => changeDate(event.target.value)}
-        onBlur={saveDateNow}
-        className={`${inputClass} max-w-44 py-1`}
+        disabled={pending}
+        onChange={(date) => void change('published-date', { publishedDate: date }, '게시일을 저장했습니다')}
       />
       <button
         type="button"

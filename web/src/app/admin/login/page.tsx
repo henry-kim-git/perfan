@@ -14,7 +14,7 @@ type LoginPageProps = {
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   if (await fetchMe()) {
-    redirect('/admin')
+    redirect('/admin/posts')
   }
   const { error } = await searchParams
   const errorMessage = typeof error === 'string' ? LOGIN_ERROR_MESSAGES[error] : undefined
