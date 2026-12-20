@@ -27,7 +27,7 @@ function Unfold({ text, offset, plus = false }: { text: string; offset: number; 
 
 export function LogoMark() {
   return (
-    <Link href="/" aria-label="perfan 홈" className="group/logo relative col-start-2 block">
+    <Link href="/" aria-label="perfan 홈" className="group/logo relative col-start-2 -mx-16 -my-4 block px-16 py-4">
       <span aria-hidden className={`invisible flex ${LOGO_TYPE}`}>
         <span>PERF</span>
         <span className={PLAN}>AN</span>

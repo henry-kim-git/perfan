@@ -20,6 +20,9 @@ const EXPAND_EASE = 'inOutCubic'
 const DECK_FADE_MS = 650
 const BAND_FADE_MS = 600
 const DEPARTING_ATTRIBUTE = 'data-channel-departing'
+const ARRIVED_ATTRIBUTE = 'data-channel-arrived'
+const CONTENT_FADE_MS = 900
+const CONTENT_FADE_DELAY_MS = 150
 const GLINT_MS = EXPAND_AT_MS + EXPAND_MS
 const GLINT_ANGLE = '225deg'
 const GLINT_BACKGROUND = `linear-gradient(${GLINT_ANGLE}, transparent 40%, rgb(255 255 255 / 0.7) 50%, transparent 60%)`
@@ -149,6 +152,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     let cancelled = false
     let bannerText: HTMLElement[] = []
     let bannerImage: HTMLElement | null = null
+    let content: HTMLElement[] = []
     const running: { pause: () => unknown }[] = []
     const unlockScroll = lockScroll()
     document.documentElement.setAttribute(DEPARTING_ATTRIBUTE, '')
@@ -162,6 +166,12 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         element.style.willChange = 'transform, opacity'
       })
       if (bannerImage) bannerImage.style.opacity = '0'
+      content = Array.from(banner.parentElement?.children ?? []).filter(
+        (element): element is HTMLElement => element instanceof HTMLElement && element !== banner,
+      )
+      content.forEach((element) => {
+        element.style.opacity = '0'
+      })
       return banner
     }
 
@@ -216,6 +226,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
           .call(() => {
             if (cancelled) return
             router.push(channel.href)
+            document.documentElement.setAttribute(ARRIVED_ATTRIBUTE, '')
             hidden = untilBanner(channel.href).then(hideBanner)
           }, EXPAND_AT_MS + EXPAND_MS * PUSH_AT_PROGRESS),
       )
@@ -234,6 +245,19 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         await finished((resolve) => animate(root, { opacity: [1, 0], duration: FADE_MS, ease: 'outQuad', onComplete: resolve }))
         if (cancelled) return
       }
+      const contentFade =
+        content.length > 0
+          ? finished((resolve) =>
+              animate(content, {
+                opacity: [0, 1],
+                delay: CONTENT_FADE_DELAY_MS,
+                duration: CONTENT_FADE_MS,
+                ease: 'outQuad',
+                onComplete: resolve,
+              }),
+            )
+          : Promise.resolve()
+      document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       if (bannerText.length > 0) {
         await finished((resolve) =>
           animate(bannerText, {
@@ -252,6 +276,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         )
         if (cancelled) return
       }
+      await contentFade
+      if (cancelled) return
       setDeparture(null)
     }
 
@@ -265,6 +291,10 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         element.style.willChange = ''
       })
       if (bannerImage) bannerImage.style.opacity = ''
+      content.forEach((element) => {
+        element.style.opacity = ''
+      })
+      document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       document.documentElement.removeAttribute(DEPARTING_ATTRIBUTE)
       unlockScroll()
     }
@@ -280,7 +310,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
           <div ref={probeRef} className={BANNER_PROBE} />
           <div ref={frameRef} className="mirror-frame absolute" style={frameStyle(departure.frame)}>
             <span ref={bandRef} className={FRAME_BAND} />
-            <div className={GLASS_SHAPE}>
+            <div className={`${GLASS_SHAPE} bg-bg`}>
               <div ref={windowRef} className={VIEWPORT_WINDOW}>
                 <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
                   <Image

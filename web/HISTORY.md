@@ -66,3 +66,5 @@
 - [결정] 푸터 관리 링크는 localStorage 표시로 노출 제어 — 서버 로그인 검사는 모든 페이지를 동적으로 만들고 봇에도 링크가 보임 (web/src/lib/admin-session.ts)
 - [결정] 채널 전환은 풀스크린을 거치지 않고 액자가 예상 배너 rect로 바로 커진다 — 풀스크린→배너 꺾임이 급작스럽다는 피드백. 오버레이 안 보이지 않는 probe(`BANNER_PROBE`)로 배너 rect를 미리 재고, 나머지 랜딩 요소(`[data-deck]`)는 inCubic 650ms로 지운다. 액자가 화면을 덮지 않으니 앞선 "fade-out 금지" 결정은 이 전환에서 폐기. 오버레이는 헤더(z-40) 아래 z-30이고 전환 중 `html[data-channel-departing]`이 헤더를 투명으로 만든다 (web/src/components/home/channel-transition.tsx)
 - [결정] 헤더는 배너 페이지(NAV 경로와 정확히 일치)에서 투명 + 위→아래 딤이고, 배너 타이틀이 헤더 아래변에 닿으면 배경을 깐다 — pathname으로 첫 렌더 값을 정해 SSR 때 번쩍이지 않고, IntersectionObserver가 스크롤 복원도 처리. 색은 `--nav-*` 변수로 바꾸고 모바일 메뉴는 `.nav-light`로 원래 색을 되돌린다 (web/src/components/layout/header-shell.tsx, globals.css)
+- [결정] 전환 오버레이 유리에 `bg-bg`를 깐다 — 배너 마스크가 아래로 투명해지는 구간에 프레임 몰딩의 골드 배경이 비쳤다가 교체 때 사라졌음. 도착 직후 본문은 `html[data-channel-arrived]` CSS로 바로 숨겼다가(렌더 한 프레임 깜빡임 방지) 배너 글자와 함께 fade-in (web/src/components/home/channel-transition.tsx)
+- [결정] 로고 hover는 글자가 아니라 padding으로 넓힌 고정 박스(Link)에 건다 — 펼침 중 글자 위치가 바뀌며 hover 경계가 흔들려 모션이 끊겨 보였음 (web/src/components/layout/logo-mark.tsx)
