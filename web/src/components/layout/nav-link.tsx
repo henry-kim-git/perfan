@@ -14,9 +14,9 @@ export function NavLink({ href, number, label, onNavigate }: NavLinkProps) {
       href={href}
       onClick={onNavigate}
       aria-current={active ? 'page' : undefined}
-      className={`group flex items-start gap-2 text-body font-medium ${active ? 'text-active' : 'text-fg'}`}
+      className={`group flex items-start gap-2 text-body font-medium ${active ? 'text-(color:--nav-active)' : 'text-(color:--nav-fg)'}`}
     >
-      <span className="text-caption pt-1 font-normal text-muted tabular-nums">{number}</span>
+      <span className="text-caption pt-1 font-normal text-(color:--nav-muted) tabular-nums">{number}</span>
       <FlipText text={label} />
     </Link>
   )

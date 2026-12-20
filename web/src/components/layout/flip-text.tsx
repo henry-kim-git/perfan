@@ -8,7 +8,7 @@ export function FlipText({ text }: { text: string }) {
         <span
           key={row}
           aria-hidden="true"
-          className={`block whitespace-pre ${row === 1 ? 'absolute inset-x-0 top-full text-active' : ''}`}
+          className={`block whitespace-pre ${row === 1 ? 'absolute inset-x-0 top-full text-(color:--nav-active)' : ''}`}
         >
           {letters.map((letter, index) => (
             <span
