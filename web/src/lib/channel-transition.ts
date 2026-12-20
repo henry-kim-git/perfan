@@ -5,7 +5,6 @@ export type BannerTarget = { top: number; height: number; left: number; right: n
 export type FrameSnapshot = {
   from: ClipStart
   ring: number
-  ringEnd: number
   dim: number
   zoom: number
   lineTranslates: string[]
@@ -54,12 +53,6 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
     left: rect.left - container.left,
     right: container.right - rect.right,
   }
-}
-
-export function expandedRing(frame: PanelRect, container: PanelRect, ring: number) {
-  const scaleX = (container.right - container.left) / (frame.right - frame.left)
-  const scaleY = (container.bottom - container.top) / (frame.bottom - frame.top)
-  return ring * Math.max(scaleX, scaleY)
 }
 
 export function shouldIntercept(click: ClickLike) {

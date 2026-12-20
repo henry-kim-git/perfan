@@ -3,7 +3,6 @@ import {
   archRadius,
   bannerTarget,
   clipFromRect,
-  expandedRing,
   frameRadius,
   isScrollKey,
   radiusFromClip,
@@ -109,19 +108,6 @@ describe('frameRadius', () => {
 
   test('쌓인 액자도 아치 반경보다 커지지 않는다', () => {
     expect(frameRadius({ top: 0, left: 0, right: 40, bottom: 300 }, true)).toBe(20)
-  })
-})
-
-describe('expandedRing', () => {
-  const frame = { top: 100, left: 50, right: 450, bottom: 500 }
-
-  test('창을 덮으려면 더 많이 커져야 하는 쪽 배율로 두께를 키운다', () => {
-    expect(expandedRing(frame, { top: 0, left: 0, right: 1600, bottom: 800 }, 10)).toBe(40)
-    expect(expandedRing(frame, { top: 0, left: 0, right: 800, bottom: 1600 }, 10)).toBe(40)
-  })
-
-  test('프레임이 창과 같으면 두께 그대로', () => {
-    expect(expandedRing(frame, frame, 12)).toBe(12)
   })
 })
 

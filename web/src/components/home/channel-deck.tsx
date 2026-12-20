@@ -8,7 +8,6 @@ import { animate } from 'animejs/animation'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
-  expandedRing,
   frameRadius,
   radiusFromClip,
   scaleFromTransform,
@@ -119,7 +118,6 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
   return {
     from: clipFromRect(frameRect, windowRect, radius),
     ring,
-    ringEnd: expandedRing(frameRect, windowRect, ring),
     dim: Number(getComputedStyle(dim).opacity),
     zoom: scaleFromTransform(getComputedStyle(image).transform),
     lineTranslates: Array.from(frame.querySelectorAll('[data-veil-line]'), (line) => getComputedStyle(line).translate),
@@ -218,7 +216,7 @@ export function ChannelDeck() {
       <noscript>
         <style>{NO_SCRIPT_STYLE}</style>
       </noscript>
-      <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
+      <ul ref={deckRef} data-deck className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
         <li key={channel.href} className="min-h-0 flex-1">
           <Link
