@@ -19,7 +19,7 @@ async function BlogContent() {
 
 export default function BlogPage() {
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-col gap-6 px-gutter py-10 md:gap-10">
+    <main className="mx-auto flex w-full max-w-wide flex-col gap-4 px-gutter py-10 md:gap-6">
       <PageBanner image="/images/blog-banner.webp" title="Blog" description="만들면서 배운 것을 기록합니다." />
       <Suspense fallback={<BlogListSkeleton />}>
         <BlogContent />
