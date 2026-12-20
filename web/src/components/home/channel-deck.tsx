@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
-import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
+import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, veilLines, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
   frameRadius,
@@ -17,7 +17,7 @@ import {
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
-import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const ENTRY_FADE_MS = 600
 const ENTRY_FADE_EASE = 'inOutSine'
@@ -37,7 +37,7 @@ const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
 const CAPTION_PLATE =
-  'lg:order-first lg:self-center lg:rounded-xs lg:px-5 lg:py-1.5 lg:text-ink/80 lg:shadow-[0_2px_6px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.5)] lg:[background-image:var(--frame-molding)]'
+  'lg:order-first lg:self-center lg:rounded-xs lg:border lg:border-gold-deep/70 lg:px-3 lg:py-0.5 lg:text-ink/80 lg:shadow-[0_1px_3px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.5)] lg:[background-image:var(--frame-molding)]'
 
 const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
@@ -252,8 +252,8 @@ export function ChannelDeck() {
                       className={`${VEIL_DIM} opacity-0 transition-opacity duration-[800ms] ease-soft ${REVEAL_ON_HOVER}`}
                     />
                     <div className={VEIL_LINES}>
-                      {channel.lines.map((line, index) => (
-                        <span key={line} className={VEIL_LINE}>
+                      {veilLines(channel).map((line, index) => (
+                        <span key={line} className={veilLineClass(index)}>
                           <span
                             data-veil-line
                             className={LINE_REVEAL}
@@ -271,9 +271,9 @@ export function ChannelDeck() {
               </div>
             </div>
             <div className={`flex items-baseline gap-3 px-1 ${CAPTION_PLATE}`}>
-              <span className="text-caption tabular-nums lg:text-ink/60 text-muted">{channel.number}</span>
-              <span className="text-title leading-none">{channel.label}</span>
-              <span className="text-caption lg:text-ink/60 text-muted">{channel.tagline}</span>
+              <span className="text-caption tabular-nums text-muted lg:hidden">{channel.number}</span>
+              <span className="text-title leading-none lg:text-body lg:font-bold">{channel.label}</span>
+              <span className="text-caption text-muted lg:hidden">{channel.tagline}</span>
             </div>
           </Link>
         </li>

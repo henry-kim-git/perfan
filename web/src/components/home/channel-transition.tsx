@@ -7,11 +7,11 @@ import { animate } from 'animejs/animation'
 import { createTimeline } from 'animejs/timeline'
 import { stagger } from 'animejs/utils'
 import { BANNER_MASK, BANNER_PROBE } from '@/lib/banner'
-import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
+import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, veilLines, type Channel } from '@/lib/channels'
 import { bannerTarget, isScrollKey, withinBox, type FrameSnapshot } from '@/lib/channel-transition'
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
-import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const VEIL_FADE_MS = 700
 const EXPAND_AT_MS = 200
@@ -346,8 +346,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
                     <span ref={dimRef} className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
                     <span className={GLASS_SHEEN} />
                     <div className={VEIL_LINES}>
-                      {departure.channel.lines.map((line, index) => (
-                        <span key={line} className={VEIL_LINE}>
+                      {veilLines(departure.channel).map((line, index) => (
+                        <span key={line} className={veilLineClass(index)}>
                           <span className="block" style={{ translate: departure.frame.lineTranslates[index] }}>
                             {line}
                           </span>
