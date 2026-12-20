@@ -3,7 +3,7 @@ import { BANNER_BOX, BANNER_MASK } from '@/lib/banner'
 
 type PageBannerProps = { image: string; title: string; description: string }
 
-const TITLE_SIZE = '[--banner-title:clamp(2.25rem,0.5rem+5.5vw,7.5rem)]'
+const TITLE_SIZE = '[--banner-title:clamp(2.75rem,1rem+5vw,7.5rem)]'
 const TEXT_SHADOW = '[text-shadow:0_2px_24px_rgb(0_0_0/0.45)]'
 
 export function PageBanner({ image, title, description }: PageBannerProps) {

@@ -106,7 +106,7 @@ export function MobileMenu() {
         id="mobile-menu"
         aria-label="주 메뉴"
         inert={!open}
-        className={`nav-light fixed top-[calc(var(--spacing-header)+1px)] right-0 z-50 flex w-[min(15rem,72vw)] flex-col items-end gap-5 border-b border-l border-border bg-surface px-6 py-6 shadow-[-16px_8px_32px_-16px_rgb(0_0_0/0.3)] transition-[opacity,translate,visibility] duration-500 ease-soft motion-reduce:transition-none ${
+        className={`nav-light fixed top-[calc(var(--spacing-header)+1px)] right-0 z-50 flex w-max min-w-36 flex-col items-end gap-5 border-b border-l border-border bg-bg px-7 py-5 shadow-[-12px_8px_24px_-16px_rgb(0_0_0/0.2)] transition-[opacity,translate,visibility] duration-500 ease-soft motion-reduce:transition-none ${
           open ? 'visible translate-x-0 opacity-100' : 'invisible translate-x-full opacity-0'
         }`}
       >

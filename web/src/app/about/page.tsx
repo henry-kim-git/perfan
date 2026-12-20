@@ -120,7 +120,7 @@ export default async function AboutPage() {
 
   return (
     <main className="flex w-full flex-col gap-chapter pt-10 pb-[calc(var(--spacing-chapter)/2)]">
-      <div className="flex flex-col gap-5 md:gap-8">
+      <div className="flex flex-col gap-7 md:gap-8">
         <PageBanner image={BANNER_IMAGE} title="About" description={about.tagline.join(' ')} />
         <Frame divided={false}>
           <div className="prose">

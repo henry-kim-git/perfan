@@ -33,7 +33,7 @@ async function MusicContent({ searchParams }: { searchParams: Promise<MusicSearc
 
 export default function MusicPage({ searchParams }: { searchParams: Promise<MusicSearchParams> }) {
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-col gap-4 px-gutter py-10 md:gap-6">
+    <main className="mx-auto flex w-full max-w-wide flex-col gap-6 px-gutter py-10 md:gap-6">
       <PageBanner image="/images/music-banner.webp" title="Music" description="듣고 남긴 점수와 평론입니다." />
       <Suspense fallback={<MusicListSkeleton />}>
         <MusicContent searchParams={searchParams} />
