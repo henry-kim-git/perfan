@@ -20,7 +20,7 @@ import {
 } from '@/lib/channel-transition'
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
-import { collapseSiblings, isStacked } from './deck-collapse'
+import { collapseSiblings, isStacked, restoreDeck } from './deck-collapse'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const VEIL_FADE_MS = 700
@@ -198,6 +198,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       contentFade = finished((resolve) =>
         animate(content, { opacity: [0, 1], delay: contentDelay(), duration: CONTENT_FADE_MS, ease: 'outQuad', onComplete: resolve }),
       )
+      if (deck) restoreDeck(deck)
       document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       return banner
     }
@@ -285,6 +286,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         await finished((resolve) => animate(root, { opacity: [1, 0], duration: FADE_MS, ease: 'outQuad', onComplete: resolve }))
         if (cancelled) return
       }
+      if (deck) restoreDeck(deck)
       document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       if (bannerText.length > 0) {
         await finished((resolve) =>
@@ -322,6 +324,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       content.forEach((element) => {
         element.style.opacity = ''
       })
+      if (deck) restoreDeck(deck)
       document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       document.documentElement.removeAttribute(DEPARTING_ATTRIBUTE)
       unlockScroll()

@@ -30,3 +30,18 @@ export function collapseSiblings(deck: HTMLElement, index: number) {
     ...(caption ? [animate(caption, { opacity: [1, 0], ...timing })] : []),
   ]
 }
+
+export function restoreDeck(deck: HTMLElement) {
+  deck.style.opacity = ''
+  deck.style.rowGap = ''
+  Array.from(deck.children).forEach((child) => {
+    if (!(child instanceof HTMLElement)) return
+    child.style.flex = ''
+    child.style.flexBasis = ''
+    child.style.overflow = ''
+    child.querySelectorAll<HTMLElement>('[data-frame], [data-caption]').forEach((element) => {
+      element.style.visibility = ''
+      element.style.opacity = ''
+    })
+  })
+}

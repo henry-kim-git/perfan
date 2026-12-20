@@ -128,7 +128,7 @@ export function DatePicker({ value, onChange, label, min, disabled = false }: Da
               ›
             </NavButton>
           </div>
-          <div role="grid" aria-label={`${year}년 ${month}월`} className="grid grid-cols-7 gap-y-1 text-center">
+          <div role="group" aria-label={`${year}년 ${month}월`} className="grid grid-cols-7 gap-y-1 text-center">
             {WEEKDAYS.map((weekday) => (
               <span key={weekday} className="py-1 text-caption text-muted">
                 {weekday}
@@ -142,9 +142,8 @@ export function DatePicker({ value, onChange, label, min, disabled = false }: Da
                   key={date}
                   id={dayId(date)}
                   type="button"
-                  role="gridcell"
                   tabIndex={-1}
-                  aria-selected={selected}
+                  aria-pressed={selected}
                   aria-current={date === today ? 'date' : undefined}
                   disabled={date < min}
                   onClick={() => choose(date)}
