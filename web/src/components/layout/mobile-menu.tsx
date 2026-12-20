@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { usePathname } from 'next/navigation'
 import { NavLink } from './nav-link'
 import { NAV_ITEMS } from './nav-items'
@@ -8,7 +8,22 @@ import { NAV_ITEMS } from './nav-items'
 const ITEM_STAGGER_MS = 60
 const ITEM_START_MS = 120
 const MENU_OPEN_ATTRIBUTE = 'data-menu-open'
-const BAR = 'absolute left-0 h-0.5 w-full rounded-full bg-current transition-[transform,opacity] duration-500 ease-soft motion-reduce:transition-none'
+const LINE = 'transition-[translate,rotate,scale,opacity] ease-soft [transform-box:fill-box] origin-center motion-reduce:transition-none'
+const LINE_OFFSET = 6
+
+type Timing = { duration: number[]; delay: number[] }
+
+const TOP_BOTTOM_OPEN: Timing = { duration: [220, 320], delay: [0, 160] }
+const TOP_BOTTOM_CLOSE: Timing = { duration: [260, 280], delay: [200, 0] }
+const MIDDLE_OPEN: Timing = { duration: [200, 200], delay: [0, 0] }
+const MIDDLE_CLOSE: Timing = { duration: [200, 200], delay: [320, 320] }
+
+function timingStyle({ duration, delay }: Timing): CSSProperties {
+  return {
+    transitionDuration: duration.map((value) => `${value}ms`).join(', '),
+    transitionDelay: delay.map((value) => `${value}ms`).join(', '),
+  }
+}
 
 export function MobileMenu() {
   const pathname = usePathname()
@@ -17,6 +32,8 @@ export function MobileMenu() {
   const button = useRef<HTMLButtonElement>(null)
   const open = openedOn === pathname
   const setOpen = (next: boolean) => setOpenedOn(next ? pathname : null)
+  const edgeTiming = timingStyle(open ? TOP_BOTTOM_OPEN : TOP_BOTTOM_CLOSE)
+  const middleTiming = timingStyle(open ? MIDDLE_OPEN : MIDDLE_CLOSE)
 
   useEffect(() => {
     if (!open) return
@@ -48,28 +65,57 @@ export function MobileMenu() {
         aria-expanded={open}
         aria-controls="mobile-menu"
         aria-label={open ? '메뉴 닫기' : '메뉴 열기'}
-        className="relative -mr-2 size-10"
+        className="relative -mr-2 grid size-10 place-items-center"
       >
-        <span aria-hidden className="absolute top-1/2 left-1/2 block h-4 w-6 -translate-x-1/2 -translate-y-1/2">
-          <span className={`${BAR} top-0 ${open ? 'translate-y-[7px] rotate-45' : ''}`} />
-          <span className={`${BAR} top-[7px] ${open ? 'scale-x-0 opacity-0' : ''}`} />
-          <span className={`${BAR} bottom-0 ${open ? '-translate-y-[7px] -rotate-45' : ''}`} />
-        </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="size-6 overflow-visible"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+        >
+          <line
+            x1="4"
+            x2="20"
+            y1={12 - LINE_OFFSET}
+            y2={12 - LINE_OFFSET}
+            className={`${LINE} ${open ? 'translate-y-[6px] rotate-45' : ''}`}
+            style={{ ...edgeTiming, transitionProperty: 'translate, rotate' }}
+          />
+          <line
+            x1="4"
+            x2="20"
+            y1="12"
+            y2="12"
+            className={`${LINE} ${open ? 'scale-x-0 opacity-0' : ''}`}
+            style={{ ...middleTiming, transitionProperty: 'scale, opacity' }}
+          />
+          <line
+            x1="4"
+            x2="20"
+            y1={12 + LINE_OFFSET}
+            y2={12 + LINE_OFFSET}
+            className={`${LINE} ${open ? '-translate-y-[6px] -rotate-45' : ''}`}
+            style={{ ...edgeTiming, transitionProperty: 'translate, rotate' }}
+          />
+        </svg>
       </button>
       <nav
         id="mobile-menu"
         aria-label="주 메뉴"
         inert={!open}
-        className={`nav-light fixed top-[calc(var(--spacing-header)-0.25rem)] right-gutter z-50 flex min-w-44 origin-top-right flex-col items-end gap-5 rounded-2xl border border-border bg-surface px-6 py-5 shadow-xl transition-[opacity,transform,visibility] duration-500 ease-soft motion-reduce:transition-none ${
-          open ? 'visible translate-y-0 scale-100 opacity-100' : 'invisible -translate-y-2 scale-[0.97] opacity-0'
+        className={`nav-light fixed top-[calc(var(--spacing-header)+1px)] right-0 z-50 flex w-[min(15rem,72vw)] flex-col items-end gap-5 border-b border-l border-border bg-surface px-6 py-6 shadow-[-16px_8px_32px_-16px_rgb(0_0_0/0.3)] transition-[opacity,translate,visibility] duration-500 ease-soft motion-reduce:transition-none ${
+          open ? 'visible translate-x-0 opacity-100' : 'invisible translate-x-full opacity-0'
         }`}
       >
         {NAV_ITEMS.map((item, index) => (
           <div
             key={item.href}
             style={{ transitionDelay: open ? `${ITEM_START_MS + index * ITEM_STAGGER_MS}ms` : '0ms' }}
-            className={`transition-[opacity,transform] duration-500 ease-soft motion-reduce:transition-none ${
-              open ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
+            className={`transition-[opacity,translate] duration-500 ease-soft motion-reduce:transition-none ${
+              open ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
             }`}
           >
             <NavLink {...item} onNavigate={() => setOpen(false)} />
