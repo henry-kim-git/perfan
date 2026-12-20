@@ -55,8 +55,8 @@ export function MobileMenu() {
         id="mobile-menu"
         aria-label="주 메뉴"
         inert={!open}
-        className={`[--nav-active:var(--color-active)] [--nav-fg:var(--color-fg)] [--nav-muted:var(--color-muted)] fixed top-[calc(var(--spacing-header)-0.25rem)] right-gutter z-50 flex min-w-44 origin-top-right flex-col items-end gap-5 rounded-2xl border border-border bg-surface px-6 py-5 shadow-xl transition-[opacity,transform,visibility] duration-200 ease-out-expo motion-reduce:transition-none ${
-          open ? 'visible translate-y-0 scale-100 opacity-100' : 'invisible -translate-y-2 scale-95 opacity-0'
+        className={`nav-light fixed top-[calc(var(--spacing-header)-0.25rem)] right-0 z-50 flex flex-col items-end gap-5 pt-6 pr-gutter pb-20 pl-28 transition-[opacity,transform,visibility] duration-300 ease-out-expo before:absolute before:inset-0 before:-z-10 before:bg-[linear-gradient(to_left,var(--color-bg)_45%,transparent)] before:[mask-image:linear-gradient(to_bottom,black_55%,transparent)] motion-reduce:transition-none ${
+          open ? 'visible translate-x-0 opacity-100' : 'invisible translate-x-6 opacity-0'
         }`}
       >
         {NAV_ITEMS.map((item, index) => (

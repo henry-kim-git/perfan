@@ -113,7 +113,7 @@ export default async function AboutPage() {
   if (!about) {
     return (
       <main className="flex w-full flex-col pt-10 pb-chapter">
-        <PageBanner image={BANNER_IMAGE} title="About" description="준비 중입니다." />
+        <PageBanner image={BANNER_IMAGE} title="About" description="준비 중입니다." variant="overlay" />
       </main>
     )
   }
@@ -121,7 +121,7 @@ export default async function AboutPage() {
   return (
     <main className="flex w-full flex-col gap-chapter pt-10 pb-[calc(var(--spacing-chapter)/2)]">
       <div className="flex flex-col gap-8 md:gap-14">
-        <PageBanner image={BANNER_IMAGE} title="About" description={about.tagline.join(' ')} />
+        <PageBanner image={BANNER_IMAGE} title="About" description={about.tagline.join(' ')} variant="overlay" />
         <Frame divided={false}>
           <div className="prose">
             <p>{about.intro}</p>

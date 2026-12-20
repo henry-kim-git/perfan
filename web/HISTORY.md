@@ -64,3 +64,5 @@
 - [결정] 클릭 오버레이의 딤(아래 검은 그라데이션)은 veil 700ms 페이드와 따로 `EXPAND_AT_MS`(200ms) 안에 지운다 — 딤은 시작 액자 rect에 고정돼 있어 veil과 같이 700ms로 지우면 확장이 시작된 뒤에도 원래 액자 크기의 각진 검은 면이 남아 보였음. 문구·sheen은 `VEIL_FADE_MS`(700ms)로 둔다 (web/src/components/home/channel-transition.tsx)
 - [결정] 헤더·모바일 메뉴 nav 항목은 `CHANNELS`에서 만들고 Home을 뺐다 — 랜딩은 01 About·02 Blog·03 Music인데 다른 페이지 헤더는 01이 Home이라 번호가 어긋났음. 홈은 로고가 링크 (web/src/components/layout/nav-items.ts)
 - [결정] 푸터 관리 링크는 localStorage 표시로 노출 제어 — 서버 로그인 검사는 모든 페이지를 동적으로 만들고 봇에도 링크가 보임 (web/src/lib/admin-session.ts)
+- [결정] 채널 전환은 풀스크린을 거치지 않고 액자가 예상 배너 rect로 바로 커진다 — 풀스크린→배너 꺾임이 급작스럽다는 피드백. 오버레이 안 보이지 않는 probe(`BANNER_PROBE`)로 배너 rect를 미리 재고, 나머지 랜딩 요소(`[data-deck]`)는 inCubic 650ms로 지운다. 액자가 화면을 덮지 않으니 앞선 "fade-out 금지" 결정은 이 전환에서 폐기. 오버레이는 헤더(z-40) 아래 z-30이고 전환 중 `html[data-channel-departing]`이 헤더를 투명으로 만든다 (web/src/components/home/channel-transition.tsx)
+- [결정] 헤더는 배너 페이지(NAV 경로와 정확히 일치)에서 투명 + 위→아래 딤이고, 배너 타이틀이 헤더 아래변에 닿으면 배경을 깐다 — pathname으로 첫 렌더 값을 정해 SSR 때 번쩍이지 않고, IntersectionObserver가 스크롤 복원도 처리. 색은 `--nav-*` 변수로 바꾸고 모바일 메뉴는 `.nav-light`로 원래 색을 되돌린다 (web/src/components/layout/header-shell.tsx, globals.css)
