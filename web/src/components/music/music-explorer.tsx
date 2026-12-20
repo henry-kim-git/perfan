@@ -11,7 +11,7 @@ import {
   type Review,
   type ReviewPage,
 } from '@/lib/music'
-import { CARD_GRID_COLUMNS, cardSpanClass } from '@/lib/music-grid'
+import { CARD_GRID_CLASS, cardSpanClass } from '@/lib/music-grid'
 import { AlbumCard, AlbumCardSkeleton } from './album-card'
 import { AlbumRow, AlbumRowSkeleton } from './album-row'
 import { MusicToolbar } from './music-toolbar'
@@ -21,7 +21,6 @@ import { useViewMode } from './use-view-mode'
 const PRELOAD_MARGIN = '400px'
 const FRESH_FOR_MS = 30_000
 const SKELETON_COUNT = 6
-const GRID = `-mx-1.5 grid gap-y-3 md:-mx-3 md:gap-y-6 ${CARD_GRID_COLUMNS}`
 const LIST = 'grid grid-cols-1 gap-3'
 const LIST_PAIRED = 'lg:grid-cols-2'
 
@@ -85,7 +84,7 @@ export function MusicExplorer({ initialHref, initialPage, years, topPicks }: Mus
   const grid = view === 'grid'
   const Item = grid ? AlbumCard : AlbumRow
   const Skeleton = grid ? AlbumCardSkeleton : AlbumRowSkeleton
-  const layout = grid ? GRID : `${LIST} ${reviews.length === 1 ? '' : LIST_PAIRED}`
+  const layout = grid ? CARD_GRID_CLASS : `${LIST} ${reviews.length === 1 ? '' : LIST_PAIRED}`
 
   return (
     <div className="flex flex-col gap-10">

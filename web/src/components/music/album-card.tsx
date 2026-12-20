@@ -1,3 +1,4 @@
+import { SHIMMER } from '../ui/skeleton'
 import type { Review } from '@/lib/music'
 import { ScoreBadge } from '../ui/score-badge'
 import { AlbumCover, CoverGlow } from './album-cover'
@@ -37,7 +38,7 @@ export function AlbumCardSkeleton({ className = '' }: { className?: string }) {
   return (
     <li aria-hidden className={`${CELL} ${className}`}>
       <div className="h-full overflow-hidden rounded-2xl border border-border bg-surface">
-        <div className="aspect-square animate-shimmer bg-linear-to-r from-active-soft via-border to-active-soft bg-[length:200%_100%] motion-reduce:animate-none" />
+        <div className={`aspect-square ${SHIMMER}`} />
         <div className="flex flex-col gap-2 p-3">
           <div className="h-3 w-1/3 rounded bg-active-soft" />
           <div className="h-4 w-4/5 rounded bg-active-soft" />

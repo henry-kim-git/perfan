@@ -1,5 +1,6 @@
 'use client'
 
+import { SHIMMER } from '../ui/skeleton'
 import Image from 'next/image'
 import { useState } from 'react'
 import { COVER_SIZE } from '@/lib/content/post-cover'
@@ -14,7 +15,7 @@ export function CoverImage({ src, sizes }: { src: string | null; sizes: string }
   return (
     <div className={FRAME}>
       {!loaded && (
-        <div className="absolute inset-0 animate-shimmer bg-linear-to-r from-active-soft via-border to-active-soft bg-[length:200%_100%] motion-reduce:animate-none" />
+        <div className={`absolute inset-0 ${SHIMMER}`} />
       )}
       <Image
         ref={(image) => {

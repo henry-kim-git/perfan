@@ -73,8 +73,6 @@
   --ease-gentle: cubic-bezier(0.45, 0, 0.2, 1);
 
   --animate-shimmer: shimmer 1.4s linear infinite;
-  --animate-progress: progress 1.2s ease-in-out infinite;
-  --animate-dot: dot 0.9s ease-in-out infinite;
 
   @keyframes shimmer {
     from {
@@ -82,25 +80,6 @@
     }
     to {
       background-position: -200% 0;
-    }
-  }
-
-  @keyframes progress {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(300%);
-    }
-  }
-
-  @keyframes dot {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-0.6rem);
     }
   }
 }
