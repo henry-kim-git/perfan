@@ -12,3 +12,5 @@ export const CARD_GRID_COLUMNS = 'grid-cols-2 md:grid-cols-12 lg:grid-cols-20 xl
 export function cardSpanClass(index: number) {
   return BREAKPOINT_SPANS.map(({ perRow, big, small }) => (index < perRow * BIG_ROWS ? big : small)).join(' ')
 }
+
+export const CARD_GRID_CLASS = `-mx-1.5 grid gap-y-3 md:-mx-3 md:gap-y-6 ${CARD_GRID_COLUMNS}`

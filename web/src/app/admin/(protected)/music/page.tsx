@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { buttonClass, cardClass, PageTitle, ViewLink } from '@/components/admin/ui'
+import { buttonClass, ViewLink } from '@/components/admin/ui'
 import { Pagination } from '@/components/ui/pagination'
 import { ScoreBadge } from '@/components/ui/score-badge'
 import { Tag } from '@/components/ui/tag'
@@ -31,25 +31,30 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageTitle title="음악 관리">
-        <Link href="/admin/music/reviews/new" className={buttonClass({ variant: 'primary' })}>
+      <AdminMusicFilters filter={filter} years={years} />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-caption text-muted tabular-nums">{reviews.totalElements}개</p>
+        <Link href="/admin/music/reviews/new" className={buttonClass({ variant: 'primary', size: 'sm' })}>
           새 평론
         </Link>
-      </PageTitle>
-      <AdminMusicFilters filter={filter} years={years} />
-      <p className="text-caption text-muted tabular-nums">{reviews.totalElements}개</p>
+      </div>
       {reviews.items.length === 0 ? (
         <p className="text-muted">{filtered ? '조건에 맞는 평론이 없습니다.' : '평론이 없습니다.'}</p>
       ) : (
-        <ul className={`${cardClass} divide-y divide-border`}>
+        <ul className="divide-y divide-border border-y border-border">
           {reviews.items.map((review) => (
             <li
               key={review.id}
-              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-4"
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 px-2 py-3 transition-colors hover:bg-surface sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-5"
             >
-              <CoverThumbnail url={coverSource(review.target.coverUrl)?.src} />
+              <CoverThumbnail url={coverSource(review.target.coverUrl)?.src} className="size-16 md:size-20" />
               <div className="min-w-0">
-                <p className="font-medium break-words">{review.target.title}</p>
+                <Link
+                  href={`${LIST_PATH}/reviews/${review.id}`}
+                  className="font-medium break-words hover:text-active hover:underline"
+                >
+                  {review.target.title}
+                </Link>
                 <p className="text-caption break-words text-muted">
                   {review.type === 'album' ? '앨범' : '곡'} · {review.target.artistName}
                 </p>
@@ -66,9 +71,6 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
               <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-1">
                 <ScoreBadge rating={review.rating} />
                 <ViewLink href={`/music/reviews/${review.id}`} />
-                <Link href={`${LIST_PATH}/reviews/${review.id}`} className={buttonClass({ size: 'sm' })}>
-                  수정
-                </Link>
               </div>
             </li>
           ))}

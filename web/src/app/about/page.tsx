@@ -1,8 +1,9 @@
 import Image from 'next/image'
 import { connection } from 'next/server'
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { CareerTimeline } from '@/components/about/career-timeline'
 import { RecentActivity } from '@/components/about/recent-activity'
+import { RecentActivitySkeleton } from '@/components/about/recent-activity-skeleton'
 import { PageBanner } from '@/components/ui/page-banner'
 import { findAbout, type AboutImage, type AboutSection } from '@/lib/content/about'
 import { renderMarkdown } from '@/lib/content/render'
@@ -119,7 +120,7 @@ export default async function AboutPage() {
 
   return (
     <main className="flex w-full flex-col gap-chapter pt-10 pb-[calc(var(--spacing-chapter)/2)]">
-      <div className="flex flex-col gap-8 md:gap-14">
+      <div className="flex flex-col gap-7 md:gap-8">
         <PageBanner image={BANNER_IMAGE} title="About" description={about.tagline.join(' ')} />
         <Frame divided={false}>
           <div className="prose">
@@ -149,7 +150,9 @@ export default async function AboutPage() {
       </Section>
 
       <Section id="recent-heading" number="05" title="요즘">
-        <RecentActivity />
+        <Suspense fallback={<RecentActivitySkeleton />}>
+          <RecentActivity />
+        </Suspense>
       </Section>
     </main>
   )

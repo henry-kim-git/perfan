@@ -5,10 +5,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
-import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, type Channel } from '@/lib/channels'
+import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, veilLines, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
-  expandedRing,
   frameRadius,
   radiusFromClip,
   scaleFromTransform,
@@ -18,14 +17,14 @@ import {
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
-import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { isStacked } from './deck-collapse'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const ENTRY_FADE_MS = 600
 const ENTRY_FADE_EASE = 'inOutSine'
 const ENTRY_ZOOM_MS = 1100
 const ENTRY_ZOOM_EASE = 'outCubic'
 const ENTRY_ZOOM_FROM = 1.15
-const DESKTOP_QUERY = '(min-width: 64rem)'
 const HOVER_QUERY = '(hover: hover)'
 const ENTRY_STAGGER_MS = 80
 const LINE_DELAY_BASE_MS = 150
@@ -37,6 +36,9 @@ const NO_SCRIPT_STYLE = '[data-frame]{visibility:visible!important;pointer-event
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
+const CAPTION_PLATE =
+  'lg:order-first lg:self-center lg:rounded-xs lg:border lg:border-gold-deep/70 lg:bg-linear-to-br lg:from-gold-light lg:to-gold lg:px-3 lg:py-0.5 lg:text-ink lg:[text-shadow:0_1px_0_rgb(255_255_255/0.6)] lg:shadow-[0_1px_3px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.6)]'
+
 const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
   'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
@@ -44,10 +46,6 @@ const REVEAL_ON_HOVER =
   'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:lg:opacity-100'
 const LINE_REVEAL =
   'block translate-y-full transition-transform duration-[800ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
-
-function isStacked() {
-  return !window.matchMedia(DESKTOP_QUERY).matches
-}
 
 function isSquaring(frame: HTMLElement) {
   const hovered = window.matchMedia(HOVER_QUERY).matches && frame.matches(':hover')
@@ -119,7 +117,6 @@ function snapshotFrame(frame: HTMLElement): FrameSnapshot | null {
   return {
     from: clipFromRect(frameRect, windowRect, radius),
     ring,
-    ringEnd: expandedRing(frameRect, windowRect, ring),
     dim: Number(getComputedStyle(dim).opacity),
     zoom: scaleFromTransform(getComputedStyle(image).transform),
     lineTranslates: Array.from(frame.querySelectorAll('[data-veil-line]'), (line) => getComputedStyle(line).translate),
@@ -218,7 +215,7 @@ export function ChannelDeck() {
       <noscript>
         <style>{NO_SCRIPT_STYLE}</style>
       </noscript>
-      <ul ref={deckRef} className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
+      <ul ref={deckRef} data-deck className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
       {CHANNELS.map((channel) => (
         <li key={channel.href} className="min-h-0 flex-1">
           <Link
@@ -251,8 +248,8 @@ export function ChannelDeck() {
                       className={`${VEIL_DIM} opacity-0 transition-opacity duration-[800ms] ease-soft ${REVEAL_ON_HOVER}`}
                     />
                     <div className={VEIL_LINES}>
-                      {channel.lines.map((line, index) => (
-                        <span key={line} className={VEIL_LINE}>
+                      {veilLines(channel).map((line, index) => (
+                        <span key={line} className={veilLineClass(index)}>
                           <span
                             data-veil-line
                             className={LINE_REVEAL}
@@ -269,10 +266,10 @@ export function ChannelDeck() {
                 </div>
               </div>
             </div>
-            <div className="flex items-baseline gap-3 px-1">
-              <span className="text-caption tabular-nums text-muted">{channel.number}</span>
-              <span className="text-title leading-none">{channel.label}</span>
-              <span className="text-caption text-muted">{channel.tagline}</span>
+            <div data-caption className={`flex items-baseline gap-3 px-1 ${CAPTION_PLATE}`}>
+              <span className="text-caption tabular-nums text-muted lg:hidden">{channel.number}</span>
+              <span className="text-title leading-none lg:text-body lg:font-bold">{channel.label}</span>
+              <span className="text-caption text-muted lg:hidden">{channel.tagline}</span>
             </div>
           </Link>
         </li>

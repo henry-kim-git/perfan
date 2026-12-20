@@ -3,10 +3,11 @@ import {
   archRadius,
   bannerTarget,
   clipFromRect,
-  expandedRing,
+  expansionTiming,
   frameRadius,
   isScrollKey,
   radiusFromClip,
+  riseDelta,
   scaleFromTransform,
   shouldIntercept,
 } from './channel-transition'
@@ -112,16 +113,28 @@ describe('frameRadius', () => {
   })
 })
 
-describe('expandedRing', () => {
-  const frame = { top: 100, left: 50, right: 450, bottom: 500 }
-
-  test('창을 덮으려면 더 많이 커져야 하는 쪽 배율로 두께를 키운다', () => {
-    expect(expandedRing(frame, { top: 0, left: 0, right: 1600, bottom: 800 }, 10)).toBe(40)
-    expect(expandedRing(frame, { top: 0, left: 0, right: 800, bottom: 1600 }, 10)).toBe(40)
+describe('riseDelta', () => {
+  test('액자가 덱 맨 위보다 아래에 있는 만큼만 올라온다', () => {
+    expect(riseDelta(500, 100)).toBe(400)
   })
 
-  test('프레임이 창과 같으면 두께 그대로', () => {
-    expect(expandedRing(frame, frame, 12)).toBe(12)
+  test('이미 맨 위이거나 그보다 위면 0', () => {
+    expect(riseDelta(100, 100)).toBe(0)
+    expect(riseDelta(90, 100)).toBe(0)
+  })
+})
+
+describe('expansionTiming', () => {
+  test('가로 배치는 기존 타이밍', () => {
+    expect(expansionTiming(false, 0)).toEqual({ at: 200, ms: 1000 })
+  })
+
+  test('쌓인 배치에서 올라올 거리가 있으면 올라온 뒤 짧게 확장', () => {
+    expect(expansionTiming(true, 300)).toEqual({ at: 550, ms: 800 })
+  })
+
+  test('쌓였어도 이미 맨 위면 바로 확장', () => {
+    expect(expansionTiming(true, 0)).toEqual({ at: 200, ms: 800 })
   })
 })
 

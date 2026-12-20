@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { AdminSessionMark } from '../(protected)/admin-session-mark'
 import { buttonClass, cardClass, Notice } from '@/components/admin/ui'
 import { fetchMe } from '@/lib/auth'
 import { GOOGLE_LOGIN_PATH } from '@/lib/auth-paths'
@@ -14,13 +15,14 @@ type LoginPageProps = {
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   if (await fetchMe()) {
-    redirect('/admin')
+    redirect('/admin/posts')
   }
   const { error } = await searchParams
   const errorMessage = typeof error === 'string' ? LOGIN_ERROR_MESSAGES[error] : undefined
 
   return (
     <main className="px-gutter py-section">
+      <AdminSessionMark active={false} />
       <div className={`${cardClass} mx-auto flex max-w-sm flex-col gap-4 p-6 text-center`}>
         <h1 className="text-title font-bold">로그인</h1>
         {errorMessage && <Notice tone="error">{errorMessage}</Notice>}

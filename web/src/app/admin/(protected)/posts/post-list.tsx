@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
-import { cardClass, stickyFilterClass, ViewLink } from '@/components/admin/ui'
+import { stickyFilterClass, ViewLink } from '@/components/admin/ui'
 import { SearchField } from '@/components/ui/search-field'
 import { Tabs } from '@/components/ui/tabs'
 import type { AdminPostRow } from '@/lib/content/admin-rows'
@@ -33,9 +33,9 @@ export function PostList({ rows }: { rows: AdminPostRow[] }) {
       {found.length === 0 ? (
         <p className="text-muted">검색 결과가 없습니다.</p>
       ) : (
-        <ul className={`${cardClass} divide-y divide-border`}>
+        <ul className="divide-y divide-border border-y border-border">
           {found.map((row) => (
-            <li key={row.slug} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <li key={row.slug} className="flex flex-col gap-3 px-2 py-4 transition-colors hover:bg-surface lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 items-center justify-between gap-3 lg:justify-start">
                 <h2 className="min-w-0 font-medium break-words">
                   {row.visible ? (

@@ -5,7 +5,6 @@ export type BannerTarget = { top: number; height: number; left: number; right: n
 export type FrameSnapshot = {
   from: ClipStart
   ring: number
-  ringEnd: number
   dim: number
   zoom: number
   lineTranslates: string[]
@@ -16,6 +15,12 @@ const MATRIX_SCALE = /^matrix(?:3d)?\(\s*(-?\d*\.?\d+(?:e-?\d+)?)/
 const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
 
 const STACKED_RADIUS_RATIO = 0.16
+
+export const EXPAND_AT_MS = 200
+export const EXPAND_MS = 1000
+export const EXPAND_MS_STACKED = 800
+export const RISE_MS = 550
+export const RISE_EASE = 'inOutCubic'
 
 export function archRadius(rect: PanelRect) {
   return Math.min((rect.right - rect.left) / 2, rect.bottom - rect.top)
@@ -56,10 +61,13 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
   }
 }
 
-export function expandedRing(frame: PanelRect, container: PanelRect, ring: number) {
-  const scaleX = (container.right - container.left) / (frame.right - frame.left)
-  const scaleY = (container.bottom - container.top) / (frame.bottom - frame.top)
-  return ring * Math.max(scaleX, scaleY)
+export function riseDelta(frameTop: number, deckTop: number) {
+  return Math.max(0, frameTop - deckTop)
+}
+
+export function expansionTiming(stacked: boolean, rise: number) {
+  if (!stacked) return { at: EXPAND_AT_MS, ms: EXPAND_MS }
+  return { at: rise > 0 ? RISE_MS : EXPAND_AT_MS, ms: EXPAND_MS_STACKED }
 }
 
 export function shouldIntercept(click: ClickLike) {

@@ -1,3 +1,4 @@
+import { SHIMMER } from '../ui/skeleton'
 import type { Review } from '@/lib/music'
 import { ScoreBadge } from '../ui/score-badge'
 import { AlbumCover } from './album-cover'
@@ -33,7 +34,7 @@ export function AlbumRow({ review, onArtistSelect, onTagSelect }: { review: Revi
 export function AlbumRowSkeleton() {
   return (
     <li aria-hidden className={`${FRAME} ${AFTER_COVER}`}>
-      <div className={`${COVER_AREA} animate-shimmer bg-linear-to-r from-active-soft via-border to-active-soft bg-[length:200%_100%] motion-reduce:animate-none`} />
+      <div className={`${COVER_AREA} ${SHIMMER}`} />
       <div className="flex flex-1 flex-col gap-2 pr-5">
         <div className="h-3 w-1/4 rounded bg-active-soft" />
         <div className="h-4 w-1/2 rounded bg-active-soft" />

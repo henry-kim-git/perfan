@@ -41,6 +41,10 @@ export const CHANNELS: Channel[] = [
   },
 ]
 
+export function veilLines(channel: Channel) {
+  return [channel.tagline, ...channel.lines]
+}
+
 export function channelForKey(key: string): Channel | null {
   if (!/^[1-9]$/.test(key)) return null
   return CHANNELS[Number(key) - 1] ?? null

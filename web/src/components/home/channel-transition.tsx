@@ -6,25 +6,39 @@ import { useRouter } from 'next/navigation'
 import { animate } from 'animejs/animation'
 import { createTimeline } from 'animejs/timeline'
 import { stagger } from 'animejs/utils'
-import { BANNER_MASK } from '@/lib/banner'
-import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, type Channel } from '@/lib/channels'
-import { bannerTarget, isScrollKey, type FrameSnapshot } from '@/lib/channel-transition'
+import { BANNER_MASK, BANNER_PROBE } from '@/lib/banner'
+import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, veilLines, type Channel } from '@/lib/channels'
+import {
+  EXPAND_AT_MS,
+  RISE_EASE,
+  RISE_MS,
+  bannerTarget,
+  expansionTiming,
+  isScrollKey,
+  riseDelta,
+  type FrameSnapshot,
+} from '@/lib/channel-transition'
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
-import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINE, VEIL_LINES } from './channel-veil'
+import { collapseSiblings, isStacked, restoreDeck } from './deck-collapse'
+import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const VEIL_FADE_MS = 700
-const EXPAND_AT_MS = 200
-const EXPAND_MS = 950
-const GLINT_MS = EXPAND_AT_MS + EXPAND_MS
+const EXPAND_EASE = 'inOutCubic'
+const DECK_FADE_MS = 650
+const UNFRAME_AT_PROGRESS = 0.35
+const DEPTH_FADE_PROGRESS = 0.5
+const DEPARTING_ATTRIBUTE = 'data-channel-departing'
+const ARRIVED_ATTRIBUTE = 'data-channel-arrived'
+const CONTENT_FADE_MS = 450
 const GLINT_ANGLE = '225deg'
 const GLINT_BACKGROUND = `linear-gradient(${GLINT_ANGLE}, transparent 40%, rgb(255 255 255 / 0.7) 50%, transparent 60%)`
 const GLINT_SIZE = '300% 300%'
 const GLINT_FROM = '0% 100%'
 const GLINT_TO = '100% 0%'
-const PUSH_AT_PROGRESS = 0.92
+const PUSH_AT_MS = DECK_FADE_MS
+const CONTENT_AT_PROGRESS = 0.8
 const BANNER_WAIT_MS = 4000
-const MORPH_MS = 800
 const FADE_MS = 250
 const TEXT_MS = 800
 const TEXT_STAGGER_MS = 90
@@ -49,6 +63,7 @@ function frameStyle({ from, ring }: FrameSnapshot) {
     bottom: from.bottom,
     left: from.left,
     transition: 'none',
+    backgroundImage: 'none',
     '--arch': `${from.radius}px`,
     '--spacing-frame': `${ring}px`,
   } as CSSProperties
@@ -105,12 +120,14 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
   const rootRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const bandRef = useRef<HTMLSpanElement>(null)
+  const moldingRef = useRef<HTMLSpanElement>(null)
   const windowRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
   const veilRef = useRef<HTMLDivElement>(null)
   const dimRef = useRef<HTMLSpanElement>(null)
   const glintRef = useRef<HTMLDivElement>(null)
   const depthRef = useRef<HTMLSpanElement>(null)
+  const probeRef = useRef<HTMLDivElement>(null)
 
   const depart = useCallback(
     (channel: Channel, frame: FrameSnapshot) => {
@@ -128,21 +145,63 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     const root = rootRef.current
     const frameBox = frameRef.current
     const band = bandRef.current
+    const molding = moldingRef.current
     const imageWindow = windowRef.current
     const image = imageRef.current
     const veil = veilRef.current
     const dim = dimRef.current
     const glint = glintRef.current
     const depth = depthRef.current
-    if (!departure || !root || !frameBox || !band || !imageWindow || !image || !veil || !dim || !glint || !depth) return
+    const probe = probeRef.current
+    if (!departure || !root || !frameBox || !band || !molding || !imageWindow || !image || !veil || !dim || !glint || !depth || !probe) return
     const { channel, frame } = departure
-    const { from, ring, ringEnd } = frame
+    const { from, ring } = frame
     const overlayImage = image.querySelector<HTMLElement>('img')
+    const deck = document.querySelector<HTMLElement>('[data-deck]')
+    const box = root.getBoundingClientRect()
+    const target = bannerTarget(probe.getBoundingClientRect(), box)
+    const stacked = isStacked()
+    const rise = deck && stacked ? riseDelta(from.top, deck.getBoundingClientRect().top - box.top) : 0
+    const { at: expandAt, ms: expandMs } = expansionTiming(stacked, rise)
     let cancelled = false
     let bannerText: HTMLElement[] = []
     let bannerImage: HTMLElement | null = null
+    let content: HTMLElement[] = []
+    let contentFade: Promise<void> = Promise.resolve()
     const running: { pause: () => unknown }[] = []
     const unlockScroll = lockScroll()
+    document.documentElement.setAttribute(DEPARTING_ATTRIBUTE, '')
+
+    const hideBanner = (banner: HTMLElement | null) => {
+      if (!banner) return null
+      bannerText = Array.from(banner.querySelectorAll<HTMLElement>('[data-page-banner-rise]'))
+      bannerImage = banner.querySelector<HTMLElement>('[data-page-banner-image]')
+      bannerText.forEach((element) => {
+        element.style.opacity = '0'
+        element.style.willChange = 'transform, opacity'
+      })
+      if (bannerImage) bannerImage.style.opacity = '0'
+      content = Array.from(banner.parentElement?.children ?? []).filter(
+        (element): element is HTMLElement => element instanceof HTMLElement && element !== banner,
+      )
+      content.forEach((element) => {
+        element.style.opacity = '0'
+      })
+      return banner
+    }
+
+    const startedAt = performance.now()
+    const contentDelay = () =>
+      Math.max(0, expandAt + expandMs * CONTENT_AT_PROGRESS - (performance.now() - startedAt))
+    const revealContent = (banner: HTMLElement | null) => {
+      if (!banner || cancelled || content.length === 0) return banner
+      contentFade = finished((resolve) =>
+        animate(content, { opacity: [0, 1], delay: contentDelay(), duration: CONTENT_FADE_MS, ease: 'outQuad', onComplete: resolve }),
+      )
+      if (deck) restoreDeck(deck)
+      document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
+      return banner
+    }
 
     const play = <T extends { pause: () => unknown }>(animation: T) => {
       running.push(animation)
@@ -152,13 +211,15 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       new Promise<void>((resolve) => play(start(resolve)))
 
     const run = async () => {
-      play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: GLINT_MS, ease: 'inOutSine' }))
+      const siblingIndex = CHANNELS.indexOf(channel)
+      if (deck && stacked) collapseSiblings(deck, siblingIndex).forEach(play)
+      play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: expandAt + expandMs, ease: 'inOutSine' }))
       play(animate(veil, { opacity: [1, 0], duration: VEIL_FADE_MS, ease: 'inOutSine' }))
       if (frame.zoom !== 1 && overlayImage) {
         play(
           animate(overlayImage, {
             scale: [frame.zoom, 1],
-            duration: EXPAND_MS,
+            duration: expandMs,
             ease: 'outCubic',
             onComplete: () => {
               overlayImage.style.transform = ''
@@ -167,52 +228,56 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         )
       }
       play(animate(dim, { opacity: [frame.dim, 0], duration: EXPAND_AT_MS, ease: 'outSine' }))
-      await finished((resolve) =>
-        createTimeline({ onComplete: resolve })
+      if (deck) play(animate(deck, { opacity: [1, 0], duration: DECK_FADE_MS, ease: 'inCubic' }))
+      let hidden: Promise<HTMLElement | null> | null = null
+      const bottom = box.height - target.top - target.height
+      const unframeAt = expandAt + expandMs * UNFRAME_AT_PROGRESS
+      const unframeMs = expandAt + expandMs - unframeAt
+      await finished((resolve) => {
+        const timeline = createTimeline({ onComplete: resolve })
+        if (rise > 0) {
+          timeline
+            .add(frameBox, {
+              top: [`${from.top}px`, `${from.top - rise}px`],
+              bottom: [`${from.bottom}px`, `${from.bottom + rise}px`],
+              duration: RISE_MS,
+              ease: RISE_EASE,
+            }, 0)
+            .add(imageWindow, { top: ['0px', `${-rise}px`], duration: RISE_MS, ease: RISE_EASE }, 0)
+        }
+        return timeline
           .add(frameBox, {
-            top: [`${from.top}px`, `${-ringEnd}px`],
-            right: [`${from.right}px`, `${-ringEnd}px`],
-            bottom: [`${from.bottom}px`, `${-ringEnd}px`],
-            left: [`${from.left}px`, `${-ringEnd}px`],
-            '--spacing-frame': [`${ring}px`, `${ringEnd}px`],
-            '--arch': [`${from.radius}px`, `${ringEnd}px`],
-            duration: EXPAND_MS,
-            ease: 'inOutCubic',
-          }, EXPAND_AT_MS)
-          .add(depth, { opacity: [1, 0], duration: EXPAND_MS, ease: 'inQuad' }, EXPAND_AT_MS)
+            top: [`${from.top - rise}px`, `${target.top - ring}px`],
+            right: [`${from.right}px`, `${target.right - ring}px`],
+            bottom: [`${from.bottom + rise}px`, `${bottom - ring}px`],
+            left: [`${from.left}px`, `${target.left - ring}px`],
+            '--arch': [`${from.radius}px`, '0px'],
+            duration: expandMs,
+            ease: EXPAND_EASE,
+          }, expandAt)
+          .add(imageWindow, {
+            top: [`${-rise}px`, `${target.top}px`],
+            height: [`${box.height}px`, `${target.height}px`],
+            left: ['0px', `${target.left}px`],
+            right: ['0px', `${target.right}px`],
+            duration: expandMs,
+            ease: EXPAND_EASE,
+          }, expandAt)
+          .add([molding, band], { opacity: [1, 0], duration: unframeMs, ease: EXPAND_EASE }, unframeAt)
+          .add(depth, { opacity: [1, 0], duration: unframeMs * DEPTH_FADE_PROGRESS, ease: 'outQuad' }, unframeAt)
+          .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: unframeMs, ease: EXPAND_EASE }, unframeAt)
           .call(() => {
-            if (!cancelled) router.push(channel.href)
-          }, EXPAND_AT_MS + EXPAND_MS * PUSH_AT_PROGRESS),
-      )
+            if (cancelled) return
+            router.push(channel.href)
+            document.documentElement.setAttribute(ARRIVED_ATTRIBUTE, '')
+            hidden = untilBanner(channel.href).then(hideBanner).then(revealContent)
+          }, PUSH_AT_MS)
+      })
       if (cancelled) return
-      frameBox.style.backgroundImage = 'none'
-      band.style.display = 'none'
-      const banner = await untilBanner(channel.href)
+      const banner = await (hidden ?? untilBanner(channel.href).then(hideBanner).then(revealContent))
       if (cancelled) return
       if (banner) {
-        bannerText = Array.from(banner.querySelectorAll<HTMLElement>('[data-page-banner-text] > *'))
-        bannerImage = banner.querySelector<HTMLElement>('[data-page-banner-image]')
-        bannerText.forEach((element) => {
-          element.style.opacity = '0'
-          element.style.willChange = 'transform, opacity'
-        })
-        if (bannerImage) bannerImage.style.opacity = '0'
-        const box = root.getBoundingClientRect()
-        const target = bannerTarget(banner.getBoundingClientRect(), box)
-        const ready = imageReady(banner.querySelector('img'))
-        await finished((resolve) =>
-          createTimeline({ onComplete: resolve })
-            .add(imageWindow, {
-              top: ['0px', `${target.top}px`],
-              height: [`${box.height}px`, `${target.height}px`],
-              left: ['0px', `${target.left}px`],
-              right: ['0px', `${target.right}px`],
-              duration: MORPH_MS,
-              ease: 'outCubic',
-            }, 0)
-            .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: MORPH_MS, ease: 'outCubic' }, 0),
-        )
-        await ready
+        await imageReady(banner.querySelector('img'))
         if (cancelled) return
         unlockScroll()
         if (bannerImage) bannerImage.style.opacity = ''
@@ -221,6 +286,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         await finished((resolve) => animate(root, { opacity: [1, 0], duration: FADE_MS, ease: 'outQuad', onComplete: resolve }))
         if (cancelled) return
       }
+      if (deck) restoreDeck(deck)
+      document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
       if (bannerText.length > 0) {
         await finished((resolve) =>
           animate(bannerText, {
@@ -239,6 +306,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         )
         if (cancelled) return
       }
+      await contentFade
+      if (cancelled) return
       setDeparture(null)
     }
 
@@ -252,6 +321,12 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
         element.style.willChange = ''
       })
       if (bannerImage) bannerImage.style.opacity = ''
+      content.forEach((element) => {
+        element.style.opacity = ''
+      })
+      if (deck) restoreDeck(deck)
+      document.documentElement.removeAttribute(ARRIVED_ATTRIBUTE)
+      document.documentElement.removeAttribute(DEPARTING_ATTRIBUTE)
       unlockScroll()
     }
   }, [departure, router])
@@ -262,10 +337,12 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     <ChannelTransitionContext.Provider value={value}>
       {children}
       {departure && (
-        <div ref={rootRef} aria-hidden className={`pointer-events-none z-50 ${VIEWPORT_WINDOW}`}>
+        <div ref={rootRef} aria-hidden className={`pointer-events-none z-30 ${VIEWPORT_WINDOW}`}>
+          <div ref={probeRef} className={BANNER_PROBE} />
           <div ref={frameRef} className="mirror-frame absolute" style={frameStyle(departure.frame)}>
+            <span ref={moldingRef} className="absolute inset-0 [background-image:var(--frame-molding)]" />
             <span ref={bandRef} className={FRAME_BAND} />
-            <div className={GLASS_SHAPE}>
+            <div className={`${GLASS_SHAPE} bg-bg`}>
               <div ref={windowRef} className={VIEWPORT_WINDOW}>
                 <div ref={imageRef} className="absolute inset-0" style={{ maskImage: MASK_FULL }}>
                   <Image
@@ -285,8 +362,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
                     <span ref={dimRef} className={VEIL_DIM} style={{ opacity: departure.frame.dim }} />
                     <span className={GLASS_SHEEN} />
                     <div className={VEIL_LINES}>
-                      {departure.channel.lines.map((line, index) => (
-                        <span key={line} className={VEIL_LINE}>
+                      {veilLines(departure.channel).map((line, index) => (
+                        <span key={line} className={veilLineClass(index)}>
                           <span className="block" style={{ translate: departure.frame.lineTranslates[index] }}>
                             {line}
                           </span>

@@ -9,6 +9,7 @@
   --color-muted: #626262;
   --color-border: #d6d0c6;
   --color-active: #133d0a;
+  --color-active-light: #8fd17a;
   --color-active-soft: rgb(19 61 10 / 0.12);
   --color-point: #d3486f;
   --color-score-bottom: #c4473a;
@@ -73,8 +74,6 @@
   --ease-gentle: cubic-bezier(0.45, 0, 0.2, 1);
 
   --animate-shimmer: shimmer 1.4s linear infinite;
-  --animate-progress: progress 1.2s ease-in-out infinite;
-  --animate-dot: dot 0.9s ease-in-out infinite;
 
   @keyframes shimmer {
     from {
@@ -84,28 +83,10 @@
       background-position: -200% 0;
     }
   }
-
-  @keyframes progress {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(300%);
-    }
-  }
-
-  @keyframes dot {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-0.6rem);
-    }
-  }
 }
 
 :root {
+  --frame-molding: linear-gradient(135deg, var(--color-gold-light) 0%, var(--color-gold) 22%, var(--color-gold-deep) 48%, var(--color-gold) 72%, var(--color-gold-deep) 100%);
   --prose-scale: 1;
 }
 
@@ -119,6 +100,91 @@
 @media (min-width: 160rem) {
   :root {
     --prose-scale: 1.35;
+  }
+}
+
+@property --nav-fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --nav-active {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --nav-muted {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --nav-mark {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+.site-header,
+.nav-light {
+  --nav-transition: 500ms var(--ease-soft);
+  --nav-fg: var(--color-fg);
+  --nav-active: var(--color-active);
+  --nav-muted: var(--color-muted);
+  --nav-mark: var(--color-point);
+  --nav-point: var(--color-point);
+}
+
+.site-header {
+  color: var(--nav-fg);
+  background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
+  transition:
+    background-color var(--nav-transition),
+    border-color var(--nav-transition),
+    --nav-fg var(--nav-transition),
+    --nav-active var(--nav-transition),
+    --nav-muted var(--nav-transition),
+    --nav-mark var(--nav-transition);
+}
+
+html[data-channel-arrived] main > :not([data-page-banner]) {
+  opacity: 0;
+}
+
+.site-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: 160%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent);
+  transition: opacity var(--nav-transition);
+}
+
+html:not([data-menu-open]) .site-header[data-clear],
+html[data-channel-departing] .site-header {
+  --nav-fg: var(--color-white);
+  --nav-active: var(--color-active-light);
+  --nav-muted: rgb(255 255 255 / 0.7);
+  --nav-mark: var(--color-white);
+  background-color: transparent;
+  border-bottom-color: transparent;
+}
+
+html:not([data-menu-open]) .site-header[data-clear]::before,
+html[data-channel-departing] .site-header::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-header::before {
+    transition: none;
   }
 }
 
@@ -165,14 +231,7 @@
   --glass-radius: max(0px, calc(var(--frame-radius) - var(--spacing-frame)));
   --band-radius: calc(var(--glass-radius) + 2px);
   clip-path: inset(0 round var(--frame-radius) var(--frame-radius) 0 0);
-  background-image: linear-gradient(
-    135deg,
-    var(--color-gold-light) 0%,
-    var(--color-gold) 22%,
-    var(--color-gold-deep) 48%,
-    var(--color-gold) 72%,
-    var(--color-gold-deep) 100%
-  );
+  background-image: var(--frame-molding);
   transition: --frame-radius 700ms var(--ease-gentle);
 
   @media (prefers-reduced-motion: reduce) {
