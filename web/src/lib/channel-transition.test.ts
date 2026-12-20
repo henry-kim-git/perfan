@@ -3,9 +3,11 @@ import {
   archRadius,
   bannerTarget,
   clipFromRect,
+  expansionTiming,
   frameRadius,
   isScrollKey,
   radiusFromClip,
+  riseDelta,
   scaleFromTransform,
   shouldIntercept,
 } from './channel-transition'
@@ -108,6 +110,31 @@ describe('frameRadius', () => {
 
   test('쌓인 액자도 아치 반경보다 커지지 않는다', () => {
     expect(frameRadius({ top: 0, left: 0, right: 40, bottom: 300 }, true)).toBe(20)
+  })
+})
+
+describe('riseDelta', () => {
+  test('액자가 덱 맨 위보다 아래에 있는 만큼만 올라온다', () => {
+    expect(riseDelta(500, 100)).toBe(400)
+  })
+
+  test('이미 맨 위이거나 그보다 위면 0', () => {
+    expect(riseDelta(100, 100)).toBe(0)
+    expect(riseDelta(90, 100)).toBe(0)
+  })
+})
+
+describe('expansionTiming', () => {
+  test('가로 배치는 기존 타이밍', () => {
+    expect(expansionTiming(false, 0)).toEqual({ at: 200, ms: 1000 })
+  })
+
+  test('쌓인 배치에서 올라올 거리가 있으면 올라온 뒤 짧게 확장', () => {
+    expect(expansionTiming(true, 300)).toEqual({ at: 550, ms: 800 })
+  })
+
+  test('쌓였어도 이미 맨 위면 바로 확장', () => {
+    expect(expansionTiming(true, 0)).toEqual({ at: 200, ms: 800 })
   })
 })
 

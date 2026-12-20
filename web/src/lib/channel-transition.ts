@@ -16,6 +16,12 @@ const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp'
 
 const STACKED_RADIUS_RATIO = 0.16
 
+export const EXPAND_AT_MS = 200
+export const EXPAND_MS = 1000
+export const EXPAND_MS_STACKED = 800
+export const RISE_MS = 550
+export const RISE_EASE = 'inOutCubic'
+
 export function archRadius(rect: PanelRect) {
   return Math.min((rect.right - rect.left) / 2, rect.bottom - rect.top)
 }
@@ -53,6 +59,15 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
     left: rect.left - container.left,
     right: container.right - rect.right,
   }
+}
+
+export function riseDelta(frameTop: number, deckTop: number) {
+  return Math.max(0, frameTop - deckTop)
+}
+
+export function expansionTiming(stacked: boolean, rise: number) {
+  if (!stacked) return { at: EXPAND_AT_MS, ms: EXPAND_MS }
+  return { at: rise > 0 ? RISE_MS : EXPAND_AT_MS, ms: EXPAND_MS_STACKED }
 }
 
 export function shouldIntercept(click: ClickLike) {

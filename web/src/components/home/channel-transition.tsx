@@ -7,15 +7,23 @@ import { animate } from 'animejs/animation'
 import { createTimeline } from 'animejs/timeline'
 import { stagger } from 'animejs/utils'
 import { BANNER_MASK, BANNER_PROBE } from '@/lib/banner'
-import { FULL_BLEED_SIZES, VIEWPORT_WINDOW, veilLines, type Channel } from '@/lib/channels'
-import { bannerTarget, isScrollKey, type FrameSnapshot } from '@/lib/channel-transition'
+import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, veilLines, type Channel } from '@/lib/channels'
+import {
+  EXPAND_AT_MS,
+  RISE_EASE,
+  RISE_MS,
+  bannerTarget,
+  expansionTiming,
+  isScrollKey,
+  riseDelta,
+  type FrameSnapshot,
+} from '@/lib/channel-transition'
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
+import { collapseSiblings, isStacked } from './deck-collapse'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const VEIL_FADE_MS = 700
-const EXPAND_AT_MS = 200
-const EXPAND_MS = 1000
 const EXPAND_EASE = 'inOutCubic'
 const DECK_FADE_MS = 650
 const UNFRAME_AT_PROGRESS = 0.35
@@ -23,7 +31,6 @@ const DEPTH_FADE_PROGRESS = 0.5
 const DEPARTING_ATTRIBUTE = 'data-channel-departing'
 const ARRIVED_ATTRIBUTE = 'data-channel-arrived'
 const CONTENT_FADE_MS = 450
-const GLINT_MS = EXPAND_AT_MS + EXPAND_MS
 const GLINT_ANGLE = '225deg'
 const GLINT_BACKGROUND = `linear-gradient(${GLINT_ANGLE}, transparent 40%, rgb(255 255 255 / 0.7) 50%, transparent 60%)`
 const GLINT_SIZE = '300% 300%'
@@ -153,6 +160,9 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
     const deck = document.querySelector<HTMLElement>('[data-deck]')
     const box = root.getBoundingClientRect()
     const target = bannerTarget(probe.getBoundingClientRect(), box)
+    const stacked = isStacked()
+    const rise = deck && stacked ? riseDelta(from.top, deck.getBoundingClientRect().top - box.top) : 0
+    const { at: expandAt, ms: expandMs } = expansionTiming(stacked, rise)
     let cancelled = false
     let bannerText: HTMLElement[] = []
     let bannerImage: HTMLElement | null = null
@@ -182,7 +192,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
 
     const startedAt = performance.now()
     const contentDelay = () =>
-      Math.max(0, EXPAND_AT_MS + EXPAND_MS * CONTENT_AT_PROGRESS - (performance.now() - startedAt))
+      Math.max(0, expandAt + expandMs * CONTENT_AT_PROGRESS - (performance.now() - startedAt))
     const revealContent = (banner: HTMLElement | null) => {
       if (!banner || cancelled || content.length === 0) return banner
       contentFade = finished((resolve) =>
@@ -200,13 +210,15 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       new Promise<void>((resolve) => play(start(resolve)))
 
     const run = async () => {
-      play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: GLINT_MS, ease: 'inOutSine' }))
+      const siblingIndex = CHANNELS.indexOf(channel)
+      if (deck && stacked) collapseSiblings(deck, siblingIndex).forEach(play)
+      play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: expandAt + expandMs, ease: 'inOutSine' }))
       play(animate(veil, { opacity: [1, 0], duration: VEIL_FADE_MS, ease: 'inOutSine' }))
       if (frame.zoom !== 1 && overlayImage) {
         play(
           animate(overlayImage, {
             scale: [frame.zoom, 1],
-            duration: EXPAND_MS,
+            duration: expandMs,
             ease: 'outCubic',
             onComplete: () => {
               overlayImage.style.transform = ''
@@ -218,27 +230,38 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       if (deck) play(animate(deck, { opacity: [1, 0], duration: DECK_FADE_MS, ease: 'inCubic' }))
       let hidden: Promise<HTMLElement | null> | null = null
       const bottom = box.height - target.top - target.height
-      const unframeAt = EXPAND_AT_MS + EXPAND_MS * UNFRAME_AT_PROGRESS
-      const unframeMs = EXPAND_AT_MS + EXPAND_MS - unframeAt
-      await finished((resolve) =>
-        createTimeline({ onComplete: resolve })
+      const unframeAt = expandAt + expandMs * UNFRAME_AT_PROGRESS
+      const unframeMs = expandAt + expandMs - unframeAt
+      await finished((resolve) => {
+        const timeline = createTimeline({ onComplete: resolve })
+        if (rise > 0) {
+          timeline
+            .add(frameBox, {
+              top: [`${from.top}px`, `${from.top - rise}px`],
+              bottom: [`${from.bottom}px`, `${from.bottom + rise}px`],
+              duration: RISE_MS,
+              ease: RISE_EASE,
+            }, 0)
+            .add(imageWindow, { top: ['0px', `${-rise}px`], duration: RISE_MS, ease: RISE_EASE }, 0)
+        }
+        return timeline
           .add(frameBox, {
-            top: [`${from.top}px`, `${target.top - ring}px`],
+            top: [`${from.top - rise}px`, `${target.top - ring}px`],
             right: [`${from.right}px`, `${target.right - ring}px`],
-            bottom: [`${from.bottom}px`, `${bottom - ring}px`],
+            bottom: [`${from.bottom + rise}px`, `${bottom - ring}px`],
             left: [`${from.left}px`, `${target.left - ring}px`],
             '--arch': [`${from.radius}px`, '0px'],
-            duration: EXPAND_MS,
+            duration: expandMs,
             ease: EXPAND_EASE,
-          }, EXPAND_AT_MS)
+          }, expandAt)
           .add(imageWindow, {
-            top: ['0px', `${target.top}px`],
+            top: [`${-rise}px`, `${target.top}px`],
             height: [`${box.height}px`, `${target.height}px`],
             left: ['0px', `${target.left}px`],
             right: ['0px', `${target.right}px`],
-            duration: EXPAND_MS,
+            duration: expandMs,
             ease: EXPAND_EASE,
-          }, EXPAND_AT_MS)
+          }, expandAt)
           .add([molding, band], { opacity: [1, 0], duration: unframeMs, ease: EXPAND_EASE }, unframeAt)
           .add(depth, { opacity: [1, 0], duration: unframeMs * DEPTH_FADE_PROGRESS, ease: 'outQuad' }, unframeAt)
           .add(image, { maskImage: [MASK_FULL, BANNER_MASK], duration: unframeMs, ease: EXPAND_EASE }, unframeAt)
@@ -247,8 +270,8 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
             router.push(channel.href)
             document.documentElement.setAttribute(ARRIVED_ATTRIBUTE, '')
             hidden = untilBanner(channel.href).then(hideBanner).then(revealContent)
-          }, PUSH_AT_MS),
-      )
+          }, PUSH_AT_MS)
+      })
       if (cancelled) return
       const banner = await (hidden ?? untilBanner(channel.href).then(hideBanner).then(revealContent))
       if (cancelled) return

@@ -17,6 +17,7 @@ import {
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
+import { isStacked } from './deck-collapse'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
 const ENTRY_FADE_MS = 600
@@ -24,7 +25,6 @@ const ENTRY_FADE_EASE = 'inOutSine'
 const ENTRY_ZOOM_MS = 1100
 const ENTRY_ZOOM_EASE = 'outCubic'
 const ENTRY_ZOOM_FROM = 1.15
-const DESKTOP_QUERY = '(min-width: 64rem)'
 const HOVER_QUERY = '(hover: hover)'
 const ENTRY_STAGGER_MS = 80
 const LINE_DELAY_BASE_MS = 150
@@ -46,10 +46,6 @@ const REVEAL_ON_HOVER =
   'group-hover/frame:opacity-100 group-focus-visible/panel:opacity-100 touch:lg:opacity-100'
 const LINE_REVEAL =
   'block translate-y-full transition-transform duration-[800ms] ease-soft group-hover/frame:translate-y-0 group-hover/frame:[transition-delay:var(--line-delay)] group-focus-visible/panel:translate-y-0 group-focus-visible/panel:[transition-delay:var(--line-delay)] touch:translate-y-0'
-
-function isStacked() {
-  return !window.matchMedia(DESKTOP_QUERY).matches
-}
 
 function isSquaring(frame: HTMLElement) {
   const hovered = window.matchMedia(HOVER_QUERY).matches && frame.matches(':hover')
@@ -270,7 +266,7 @@ export function ChannelDeck() {
                 </div>
               </div>
             </div>
-            <div className={`flex items-baseline gap-3 px-1 ${CAPTION_PLATE}`}>
+            <div data-caption className={`flex items-baseline gap-3 px-1 ${CAPTION_PLATE}`}>
               <span className="text-caption tabular-nums text-muted lg:hidden">{channel.number}</span>
               <span className="text-title leading-none lg:text-body lg:font-bold">{channel.label}</span>
               <span className="text-caption text-muted lg:hidden">{channel.tagline}</span>
