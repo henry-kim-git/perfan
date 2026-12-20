@@ -5,14 +5,14 @@ type PageBannerProps = { image: string; title: string; description: string }
 
 export function PageBanner({ image, title, description }: PageBannerProps) {
   return (
-    <section data-page-banner className="relative mx-[calc(50%-50vw)] -mt-10 flex w-screen flex-col justify-end aspect-[5/4] md:aspect-[2/1] lg:aspect-[3/1]">
+    <section data-page-banner className="relative mx-[calc(50%-50vw)] -mt-10 flex h-[clamp(11rem,30svh,20rem)] w-screen flex-col justify-end">
       <div data-page-banner-image className="absolute inset-0" style={{ maskImage: BANNER_MASK }}>
         <Image
           src={image}
           alt=""
           fill
           priority
-          sizes="(max-width: 767px) 143vw, (max-width: 2560px) 100vw, 2560px"
+          sizes="(max-width: 2560px) 100vw, 2560px"
           className="object-cover object-center"
         />
       </div>
