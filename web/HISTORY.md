@@ -68,3 +68,5 @@
 - [결정] 헤더는 배너 페이지(NAV 경로와 정확히 일치)에서 투명 + 위→아래 딤이고, 배너 타이틀이 헤더 아래변에 닿으면 배경을 깐다 — pathname으로 첫 렌더 값을 정해 SSR 때 번쩍이지 않고, IntersectionObserver가 스크롤 복원도 처리. 색은 `--nav-*` 변수로 바꾸고 모바일 메뉴는 `.nav-light`로 원래 색을 되돌린다 (web/src/components/layout/header-shell.tsx, globals.css)
 - [결정] 전환 오버레이 유리에 `bg-bg`를 깐다 — 배너 마스크가 아래로 투명해지는 구간에 프레임 몰딩의 골드 배경이 비쳤다가 교체 때 사라졌음. 도착 직후 본문은 `html[data-channel-arrived]` CSS로 바로 숨겼다가(렌더 한 프레임 깜빡임 방지) 배너 글자와 함께 fade-in (web/src/components/home/channel-transition.tsx)
 - [결정] 로고 hover는 글자가 아니라 padding으로 넓힌 고정 박스(Link)에 건다 — 펼침 중 글자 위치가 바뀌며 hover 경계가 흔들려 모션이 끊겨 보였음 (web/src/components/layout/logo-mark.tsx)
+- [결정] 채널 전환의 "검은 선"은 확장 중 금색 링이 먼저 얇아지고 `glass-depth`(1px 어두운 이음선·안쪽 그림자)가 끝까지 남아 이미지 가장자리를 따라다닌 것 — 링·몰딩·depth를 유지한 채 배너 rect(좌우는 `withinBox`로 화면 안)로 이동한 뒤, 링 축소와 몰딩·band·depth 페이드, 이미지 마스크 전환을 따로 한다. 몰딩은 페이드하려고 `--frame-molding` 변수와 별도 span 레이어로 분리 (web/src/components/home/channel-transition.tsx)
+- [결정] 헤더 `--nav-fg/active/muted/mark`를 `@property <color>`로 등록해 배경과 같은 500ms로 보간 — 안 하면 글자색만 즉시 뒤집혀 flip처럼 보임. 햄버거↔X는 SVG 선 3개에 translate·rotate를 다른 delay로 걸어 접혔다 꺾이게 함 (web/src/app/globals.css, mobile-menu.tsx)

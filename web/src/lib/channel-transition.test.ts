@@ -8,6 +8,7 @@ import {
   radiusFromClip,
   scaleFromTransform,
   shouldIntercept,
+  withinBox,
 } from './channel-transition'
 
 const CONTAINER = { top: 0, left: 0, right: 1000, bottom: 800 }
@@ -91,6 +92,16 @@ describe('bannerTarget', () => {
 
   test('컨테이너보다 넓은 배너는 left·right가 음수', () => {
     expect(bannerTarget({ top: 61, left: -3, right: 1003, bottom: 600 }, CONTAINER)).toEqual({ top: 61, height: 539, left: -3, right: -3 })
+  })
+})
+
+describe('withinBox', () => {
+  test('컨테이너 밖으로 나간 left·right만 0으로 자른다', () => {
+    expect(withinBox({ top: 61, height: 539, left: -3, right: -3 })).toEqual({ top: 61, height: 539, left: 0, right: 0 })
+  })
+
+  test('안쪽 값은 그대로 둔다', () => {
+    expect(withinBox({ top: 0, height: 300, left: 12, right: 8 })).toEqual({ top: 0, height: 300, left: 12, right: 8 })
   })
 })
 

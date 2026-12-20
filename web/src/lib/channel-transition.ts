@@ -55,6 +55,10 @@ export function bannerTarget(rect: PanelRect, container: PanelRect): BannerTarge
   }
 }
 
+export function withinBox(target: BannerTarget): BannerTarget {
+  return { ...target, left: Math.max(0, target.left), right: Math.max(0, target.right) }
+}
+
 export function shouldIntercept(click: ClickLike) {
   return click.button === 0 && !click.metaKey && !click.ctrlKey && !click.shiftKey && !click.altKey
 }

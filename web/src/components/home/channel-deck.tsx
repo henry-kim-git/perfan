@@ -36,6 +36,9 @@ const NO_SCRIPT_STYLE = '[data-frame]{visibility:visible!important;pointer-event
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
+const CAPTION_PLATE =
+  'lg:order-first lg:self-center lg:rounded-xs lg:px-5 lg:py-1.5 lg:text-ink/80 lg:shadow-[0_2px_6px_rgb(0_0_0/0.35),inset_0_1px_0_rgb(255_255_255/0.5)] lg:[background-image:var(--frame-molding)]'
+
 const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
   'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
@@ -267,10 +270,10 @@ export function ChannelDeck() {
                 </div>
               </div>
             </div>
-            <div className="flex items-baseline gap-3 px-1">
-              <span className="text-caption tabular-nums text-muted">{channel.number}</span>
+            <div className={`flex items-baseline gap-3 px-1 ${CAPTION_PLATE}`}>
+              <span className="text-caption tabular-nums lg:text-ink/60 text-muted">{channel.number}</span>
               <span className="text-title leading-none">{channel.label}</span>
-              <span className="text-caption text-muted">{channel.tagline}</span>
+              <span className="text-caption lg:text-ink/60 text-muted">{channel.tagline}</span>
             </div>
           </Link>
         </li>
