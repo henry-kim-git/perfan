@@ -105,3 +105,4 @@
 - [결정] anime.js는 `loadAnime()`(캐시된 동적 import)로만 불러온다 — 정적 import면 루트 레이아웃의 ChannelTransitionProvider 때문에 About·Blog 등 모든 페이지 번들에 들어갔음. 랜딩 덱이 마운트 때 불러 두므로 클릭 전환 시점엔 이미 로드돼 있다 (web/src/lib/motion/anime.ts)
 - [시도실패] 모바일 Lighthouse 랜딩 LCP(13.3초→8.7초로만 줄었음)는 폰트·JS가 아니라 액자 배너 이미지 3장 — 세로 화면에서 `178vh` sizes가 1465px폭×dpr 1.75로 w=3840을 골라 장당 0.5~0.7MB를 받음. 클릭 때 오버레이와 픽셀이 같아야 해 sizes를 함부로 못 줄인다 (web/src/lib/channels.ts)
 - [결정] 기본 OG 이미지는 채널 배너 재사용, 사이트 주소는 SITE_URL → VERCEL_PROJECT_PRODUCTION_URL 순 — 새 에셋 없이 분위기를 맞추려 했고 가로로 긴 webp라 카카오 등에서 잘릴 수 있어 문제 되면 1200×630 전용 이미지 (web/src/lib/seo.ts, web/src/lib/site-origin.ts)
+- [규칙] SITE_URL은 스킴 없거나 잘못된 값이어도 빌드가 죽지 않게 보정하고 안 되면 다음 후보·localhost로 폴백 — 잘못된 값이면 운영 OG·sitemap이 localhost로 찍히니 시크릿 확인 (web/src/lib/site-origin.ts)
