@@ -2,6 +2,21 @@
 
 기술 블로그와 노래·앨범 점수 평가(100점 만점)를 한 사이트에 담은 개인 사이트입니다. 방문자는 조회만 하고, 글과 평론은 본인(관리자)만 씁니다.
 
+**사이트: [perfan.vercel.app](https://perfan.vercel.app)**
+
+## 왜 만들었나
+
+프론트엔드 개발자로서 화면만이 아니라 제품 전체를 혼자 끝까지 만들어 보려고 시작했습니다. 기획·디자인, Next.js 프론트, Spring Boot API, PostgreSQL 스키마, CI/CD 배포까지 직접 연결했고, 백엔드·DB는 만들면서 배운 부분이라 막힌 지점과 결정을 [api/HISTORY.md](api/HISTORY.md)에 남겼습니다.
+
+## AI와 일한 방식
+
+Claude Code와 함께 만들되, AI가 지켜야 할 규칙과 검사를 직접 설계했습니다.
+
+- **규칙** — [CLAUDE.md](CLAUDE.md)에 아키텍처 규칙과 주석 금지 원칙을 명시.
+- **자동 검사** — 파일을 고칠 때마다 [hook](.claude/settings.json)이 [`check-no-comments.mjs`](scripts/check-no-comments.mjs)를 돌리고, CI가 전체를 다시 검사.
+- **반복 작업** — 글 작성·이미지 생성·콘텐츠 검사·게시를 [`/write-post` 스킬](.claude/skills/write-post/SKILL.md)로 묶음.
+- **기록** — 시도 실패와 코드에 없는 규칙을 scope별 `HISTORY.md`에 축적.
+
 ## 화면
 
 ### 랜딩 — 거울 액자 리모콘
