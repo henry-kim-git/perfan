@@ -17,8 +17,8 @@ const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp'
 const STACKED_RADIUS_RATIO = 0.16
 
 export const EXPAND_AT_MS = 200
-export const EXPAND_MS = 1000
-export const EXPAND_MS_STACKED = 800
+const EXPAND_MS = 1000
+const EXPAND_MS_STACKED = 800
 export const RISE_MS = 550
 export const RISE_EASE = 'inOutCubic'
 

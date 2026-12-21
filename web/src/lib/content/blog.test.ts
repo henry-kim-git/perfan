@@ -1,15 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import {
   adjacentPosts,
-  blogTabs,
-  cardSpan,
   filterPosts,
   postDateLabel,
   readingMinutes,
   toCardPost,
-  visibleCount,
   withPublishedDates,
 } from './blog'
+import { blogTabs, cardSpan, visibleCount } from './blog-tabs'
 import type { Post } from './posts'
 
 const make = (slug: string, date: string, extra: Partial<Post> = {}): Post => ({

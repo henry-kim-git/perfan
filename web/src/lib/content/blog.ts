@@ -45,8 +45,6 @@ export function toCardPost(post: Post, draft: boolean, today: string): CardPost 
   }
 }
 
-export { blogTabs, cardSpan, tagHref, visibleCount } from './blog-tabs'
-
 export function adjacentPosts(posts: Post[], slug: string) {
   const index = posts.findIndex((post) => post.slug === slug)
   return {

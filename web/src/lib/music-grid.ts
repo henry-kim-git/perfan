@@ -7,7 +7,7 @@ const BREAKPOINT_SPANS = [
   { perRow: 6, big: '3xl:col-span-4', small: '3xl:col-span-3' },
 ]
 
-export const CARD_GRID_COLUMNS = 'grid-cols-2 md:grid-cols-12 lg:grid-cols-20 xl:grid-cols-35 3xl:grid-cols-24'
+const CARD_GRID_COLUMNS = 'grid-cols-2 md:grid-cols-12 lg:grid-cols-20 xl:grid-cols-35 3xl:grid-cols-24'
 
 export function cardSpanClass(index: number) {
   return BREAKPOINT_SPANS.map(({ perRow, big, small }) => (index < perRow * BIG_ROWS ? big : small)).join(' ')

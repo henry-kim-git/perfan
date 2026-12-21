@@ -25,7 +25,7 @@ export function monthIndex({ year, month }: YearMonth) {
   return year * MONTHS_PER_YEAR + month
 }
 
-export function parsePeriod(period: string): { start: YearMonth; end: YearMonth | null } | null {
+function parsePeriod(period: string): { start: YearMonth; end: YearMonth | null } | null {
   const match = PERIOD.exec(period)
   const start = match && toYearMonth(match[1], match[2])
   if (!match || !start) {
@@ -41,7 +41,7 @@ export function parsePeriod(period: string): { start: YearMonth; end: YearMonth 
 
 export type AboutImage = { src: string; alt: string }
 export type AboutSection = { title: string; body: string; image: AboutImage | null }
-export type Principle = { title: string; description: string }
+type Principle = { title: string; description: string }
 export type YearMonth = { year: number; month: number }
 export type Career = {
   company: string
