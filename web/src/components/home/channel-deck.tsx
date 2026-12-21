@@ -21,7 +21,8 @@ import { useChannelTransition } from './channel-transition'
 import { isStacked } from './deck-collapse'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
-const ENTRY_UNLOCK_MS = 600
+const ENTRY_FADE_MS = 600
+const ENTRY_FADE_EASE = 'cubic-bezier(0.445, 0.05, 0.55, 0.95)'
 const SECONDARY_IMAGE_WAIT_MS = 2500
 const ENTRY_ZOOM_MS = 1100
 const ENTRY_ZOOM_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)'
@@ -35,14 +36,14 @@ const SQUARE_WAIT_MS = 1500
 const ARCH_SIZING_ATTRIBUTE = 'data-arch-sizing'
 const DEPARTURE_GUARD_MS = 4000
 const NO_SCRIPT_STYLE =
-  '[data-frame]{visibility:visible!important;pointer-events:auto!important}.entry-zoom{transform:none!important}'
+  '[data-frame]{visibility:visible!important;pointer-events:auto!important}[data-reveal]{opacity:1!important}.entry-zoom{transform:none!important}'
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
 const CAPTION_PLATE =
   'lg:order-first lg:self-center lg:rounded-xs lg:border lg:border-gold-deep/70 lg:bg-linear-to-br lg:from-gold-light lg:to-gold lg:px-3 lg:py-0.5 lg:text-ink lg:[text-shadow:0_1px_0_rgb(255_255_255/0.6)] lg:shadow-[0_1px_3px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.6)]'
 
-const REVEAL_SHAPE = 'absolute inset-0'
+const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
 const FRAME_SHAPE =
   'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
 const REVEAL_ON_HOVER =
@@ -81,13 +82,19 @@ function settleToSquare(frame: HTMLElement) {
   return untilSquare(frame)
 }
 
-function enter(image: HTMLElement, delay: number) {
+function enter(reveal: HTMLElement, image: HTMLElement, delay: number) {
+  const fade = reveal.animate([{ opacity: 0 }, { opacity: 1 }], {
+    delay,
+    duration: ENTRY_FADE_MS,
+    easing: ENTRY_FADE_EASE,
+    fill: 'forwards',
+  })
   const zoom = image.animate(
     [{ transform: `scale(${ENTRY_ZOOM_FROM})` }, { transform: 'scale(1)' }],
     { delay, duration: ENTRY_ZOOM_MS, easing: ENTRY_ZOOM_EASE, fill: 'backwards' },
   )
   zoom.onfinish = () => image.classList.remove(ENTRY_ZOOM_CLASS)
-  return zoom
+  return { animations: [fade, zoom], faded: fade.finished.then(() => undefined, () => undefined) }
 }
 
 function setArchWithoutTransition(frame: HTMLElement, radius: number) {
@@ -205,7 +212,7 @@ export function ChannelDeck() {
     if (!deck || reduced) return
     const reveals = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'))
     const running: Animation[] = []
-    let unlockTimer = 0
+    const faded: Promise<void>[] = []
     let cancelled = false
 
     const run = async () => {
@@ -219,16 +226,17 @@ export function ChannelDeck() {
         const now = performance.now()
         const delay = entryDelay(previousStartAt, now, ENTRY_STAGGER_MS)
         previousStartAt = now + delay
-        running.push(enter(image, delay))
+        const entry = enter(reveal, image, delay)
+        running.push(...entry.animations)
+        faded.push(entry.faded)
       }
-      const unlockIn = (previousStartAt ?? performance.now()) + ENTRY_UNLOCK_MS - performance.now()
-      unlockTimer = window.setTimeout(() => setEntering(false), Math.max(0, unlockIn))
+      await Promise.all(faded)
+      if (!cancelled) setEntering(false)
     }
 
     run()
     return () => {
       cancelled = true
-      window.clearTimeout(unlockTimer)
       running.forEach((animation) => animation.cancel())
     }
   }, [reduced])
