@@ -11,8 +11,8 @@
   --color-active: #133d0a;
   --color-active-light: #8fd17a;
   --color-active-soft: rgb(19 61 10 / 0.12);
-  --color-point: #d3486f;
-  --color-score-bottom: #c4473a;
+  --color-point: #b8335a;
+  --color-score-bottom: #b53b2f;
   --color-score-low: #d9752b;
   --color-score-mid: #c99a1c;
   --color-score-high: #3f7d2a;
@@ -326,6 +326,15 @@ html[data-channel-departing] .site-header::before {
 
   button {
     cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-active));
+    outline-offset: 2px;
+  }
+
+  .site-header :focus-visible {
+    --focus-ring: var(--nav-active);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -20,8 +20,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" className={pretendard.variable} data-scroll-behavior="smooth">
       <body className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className="fixed top-2 left-2 z-[60] -translate-y-24 rounded-full bg-active px-4 py-2 text-caption font-semibold text-inverse focus-visible:translate-y-0"
+        >
+          본문으로 건너뛰기
+        </a>
         <SiteHeader />
-        <div className="flex-1">
+        <div id="main" tabIndex={-1} className="flex-1 outline-none">
           <Providers>
             <ChannelTransitionProvider>{children}</ChannelTransitionProvider>
           </Providers>
