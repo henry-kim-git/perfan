@@ -7,7 +7,7 @@ type VisiblePost = { slug: string; publishedAt: string | null }
 
 export const isDraftPreview = () => process.env.NODE_ENV === 'development'
 
-export async function fetchVisiblePosts(): Promise<Map<string, string | null>> {
+async function fetchVisiblePosts(): Promise<Map<string, string | null>> {
   const response = await fetch(`${apiOrigin}/api/posts/visible`, {
     next: { tags: [POST_VISIBILITY_TAG], revalidate: FALLBACK_REVALIDATE_SECONDS },
   })

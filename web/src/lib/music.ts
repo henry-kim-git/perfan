@@ -63,8 +63,8 @@ export type MusicSearchParams = {
   page?: string | string[]
 }
 
-export const PAGE_SIZE = 24
-export const DEFAULT_SORT: ReviewSort = 'recent'
+const PAGE_SIZE = 24
+const DEFAULT_SORT: ReviewSort = 'recent'
 
 const MAX_KEYWORD_LENGTH = 100
 const MIN_YEAR = 1900
