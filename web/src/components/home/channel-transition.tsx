@@ -3,9 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { animate } from 'animejs/animation'
-import { createTimeline } from 'animejs/timeline'
-import { stagger } from 'animejs/utils'
+import { loadAnime, type Anime } from '@/lib/motion/anime'
 import { BANNER_MASK, BANNER_PROBE } from '@/lib/banner'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, veilLines, type Channel } from '@/lib/channels'
 import {
@@ -190,6 +188,7 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       return banner
     }
 
+    let animate!: Anime['animate']
     const startedAt = performance.now()
     const contentDelay = () =>
       Math.max(0, expandAt + expandMs * CONTENT_AT_PROGRESS - (performance.now() - startedAt))
@@ -211,8 +210,12 @@ export function ChannelTransitionProvider({ children }: { children: ReactNode })
       new Promise<void>((resolve) => play(start(resolve)))
 
     const run = async () => {
+      const anime = await loadAnime()
+      animate = anime.animate
+      const { createTimeline, stagger } = anime
+      if (cancelled) return
       const siblingIndex = CHANNELS.indexOf(channel)
-      if (deck && stacked) collapseSiblings(deck, siblingIndex).forEach(play)
+      if (deck && stacked) collapseSiblings(animate, deck, siblingIndex).forEach(play)
       play(animate(glint, { backgroundPosition: [GLINT_FROM, GLINT_TO], duration: expandAt + expandMs, ease: 'inOutSine' }))
       play(animate(veil, { opacity: [1, 0], duration: VEIL_FADE_MS, ease: 'inOutSine' }))
       if (frame.zoom !== 1 && overlayImage) {

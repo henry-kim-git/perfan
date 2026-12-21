@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { animate } from 'animejs/animation'
+import { loadAnime, type Anime } from '@/lib/motion/anime'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, veilLines, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
@@ -78,7 +78,7 @@ function settleToSquare(frame: HTMLElement) {
   return untilSquare(frame)
 }
 
-function enter(reveal: HTMLElement, delay: number) {
+function enter(animate: Anime['animate'], reveal: HTMLElement, delay: number) {
   const image = reveal.querySelector<HTMLElement>('img')
   const fade = animate(reveal, { opacity: [0, 1], delay, duration: ENTRY_FADE_MS, ease: ENTRY_FADE_EASE })
   const zoom = image
@@ -195,9 +195,9 @@ export function ChannelDeck() {
     let cancelled = false
 
     const run = async () => {
-      await Promise.all(reveals.map((reveal) => imageReady(reveal.querySelector('img'))))
+      const [{ animate }] = await Promise.all([loadAnime(), ...reveals.map((reveal) => imageReady(reveal.querySelector('img')))])
       if (cancelled) return
-      const entries = reveals.map((reveal, index) => enter(reveal, index * ENTRY_STAGGER_MS))
+      const entries = reveals.map((reveal, index) => enter(animate, reveal, index * ENTRY_STAGGER_MS))
       entries.forEach((entry) => running.push(...entry.animations))
       await Promise.all(entries.map((entry) => entry.faded))
       if (!cancelled) setEntering(false)

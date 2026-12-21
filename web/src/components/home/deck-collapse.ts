@@ -1,4 +1,4 @@
-import { animate } from 'animejs/animation'
+import type { Anime } from '@/lib/motion/anime'
 import { RISE_EASE, RISE_MS } from '@/lib/channel-transition'
 
 const DESKTOP_QUERY = '(min-width: 64rem)'
@@ -7,7 +7,7 @@ export function isStacked() {
   return !window.matchMedia(DESKTOP_QUERY).matches
 }
 
-export function collapseSiblings(deck: HTMLElement, index: number) {
+export function collapseSiblings(animate: Anime['animate'], deck: HTMLElement, index: number) {
   const items = Array.from(deck.children).filter((child): child is HTMLElement => child instanceof HTMLElement)
   const clicked = items[index]
   if (!clicked) return []
