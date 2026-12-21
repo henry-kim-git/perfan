@@ -13,7 +13,7 @@ export function FlipText({ text }: { text: string }) {
           {letters.map((letter, index) => (
             <span
               key={index}
-              className="inline-block transition-transform duration-500 ease-out-expo group-hover:-translate-y-full group-focus-visible:-translate-y-full"
+              className="inline-block transition-transform duration-500 ease-out-expo motion-reduce:transition-none group-hover:-translate-y-full group-focus-visible:-translate-y-full"
               style={{ transitionDelay: `${index * STAGGER_SECONDS}s` }}
             >
               {letter}

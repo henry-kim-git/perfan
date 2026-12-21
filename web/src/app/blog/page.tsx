@@ -2,11 +2,15 @@ import { Suspense } from 'react'
 import { PageBanner } from '@/components/ui/page-banner'
 import { BlogExplorer } from '@/components/blog/blog-explorer'
 import { BlogListSkeleton } from '@/components/blog/blog-skeleton'
+import { channelByHref } from '@/lib/channels'
 import { filterPosts, toCardPost } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
 import { toPublicationDate } from '@/lib/content/publication'
+import { channelMetadata } from '@/lib/seo'
 
-export const metadata = { title: '블로그 | perfan' }
+const CHANNEL = channelByHref('/blog')
+
+export const metadata = channelMetadata(CHANNEL)
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +24,7 @@ async function BlogContent() {
 export default function BlogPage() {
   return (
     <main className="mx-auto flex w-full max-w-wide flex-col gap-6 px-gutter py-10 md:gap-6">
-      <PageBanner image="/images/blog-banner.webp" title="Blog" description="만들면서 배운 것을 기록합니다." />
+      <PageBanner image={CHANNEL.banner} title={CHANNEL.label} description={CHANNEL.tagline} />
       <Suspense fallback={<BlogListSkeleton />}>
         <BlogContent />
       </Suspense>

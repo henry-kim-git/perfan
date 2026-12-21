@@ -6,12 +6,14 @@ import { EmptyState } from '@/components/ui/state-panel'
 import { Tabs } from '@/components/ui/tabs'
 import type { CardPost } from '@/lib/content/blog'
 import { blogTabs, tagHref, visibleCount } from '@/lib/content/blog-tabs'
+import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { BlogPostCard } from './blog-post-card'
 
 const PRELOAD_MARGIN = '400px'
 
 export function BlogExplorer({ posts }: { posts: CardPost[] }) {
   const tag = useSearchParams().get('tag') || null
+  const reduced = usePrefersReducedMotion()
   const anchor = useRef<HTMLDivElement>(null)
   const sentinel = useRef<HTMLDivElement>(null)
   const [paging, setPaging] = useState({ tag, page: 0 })
@@ -47,7 +49,7 @@ export function BlogExplorer({ posts }: { posts: CardPost[] }) {
 
   const selectTag = (name: string) => {
     go(tagHref(name))
-    anchor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    anchor.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   }
 
   return (

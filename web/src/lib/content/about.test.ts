@@ -8,7 +8,6 @@ import { createContentRoot } from './fixtures'
 const IMAGE = '../assets/about/story.png'
 
 const DATA: Record<string, unknown> = {
-  tagline: ['이성적이고, 조금 이상한', '까탈스러운 개발자'],
   intro: '소개 문단',
   story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: IMAGE, alt: '컴퓨터 앞의 어린 나' } },
   interests: { title: '일 밖의 나', body: '사람을 관찰합니다.' },
@@ -37,7 +36,6 @@ describe('About 로더', () => {
     const root = createContentRoot({ 'about.md': file() })
 
     expect(findAbout(root)).toMatchObject({
-      tagline: ['이성적이고, 조금 이상한', '까탈스러운 개발자'],
       intro: '소개 문단',
       story: { title: '이야기', body: '컴퓨터가 좋았습니다.', image: { src: '/about-assets/story.png', alt: '컴퓨터 앞의 어린 나' } },
       interests: { title: '일 밖의 나', body: '사람을 관찰합니다.', image: null },
@@ -71,6 +69,12 @@ describe('About 로더', () => {
     expect(findAbout(root)?.timeline[0]).toMatchObject({ start: { year: 2023, month: 3 }, end: { year: 2023, month: 3 } })
   })
 
+  test('예전 tagline 필드가 남아 있어도 무시한다', () => {
+    const root = createContentRoot({ 'about.md': file((data) => (data.tagline = ['예전', '문구'])) })
+
+    expect(findAbout(root)).not.toHaveProperty('tagline')
+  })
+
   test('링크는 없어도 된다', () => {
     const root = createContentRoot({ 'about.md': file((data) => delete data.links) })
 
@@ -85,8 +89,6 @@ describe('About 로더', () => {
   })
 
   test.each([
-    ['태그라인 누락', (data: Record<string, unknown>) => delete data.tagline, /about\.md.*tagline/],
-    ['태그라인 3줄', (data: Record<string, unknown>) => (data.tagline = ['a', 'b', 'c']), /about\.md.*tagline/],
     ['소개 누락', (data: Record<string, unknown>) => delete data.intro, /about\.md.*intro/],
     ['이야기 누락', (data: Record<string, unknown>) => delete data.story, /about\.md.*story/],
     ['이야기 본문 누락', (data: Record<string, unknown>) => delete (data.story as Record<string, unknown>).body, /about\.md.*story\.body/],
