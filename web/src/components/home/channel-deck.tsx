@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { loadAnime, type Anime } from '@/lib/motion/anime'
+import { loadAnime } from '@/lib/motion/anime'
 import { CHANNELS, FULL_BLEED_SIZES, VIEWPORT_WINDOW, channelForKey, veilLines, type Channel } from '@/lib/channels'
 import {
   clipFromRect,
@@ -14,17 +14,19 @@ import {
   shouldIntercept,
   type FrameSnapshot,
 } from '@/lib/channel-transition'
+import { entryDelay } from '@/lib/entry-schedule'
 import { imageReady } from '@/lib/image-ready'
 import { usePrefersReducedMotion } from '@/lib/motion/use-prefers-reduced-motion'
 import { useChannelTransition } from './channel-transition'
 import { isStacked } from './deck-collapse'
 import { FRAME_BAND, GLASS_SHAPE, GLASS_SHEEN, VEIL_DIM, VEIL_LINES, veilLineClass } from './channel-veil'
 
-const ENTRY_FADE_MS = 600
-const ENTRY_FADE_EASE = 'inOutSine'
+const ENTRY_UNLOCK_MS = 600
+const SECONDARY_IMAGE_WAIT_MS = 2500
 const ENTRY_ZOOM_MS = 1100
-const ENTRY_ZOOM_EASE = 'outCubic'
+const ENTRY_ZOOM_EASE = 'cubic-bezier(0.215, 0.61, 0.355, 1)'
 const ENTRY_ZOOM_FROM = 1.15
+const ENTRY_ZOOM_CLASS = 'entry-zoom'
 const HOVER_QUERY = '(hover: hover)'
 const ENTRY_STAGGER_MS = 80
 const LINE_DELAY_BASE_MS = 150
@@ -32,14 +34,15 @@ const LINE_DELAY_STEP_MS = 90
 const SQUARE_WAIT_MS = 1500
 const ARCH_SIZING_ATTRIBUTE = 'data-arch-sizing'
 const DEPARTURE_GUARD_MS = 4000
-const NO_SCRIPT_STYLE = '[data-frame]{visibility:visible!important;pointer-events:auto!important}[data-reveal]{opacity:1!important}'
+const NO_SCRIPT_STYLE =
+  '[data-frame]{visibility:visible!important;pointer-events:auto!important}.entry-zoom{transform:none!important}'
 const ARCH_READY_ATTRIBUTE = 'data-arch-ready'
 const DEPARTING_ATTRIBUTE = 'data-departing'
 
 const CAPTION_PLATE =
   'lg:order-first lg:self-center lg:rounded-xs lg:border lg:border-gold-deep/70 lg:bg-linear-to-br lg:from-gold-light lg:to-gold lg:px-3 lg:py-0.5 lg:text-ink lg:[text-shadow:0_1px_0_rgb(255_255_255/0.6)] lg:shadow-[0_1px_3px_rgb(0_0_0/0.3),inset_0_1px_0_rgb(255_255_255/0.6)]'
 
-const REVEAL_SHAPE = 'absolute inset-0 opacity-0 motion-reduce:opacity-100'
+const REVEAL_SHAPE = 'absolute inset-0'
 const FRAME_SHAPE =
   'mirror-frame not-data-[arch-ready]:invisible data-[arch-sizing]:transition-none hover:[--frame-radius:0px] group-focus-visible/panel:[--frame-radius:0px] data-[departing]:[--frame-radius:0px]'
 const REVEAL_ON_HOVER =
@@ -78,22 +81,13 @@ function settleToSquare(frame: HTMLElement) {
   return untilSquare(frame)
 }
 
-function enter(animate: Anime['animate'], reveal: HTMLElement, delay: number) {
-  const image = reveal.querySelector<HTMLElement>('img')
-  const fade = animate(reveal, { opacity: [0, 1], delay, duration: ENTRY_FADE_MS, ease: ENTRY_FADE_EASE })
-  const zoom = image
-    ? animate(image, {
-        scale: [ENTRY_ZOOM_FROM, 1],
-        delay,
-        duration: ENTRY_ZOOM_MS,
-        ease: ENTRY_ZOOM_EASE,
-        onComplete: () => {
-          image.style.transform = ''
-        },
-      })
-    : null
-  const animations = zoom ? [fade, zoom] : [fade]
-  return { animations, faded: fade.then(() => undefined) }
+function enter(image: HTMLElement, delay: number) {
+  const zoom = image.animate(
+    [{ transform: `scale(${ENTRY_ZOOM_FROM})` }, { transform: 'scale(1)' }],
+    { delay, duration: ENTRY_ZOOM_MS, easing: ENTRY_ZOOM_EASE, fill: 'backwards' },
+  )
+  zoom.onfinish = () => image.classList.remove(ENTRY_ZOOM_CLASS)
+  return zoom
 }
 
 function setArchWithoutTransition(frame: HTMLElement, radius: number) {
@@ -131,6 +125,8 @@ export function ChannelDeck() {
   const mountedRef = useRef(true)
   const departingRef = useRef(false)
   const [entering, setEntering] = useState(true)
+  const [secondaryMounted, setSecondaryMounted] = useState(false)
+  const secondary = useRef(Promise.withResolvers<void>())
   const locked = entering && !reduced
 
   const departFrom = async (channel: Channel) => {
@@ -172,7 +168,24 @@ export function ChannelDeck() {
 
   useEffect(() => {
     CHANNELS.forEach((channel) => router.prefetch(channel.href))
+    loadAnime()
   }, [router])
+
+  useEffect(() => {
+    const primary = deckRef.current?.querySelector<HTMLImageElement>('[data-reveal] img')
+    const mount = () => setSecondaryMounted(true)
+    if (!primary || primary.complete) return mount()
+    const timer = window.setTimeout(mount, SECONDARY_IMAGE_WAIT_MS)
+    primary.addEventListener('load', mount, { once: true })
+    return () => {
+      window.clearTimeout(timer)
+      primary.removeEventListener('load', mount)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (secondaryMounted) secondary.current.resolve()
+  }, [secondaryMounted])
 
   useEffect(() => {
     const deck = deckRef.current
@@ -191,22 +204,32 @@ export function ChannelDeck() {
     const deck = deckRef.current
     if (!deck || reduced) return
     const reveals = Array.from(deck.querySelectorAll<HTMLElement>('[data-reveal]'))
-    const running: { revert: () => unknown }[] = []
+    const running: Animation[] = []
+    let unlockTimer = 0
     let cancelled = false
 
     const run = async () => {
-      const [{ animate }] = await Promise.all([loadAnime(), ...reveals.map((reveal) => imageReady(reveal.querySelector('img')))])
-      if (cancelled) return
-      const entries = reveals.map((reveal, index) => enter(animate, reveal, index * ENTRY_STAGGER_MS))
-      entries.forEach((entry) => running.push(...entry.animations))
-      await Promise.all(entries.map((entry) => entry.faded))
-      if (!cancelled) setEntering(false)
+      let previousStartAt: number | null = null
+      for (const [index, reveal] of reveals.entries()) {
+        if (index > 0) await secondary.current.promise
+        const image = reveal.querySelector<HTMLImageElement>('img')
+        if (!image) continue
+        await imageReady(image)
+        if (cancelled) return
+        const now = performance.now()
+        const delay = entryDelay(previousStartAt, now, ENTRY_STAGGER_MS)
+        previousStartAt = now + delay
+        running.push(enter(image, delay))
+      }
+      const unlockIn = (previousStartAt ?? performance.now()) + ENTRY_UNLOCK_MS - performance.now()
+      unlockTimer = window.setTimeout(() => setEntering(false), Math.max(0, unlockIn))
     }
 
     run()
     return () => {
       cancelled = true
-      running.forEach((animation) => animation.revert())
+      window.clearTimeout(unlockTimer)
+      running.forEach((animation) => animation.cancel())
     }
   }, [reduced])
 
@@ -216,7 +239,7 @@ export function ChannelDeck() {
         <style>{NO_SCRIPT_STYLE}</style>
       </noscript>
       <ul ref={deckRef} data-deck className="flex min-h-0 flex-1 flex-col gap-8 lg:flex-row lg:gap-6">
-      {CHANNELS.map((channel) => (
+      {CHANNELS.map((channel, index) => (
         <li key={channel.href} className="min-h-0 flex-1">
           <Link
             href={channel.href}
@@ -232,15 +255,17 @@ export function ChannelDeck() {
                 <div data-glass className={`${GLASS_SHAPE} bg-bg`}>
                   <div data-reveal className={REVEAL_SHAPE}>
                     <div aria-hidden data-window className={VIEWPORT_WINDOW}>
+                      {(index === 0 || secondaryMounted) && (
                       <Image
                         src={channel.banner}
                         alt=""
                         fill
-                        preload
+                        {...(index === 0 ? { preload: true, fetchPriority: 'high' as const } : { loading: 'eager' as const, fetchPriority: 'low' as const })}
                         sizes={FULL_BLEED_SIZES}
-                        className="object-cover"
+                        className={`object-cover ${ENTRY_ZOOM_CLASS}`}
                         style={{ objectPosition: channel.bannerPosition }}
                       />
+                      )}
                     </div>
                     <span
                       aria-hidden

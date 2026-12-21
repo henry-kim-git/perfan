@@ -194,6 +194,16 @@ html[data-channel-departing] .site-header::before {
   initial-value: 0%;
 }
 
+.entry-zoom {
+  transform: scale(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-zoom {
+    transform: none;
+  }
+}
+
 @utility ring-fill {
   position: absolute;
   inset: -3px;
@@ -270,7 +280,7 @@ html[data-channel-departing] .site-header::before {
 }
 
 @theme inline {
-  --font-sans: var(--font-pretendard), system-ui, sans-serif;
+  --font-sans: var(--font-pretendard-latin), var(--font-pretendard-symbols), var(--font-pretendard-hangul-core), var(--font-pretendard-hangul), system-ui, sans-serif;
 }
 
 @layer base {
