@@ -2,6 +2,8 @@ import { Suspense } from 'react'
 import { MusicExplorer } from '@/components/music/music-explorer'
 import { MusicListSkeleton } from '@/components/music/music-skeleton'
 import { PageBanner } from '@/components/ui/page-banner'
+import { channelByHref } from '@/lib/channels'
+import { channelMetadata } from '@/lib/seo'
 import {
   fetchReleaseYears,
   fetchReviews,
@@ -10,7 +12,9 @@ import {
   type MusicSearchParams,
 } from '@/lib/music'
 
-export const metadata = { title: '음악 | perfan' }
+const CHANNEL = channelByHref('/music')
+
+export const metadata = channelMetadata(CHANNEL)
 
 const TOP_PICK_COUNT = 8
 
@@ -34,7 +38,7 @@ async function MusicContent({ searchParams }: { searchParams: Promise<MusicSearc
 export default function MusicPage({ searchParams }: { searchParams: Promise<MusicSearchParams> }) {
   return (
     <main className="mx-auto flex w-full max-w-wide flex-col gap-6 px-gutter py-10 md:gap-6">
-      <PageBanner image="/images/music-banner.webp" title="Music" description="듣고 남긴 점수와 평론입니다." />
+      <PageBanner image={CHANNEL.banner} title={CHANNEL.label} description={CHANNEL.tagline} />
       <Suspense fallback={<MusicListSkeleton />}>
         <MusicContent searchParams={searchParams} />
       </Suspense>

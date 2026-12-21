@@ -169,6 +169,19 @@ export function fetchReleaseYears() {
   return getJson<number[]>(`${apiOrigin}/api/music/release-years`)
 }
 
+const MAX_API_PAGE_SIZE = 50
+
+export async function fetchAllReviewIds() {
+  const filter = parseMusicFilter({})
+  const first = await fetchReviews(filter, 0, MAX_API_PAGE_SIZE)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) =>
+      fetchReviews(filter, index + 1, MAX_API_PAGE_SIZE),
+    ),
+  )
+  return [first, ...rest].flatMap((page) => page.items.map((review) => review.id))
+}
+
 export async function fetchLatestReviews(limit: number) {
   const page = await getJson<ReviewPage>(`${apiOrigin}/api/music/reviews?${new URLSearchParams({ page: '0', size: String(limit) })}`)
   return page.items

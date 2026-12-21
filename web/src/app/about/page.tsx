@@ -6,11 +6,14 @@ import { RecentActivity } from '@/components/about/recent-activity'
 import { RecentActivitySkeleton } from '@/components/about/recent-activity-skeleton'
 import { PageBanner } from '@/components/ui/page-banner'
 import { findAbout, type AboutImage, type AboutSection } from '@/lib/content/about'
+import { channelByHref } from '@/lib/channels'
 import { renderMarkdown } from '@/lib/content/render'
+import { channelMetadata } from '@/lib/seo'
 
-export const metadata = { title: 'About | perfan' }
+const CHANNEL = channelByHref('/about')
 
-const BANNER_IMAGE = '/images/about-banner.webp'
+export const metadata = channelMetadata(CHANNEL)
+
 const ILLUSTRATION_SIZE = 800
 const ILLUSTRATION_SIZES = '(max-width: 1280px) 256px, 480px'
 const ASIDE_ILLUSTRATION = 'max-w-64 xl:max-w-sm'
@@ -102,6 +105,10 @@ async function Story({ id, number, section }: StoryProps) {
   )
 }
 
+function ChannelBanner() {
+  return <PageBanner image={CHANNEL.banner} title={CHANNEL.label} description={CHANNEL.tagline} />
+}
+
 function currentMonth() {
   const now = new Date()
   return { year: now.getFullYear(), month: now.getMonth() + 1 }
@@ -113,7 +120,7 @@ export default async function AboutPage() {
   if (!about) {
     return (
       <main className="flex w-full flex-col pt-10 pb-chapter">
-        <PageBanner image={BANNER_IMAGE} title="About" description="준비 중입니다." />
+        <ChannelBanner />
       </main>
     )
   }
@@ -121,7 +128,7 @@ export default async function AboutPage() {
   return (
     <main className="flex w-full flex-col gap-chapter pt-10 pb-[calc(var(--spacing-chapter)/2)]">
       <div className="flex flex-col gap-7 md:gap-8">
-        <PageBanner image={BANNER_IMAGE} title="About" description={about.tagline.join(' ')} />
+        <ChannelBanner />
         <Frame divided={false}>
           <div className="prose">
             <p>{about.intro}</p>

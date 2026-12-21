@@ -10,7 +10,6 @@ const ABOUT_ASSET_PATH = /^([.]{0,2}[/])?assets[/]about[/]([^/]+)$/
 const ABOUT_ASSET_URL_PREFIX = '/about-assets/'
 const LINK_URL = /^(https:[/][/]|mailto:)/
 const MAILTO = 'mailto:'
-const MAX_TAGLINE_LINES = 2
 const PERIOD = /^(\d{4})[.](\d{2}) ~ (?:(\d{4})[.](\d{2})|현재)$/
 const MONTHS_PER_YEAR = 12
 
@@ -55,7 +54,6 @@ export type Career = {
 export type AboutLink = { label: string; url: string }
 
 export type About = {
-  tagline: string[]
   intro: string
   story: AboutSection
   interests: AboutSection
@@ -122,11 +120,6 @@ function parseAbout(source: string): About {
     }
   }
 
-  const tagline: unknown = data.tagline
-  if (!Array.isArray(tagline) || tagline.length === 0 || tagline.length > MAX_TAGLINE_LINES || !tagline.every(isText)) {
-    fail(`tagline은 1~${MAX_TAGLINE_LINES}줄의 문자열 목록이어야 합니다`)
-  }
-
   const links = data.links === undefined ? [] : entries('links', ['label', 'url'])
   links.forEach((link, index) => {
     if (!LINK_URL.test(link.url)) {
@@ -135,7 +128,6 @@ function parseAbout(source: string): About {
   })
 
   return {
-    tagline: tagline as string[],
     intro: text(data.intro, 'intro'),
     story: section('story'),
     interests: section('interests'),

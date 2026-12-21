@@ -41,6 +41,14 @@ export const CHANNELS: Channel[] = [
   },
 ]
 
+export function channelByHref(href: string): Channel {
+  const channel = CHANNELS.find((each) => each.href === href)
+  if (!channel) {
+    throw new Error(`알 수 없는 채널: ${href}`)
+  }
+  return channel
+}
+
 export function veilLines(channel: Channel) {
   return [channel.tagline, ...channel.lines]
 }

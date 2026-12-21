@@ -1,13 +1,25 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import localFont from 'next/font/local'
 import { ChromeGate } from '@/components/layout/chrome-gate'
 import { ChannelTransitionProvider } from '@/components/home/channel-transition'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
+import { channelByHref } from '@/lib/channels'
 import { Providers } from '@/lib/providers'
+import { OPEN_GRAPH_BASE, SITE_DESCRIPTION, SITE_NAME, TWITTER_LARGE_IMAGE } from '@/lib/seo'
+import { siteOrigin } from '@/lib/site-origin'
 import './globals.css'
 
-export const metadata = { title: 'perfan' }
+const DEFAULT_CHANNEL = channelByHref('/about')
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  openGraph: { ...OPEN_GRAPH_BASE, title: SITE_NAME, description: SITE_DESCRIPTION, images: [DEFAULT_CHANNEL.banner] },
+  twitter: TWITTER_LARGE_IMAGE,
+}
 
 const pretendardLatin = localFont({
   src: './fonts/PretendardLatin.woff2',

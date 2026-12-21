@@ -4,11 +4,12 @@ import { AdjacentPosts } from '@/components/blog/adjacent-posts'
 import { PostHeader } from '@/components/blog/post-header'
 import { PostToc } from '@/components/blog/post-toc'
 import { ReadingProgress } from '@/components/blog/reading-progress'
+import { channelByHref } from '@/lib/channels'
 import { adjacentPosts, filterPosts } from '@/lib/content/blog'
 import { loadBlog } from '@/lib/content/load-blog'
 import { POST_ARTICLE_ID } from '@/lib/content/post-detail'
 import { renderMarkdown } from '@/lib/content/render'
-import { siteOrigin } from '@/lib/site-origin'
+import { OPEN_GRAPH_BASE, TWITTER_LARGE_IMAGE } from '@/lib/seo'
 
 type Params = Promise<{ slug: string }>
 
@@ -27,13 +28,18 @@ async function findReadablePost(slug: string) {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { post } = await findReadablePost((await params).slug)
-  const images = post.cover ? [post.cover] : []
   return {
-    metadataBase: new URL(siteOrigin),
-    title: `${post.title} | perfan`,
+    title: post.title,
     description: post.summary,
-    openGraph: { type: 'article', title: post.title, description: post.summary, images },
-    twitter: { card: post.cover ? 'summary_large_image' : 'summary' },
+    openGraph: {
+      ...OPEN_GRAPH_BASE,
+      type: 'article',
+      title: post.title,
+      description: post.summary,
+      publishedTime: post.date,
+      images: [post.cover ?? channelByHref('/blog').banner],
+    },
+    twitter: TWITTER_LARGE_IMAGE,
   }
 }
 
