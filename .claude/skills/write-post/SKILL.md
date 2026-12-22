@@ -18,23 +18,23 @@ Input: $ARGUMENTS
    - If the input is a draft, first suggest what to emphasize and what to cut or shorten, each with a reason.
    - If the post is about work done in this repo, take facts from git history and `HISTORY.md` before asking.
    - Offer to search past Claude Code sessions for decisions, failures, and quotes. It is slow, so do it only if the user agrees. Read the user's messages and answers first. Never copy secrets found there.
-   - Save collected material to `docs/private/<slug>-material.md` (git-ignored).
+   - Save collected material to `docs/private/<topic>-material.md` (git-ignored); rename it to `<slug>-material.md` once the slug is approved.
    - Recount figures right before writing, and check in the original record that an anecdote happened the way you tell it.
    - Ask only for what the post needs and you still lack. Never invent experiences, numbers, results, or quotes. Leave out anything you could not confirm.
 3. **Outline approval**: show the title, slug, post type, section headings, tags, and the cover concept. Propose body images only where the reader needs one to understand the post (a flow, a structure, a comparison of numbers), each with its position and reason. List the personal circumstances you plan to keep (money, leaving a job, health, family) so the user can drop them before the draft. Get approval.
 4. **Write**: write `web/content/posts/<slug>.md`, then create the images as described in "Images". Copy files the user supplied into `web/content/assets/<slug>/` and reference them as `![그림 N. 한 문장.](../assets/<slug>/<file>)`, each on its own line with a blank line above and below.
 5. **Check**: `cd web && npm run check:content`. Fix the problems. If you judge one a false positive, don't work around it; tell the user with your reasoning. Then check the post against "Writing rules" and "Recommended patterns" yourself, and fix what misses or tell the user why you kept it.
-6. **Preview**: ask the user to check `http://localhost:3000/blog/<slug>`. Use the server already on port 3000 if there is one; otherwise run `npm run dev` in `web` in the background. Apply requested changes and check again. When done, stop only the server you started.
+6. **Preview**: ask the user to check `http://localhost:3000/blog/<slug>`. Use the server on port 3000 only after confirming it is this checkout's `next dev` (not `next start`, another worktree, or another project); otherwise run `npm run dev` in `web` in the background and give the user the port it actually gets. Apply requested changes and check again. When done, stop only the server you started.
    - Treat a comment on one sentence as a comment on the whole post: fix every similar place and show each change as before and after.
    - A request about how the site looks, not the text, is a code change in `web/`. Tell the user it applies to every post and ships separately.
 7. **Publish**: show the sensitive information review below and the list of files to upload, and run this **only after explicit approval**. The paths on `commit` keep other staged changes out. Drop `assets/<slug>` if the post has no changed images.
    ```bash
    git -C web/content add posts/<slug>.md assets/<slug>
    git -C web/content commit -m "post: <title>" -- posts/<slug>.md assets/<slug>
-   git -C web/content show --stat --format=%s HEAD
+   git -C web/content log --name-only --format='### %s' '@{u}..HEAD'
    git -C web/content push
    ```
-   If `show` lists any other file, don't push; tell the user. No AI attribution in the commit message.
+   If `log` lists any other commit or file, don't push; tell the user. No AI attribution in the commit message.
 8. **Report**: pushing alone does not show the post on the site. It needs a deploy (merge to `main`, or run the Deploy workflow by hand), then the user turns on visibility in `/admin/posts` and changes the publish date there if needed.
 
 ## Images
@@ -74,7 +74,7 @@ cover: ../assets/<slug>/cover.png
   - Explain other unfamiliar terms in a few words in parentheses at first use, like `Lighthouse(웹 페이지 품질 측정 도구)`.
   - Well-known technology names (React, Spring Boot) need no explanation.
 - Cut details that don't support the main point, such as exact durations, error codes, setup steps, and secondary metrics. One number per claim is enough.
-- Keep personal circumstances to what the story needs, in neutral words, even if the input tells them in full: "통장이 바닥날 때쯤 겨우 끝냈습니다" → "어렵게 마무리했습니다".
+- Keep personal circumstances to what the story needs, in neutral words, even if the input tells them in full: "이사와 겹쳐 밤을 새워 가며 겨우 끝냈습니다" → "어렵게 마무리했습니다".
 - Use only `##` and `###` headings: no H1 (`#`), no `####` or deeper. The table of contents is built from them. `##` headings may carry a number.
 - No horizontal rules (`---`) or italics. Separate sections with headings and emphasize with bold only.
 - Keep lists one level deep, one sentence per item.
