@@ -2,8 +2,6 @@
 
 기술 블로그와 노래·앨범 점수 평가(100점 만점)를 한 사이트에 담은 개인 사이트. 방문자는 조회만 하고, 글과 평론은 본인(관리자)만 씁니다.
 
-**[perfan.vercel.app](https://perfan.vercel.app)**
-
 <table>
   <tr>
     <td width="67%"><img src="docs/images/landing.png" alt="PC 랜딩"></td>
