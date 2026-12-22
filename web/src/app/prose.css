@@ -153,6 +153,7 @@
     display: inline-block;
     max-width: 100%;
     height: auto;
+    border: 3px solid var(--color-active);
     border-radius: 16px;
   }
 
