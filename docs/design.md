@@ -126,4 +126,4 @@ Tailwind v4 `@theme`에 시맨틱 이름으로 정의하고 컴포넌트는 값�
 
 ## 결정 근거
 
-개별 결정의 이유와 실패한 시도는 [`web/HISTORY.md`](../web/HISTORY.md)에 주제별로 정리했다.
+개별 결정의 이유와 실패한 시도는 [`web/HISTORY.md`](../web/HISTORY.md)에 주제별로 정리했다. 랜딩·채널 전환은 [`components/home/HISTORY.md`](../web/src/components/home/HISTORY.md), 헤더·배너는 [`components/layout/HISTORY.md`](../web/src/components/layout/HISTORY.md)에 있다.
