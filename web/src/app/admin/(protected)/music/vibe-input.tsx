@@ -94,7 +94,7 @@ export function VibeInput({ value, onChange }: { value: string[]; onChange: (val
                 type="button"
                 aria-label={`${name} 제거`}
                 onClick={() => onChange(value.filter((item) => item !== name))}
-                className="flex size-5 items-center justify-center rounded-full hover:bg-active hover:text-inverse"
+                className="flex size-5 items-center justify-center rounded-full hover:bg-active-soft"
               >
                 ×
               </button>

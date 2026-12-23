@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 const BUTTON_VARIANTS = {
   primary: 'border-active bg-active text-inverse hover:opacity-85',
   secondary: 'border-border bg-surface hover:border-active hover:text-active',
-  danger: 'border-score-bottom text-score-bottom hover:bg-score-bottom hover:text-white',
+  danger: 'border-score-bottom text-score-bottom hover:bg-score-bottom/10',
 }
 
 const BUTTON_SIZES = {
