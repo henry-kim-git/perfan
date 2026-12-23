@@ -25,6 +25,10 @@
 - [규칙] 배너 재생성은 API가 3:1을 지원하지 않아 21:9로 만들어 위아래를 잘라 맞춘다 — 4:1로 만들어 좌우를 자르면 가장자리 오브젝트가 사라짐
 - [시도실패] 레퍼런스로 읽은 webp를 sharp(경로)로 열면 libvips 캐시가 파일을 잡아 같은 경로에 저장할 때 Windows에서 'unable to open for write' — readFileSync 버퍼로 읽는다 (web/scripts/generate-image.mjs)
 
+## 다른 폴더의 HISTORY
+
+- [규칙] 컴포넌트 폴더 밖 파일도 고치기 전에 해당 HISTORY를 읽는다(폴더 파일을 열 때만 자동 로드) — src/lib의 channels·channel-transition·entry-schedule·image-ready, app/page.tsx, mirror-frame CSS는 src/components/home, lib/banner.ts, app/layout.tsx, 헤더·스크롤바 CSS는 src/components/layout
+
 ## 블로그
 
 - [시도실패] 진행 바에 scale-x-0 클래스와 인라인 scaleX를 같이 걸면 Tailwind v4가 별도 scale 속성이라 곱해져 항상 0 — 인라인만 쓴다 (web/src/components/blog/reading-progress.tsx)
