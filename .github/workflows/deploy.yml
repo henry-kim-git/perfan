@@ -89,12 +89,15 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: deploy-web
     runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Tag and release
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -108,3 +111,10 @@ jobs:
             exit 1
           fi
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  reset-develop-db:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.DEV_HOST != ''
+    uses: ./.github/workflows/reset-develop-db.yml
+    secrets: inherit
