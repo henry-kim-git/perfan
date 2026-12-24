@@ -41,7 +41,7 @@ Don't review the code again: every change was reviewed in its own PR.
 
 ## 3. Choose the version
 
-If `here` is already higher than `main`, or a release PR is open, don't bump again: keep `here`.
+If `here` is already higher than `main`, don't bump again: keep `here`. Otherwise bump, even when a release PR is open.
 
 Otherwise recommend one from the commits since the last tag. A hotfix is `patch`.
 
@@ -103,4 +103,4 @@ Report the PR URL and CI result, then tell the user:
 
 - Merge with **Create a merge commit**. Squash or rebase makes the next release conflict.
 - After the merge, `deploy.yml` deploys production, creates the tag and release, and resets the develop DB.
-- Hotfix only: after the merge, bring it into develop with `git switch develop && git pull && git merge origin/main && git push`. If `package.json` conflicts, keep the higher version.
+- Hotfix only: after the merge, bring it into develop with `git switch develop && git pull && git merge origin/main && git push`. If `package.json` conflicts, keep the higher version. If the develop DB reset was skipped because of migrations, run the `Reset develop DB` workflow once the develop deploy succeeds.

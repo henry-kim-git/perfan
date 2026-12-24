@@ -37,6 +37,14 @@ jobs:
             echo "저장소 변수 DEV_HOST가 필요합니다"
             exit 1
           fi
+      - name: Require unused version
+        if: github.ref == 'refs/heads/main'
+        run: |
+          tag="v$(node -p "require('../package.json').version")"
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null && [ "$(git rev-list -n 1 "$tag")" != "$GITHUB_SHA" ]; then
+            echo "$tag 태그가 다른 커밋에 있습니다. 버전을 올리고 다시 머지하세요"
+            exit 1
+          fi
       - name: Checkout private content
         uses: actions/checkout@v4
         with:
@@ -57,6 +65,12 @@ jobs:
             exit 1
           fi
       - run: npx vercel pull --yes --environment=$VERCEL_ENVIRONMENT --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Require develop API
+        if: github.ref == 'refs/heads/develop'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_DEV }}
+        run: node ../scripts/check-develop-api-origin.mjs .vercel/.env.preview.local
       - run: npx vercel build $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy API if needed and wait
         env:
