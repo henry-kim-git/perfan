@@ -1,10 +1,10 @@
 # API 목록
 
-모든 경로는 `/api` 접두사(운영은 Caddy, 개발은 Next rewrites). 본문은 JSON(UTF-8).
+모든 경로는 `/api` 접두사(web의 Next rewrites가 api로 프록시). 본문은 JSON(UTF-8).
 
 ## 공통 규칙
 - **인증**: Google OAuth 로그인 성공 + 이메일이 `ADMIN_EMAIL`과 일치하면 JWT를 HttpOnly 쿠키로 발급, `ROLE_ADMIN`. 방문자는 공개 GET만.
-- **에러 응답**: `{ "code": "NOT_FOUND", "message": "..." }`. `code`는 HTTP 상태 이름이고, 본문 검증 실패(400)는 `code`가 `VALIDATION_FAILED`, `message`가 `필드: 사유`를 쉼표로 이은 문자열. 409(유니크·참조 제약) 변환은 아직 없음.
+- **에러 응답**: `{ "code": "NOT_FOUND", "message": "..." }`. `code`는 HTTP 상태 이름이고, 본문 검증 실패(400)는 `code`가 `VALIDATION_FAILED`, `message`가 `필드: 사유`를 쉼표로 이은 문자열. 409 변환은 없어 유니크·참조 제약 위반은 500.
 - **페이지네이션**: `?page=0&size=20` (size 최대 50). 응답 `{ "items": [...], "page": 0, "size": 20, "totalElements": 123, "totalPages": 7 }`.
 - **평점**: 정수 0~100 (100점 만점).
 - **시각**: ISO-8601 UTC.
@@ -12,12 +12,11 @@
 ## 공개 (비로그인 GET)
 | 메서드 경로 | 설명 | 사용 화면 |
 |---|---|---|
-| `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/`, `/blog`, `/blog/[slug]` |
-| `GET /api/music/reviews?type=album\|track&tag=&q=&year=&sort=&page=&size=` | 평론 목록. `sort`는 `recent`(기본)\|`rating-desc`\|`rating-asc`\|`released`\|`title`, `q`는 검색어, `year`는 발매연도. 앨범/곡 정보(제목·아티스트·커버)와 장르·참여자 포함 | `/music` |
-| `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music` 펼치기 |
+| `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/about`, `/blog`, `/blog/[slug]` |
+| `GET /api/music/reviews?type=album\|track&tag=&q=&year=&sort=&page=&size=` | 평론 목록. `sort`는 `recent`(기본)\|`rating-desc`\|`rating-asc`\|`released`\|`title`, `q`는 검색어, `year`는 발매연도. 앨범/곡 정보(제목·아티스트·커버)와 장르·참여자 포함 | `/music`, `/about`, `/admin/music` |
+| `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music/reviews/[id]`, `/admin/music/reviews/[id]` |
 | `GET /api/music/reviews/{id}/related?size=` | 추천 평론(기본 12, 최대 24) | `/music/reviews/[id]` |
-| `GET /api/music/release-years` | 평론이 있는 발매연도 목록 | `/music` |
-| `GET /api/home` | 랜딩용 집계: 최근 평론 3. (글 3개는 web이 MD에서 조합) | `/` |
+| `GET /api/music/release-years` | 평론이 있는 발매연도 목록 | `/music`, `/admin/music` |
 
 미노출 글 slug를 web이 직접 요청하면 404 (노출 목록에 없음).
 
@@ -45,4 +44,4 @@
 ## 구현 시 주의
 - `SecurityConfig`는 `GET /api/**`를 `permitAll`하므로 `/api/admin/**` → `hasRole('ADMIN')` 규칙이 그 **앞에** 있어야 한다.
 - CSRF 토큰은 쓰지 않는다(stateless JWT 쿠키). 대신 쿠키는 `SameSite=Lax` 이상, 쓰기 API는 JSON 본문만 받고, GET으로 상태를 바꾸지 않는다.
-- CORS는 설정하지 않는다. 개발(Next rewrites)과 운영(Caddy) 모두 web과 API가 동일 출처다.
+- CORS는 설정하지 않는다. 개발·운영 모두 Next rewrites가 프록시해 web과 API가 동일 출처다.
