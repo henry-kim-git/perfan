@@ -71,3 +71,26 @@ jobs:
           done
           echo "FAILED /"
           exit 1
+
+  release:
+    needs: deploy-web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            if [ "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" ]; then
+              echo "$tag 릴리스가 이미 있습니다"
+              exit 0
+            fi
+            echo "$tag 태그가 다른 커밋에 있습니다. 버전을 올리고 다시 머지하세요"
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
