@@ -10,12 +10,14 @@ permissions:
 concurrency:
   group: deploy
   cancel-in-progress: false
+  queue: max
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
   deploy-web:
+    if: github.ref == 'refs/heads/main'
     needs: ci
     runs-on: ubuntu-latest
     env:

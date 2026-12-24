@@ -11,7 +11,7 @@ function deploy(id, commit, status) {
 }
 
 function json(status, body) {
-  return { ok: status < 300, status, json: async () => body }
+  return { ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) }
 }
 
 function fakeRender({ listings, createStatuses = [201], listStatus = 200 }) {
@@ -106,9 +106,41 @@ test('배포 요청이 일시 오류면 다시 시도한다', async () => {
   assert.equal(render.created.length, 2)
 })
 
-test('인증에 실패하면 바로 멈춘다', async () => {
-  const render = fakeRender({ listings: [[]], listStatus: 401 })
+test('live가 api/를 담아도 담지 않은 배포가 진행 중이면 다시 요청한다', async () => {
+  const reverted = deploy('d1', 'old', 'live')
+  const superseding = deploy('d2', 'other', 'build_in_progress')
+  const render = fakeRender({
+    listings: [[superseding, reverted], [deploy('d3', SHA, 'live'), superseding, reverted]],
+  })
 
-  await assert.rejects(run(render, [SHA]), /401/)
-  assert.deepEqual(render.created, [])
+  await run(render, ['old', SHA])
+
+  assert.deepEqual(render.created, [{ commitId: SHA }])
 })
+
+test('배포 요청이 거절되면 바로 멈춘다', async () => {
+  const render = fakeRender({ listings: [[]], createStatuses: [400] })
+
+  await assert.rejects(run(render, [SHA]), /400/)
+  assert.equal(render.created.length, 1)
+})
+
+test('배포 요청이 충돌하거나 제한에 걸리면 다시 시도한다', async () => {
+  const render = fakeRender({
+    listings: [[], [], [], [deploy('d1', SHA, 'live')]],
+    createStatuses: [409, 429, 201],
+  })
+
+  await run(render, [SHA])
+
+  assert.equal(render.created.length, 3)
+})
+
+for (const status of [401, 403, 404]) {
+  test(`Render API가 ${status}이면 바로 멈춘다`, async () => {
+    const render = fakeRender({ listings: [[]], listStatus: status })
+
+    await assert.rejects(run(render, [SHA]), new RegExp(String(status)))
+    assert.deepEqual(render.created, [])
+  })
+}

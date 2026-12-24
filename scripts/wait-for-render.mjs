@@ -13,6 +13,7 @@ const PENDING = new Set([
   'update_in_progress',
 ])
 const FATAL_HTTP = new Set([401, 403, 404])
+const RETRYABLE_CLIENT_HTTP = new Set([409, 429])
 const INTERVAL_MS = 15_000
 const TIMEOUT_MS = 20 * 60_000
 const REQUEST_TIMEOUT_MS = 90_000
@@ -21,7 +22,8 @@ async function request(fetch, url, init, read) {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     const body = response.ok && read ? await read(response) : undefined
-    return { ok: response.ok, status: response.status, body }
+    const reason = response.ok ? undefined : await response.text()
+    return { ok: response.ok, status: response.status, body, reason }
   } catch (error) {
     return { ok: false, status: error.name }
   }
@@ -43,6 +45,10 @@ export function includesApiOf(sha, commit, git = succeeds) {
     git(['merge-base', '--is-ancestor', sha, commit]) ||
     git(['diff', '--quiet', commit, sha, '--', BUILD_ROOT])
   )
+}
+
+function isRejected(status) {
+  return status >= 400 && status < 500 && !RETRYABLE_CLIENT_HTTP.has(status)
 }
 
 export async function waitForRender({
@@ -80,6 +86,9 @@ export async function waitForRender({
       },
       null,
     )
+    if (isRejected(response.status)) {
+      throw new Error(`Render 배포 요청 거절 ${response.status}: ${response.reason}`)
+    }
     if (response.ok) log(`Render ${sha.slice(0, 7)}: 배포 요청`)
     return response.ok
   }
@@ -98,12 +107,13 @@ export async function waitForRender({
   while (now() < deadline) {
     const response = await query(`${serviceUrl}/deploys?limit=20`)
     if (response.ok) {
-      const covering = response.body
-        .map((item) => item.deploy)
-        .filter((deploy) => deploy.commit?.id && includes(sha, deploy.commit.id))
-        .filter((deploy) => !staleIds.has(deploy.id))
+      const deploys = response.body.map((item) => item.deploy).filter((deploy) => deploy.commit?.id)
+      const isCovering = (deploy) => includes(sha, deploy.commit.id)
+      const covering = deploys.filter(isCovering).filter((deploy) => !staleIds.has(deploy.id))
+      const newestPending = deploys.find((deploy) => PENDING.has(deploy.status))
+      const isSuperseded = newestPending !== undefined && !isCovering(newestPending)
       const isUnderway = covering.some(({ status }) => status === 'live' || PENDING.has(status))
-      if (!requested && !isUnderway) {
+      if (!requested && (isSuperseded || !isUnderway)) {
         requested = await requestDeploy()
         if (requested) staleIds = new Set(covering.map((deploy) => deploy.id))
         await sleep(INTERVAL_MS)

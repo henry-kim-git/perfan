@@ -16,7 +16,7 @@
 - [결정] 재검증 엔드포인트는 /api 밖 /internal — /api/*는 Caddy가 api로 보내고, /internal/*은 Caddy가 외부에 404 (web/src/app/internal/revalidate/route.ts)
 - [결정] images.minimumCacheTTL 60초 — 기본 4시간이면 숨긴 글 이미지가 최적화 캐시에 남음 (web/next.config.ts)
 - [시도실패] TaskStop으로 npm run dev를 끄면 Windows에서 자식 node가 남음 — 3000 포트를 확인하고 taskkill /T로 종료
-- [결정] Vercel 배포는 Render의 live 배포가 같은 api/를 담은 뒤에 한다 — 동시에 배포하면 새 web이 옛 api를 호출해 404. 같은 커밋 SHA를 기다리면 안 됨, api/가 안 바뀐 커밋은 배포를 요청하지 않음. Render 자동 배포는 끄고 CI 뒤에 워크플로가 요청한다, Render의 checksPass는 Deploy 검사까지 기다려 교착 (.github/workflows/deploy.yml, scripts/wait-for-render.mjs)
+- [결정] Vercel 배포는 Render의 live 배포가 같은 api/를 담은 뒤에 한다 — 동시에 배포하면 새 web이 옛 api를 호출해 404. 같은 커밋 SHA를 기다리면 안 됨, api/가 안 바뀐 커밋은 배포를 요청하지 않음. Render 자동 배포는 끄고 CI 뒤에 워크플로가 요청한다, Render의 checksPass는 Deploy 검사까지 기다려 교착. deploy 잠금은 워크플로 수준 + queue: max, job 수준이면 옛 커밋이 뒤에 배포될 수 있음 (.github/workflows/deploy.yml, scripts/wait-for-render.mjs)
 
 ## 콘텐츠·이미지 생성
 

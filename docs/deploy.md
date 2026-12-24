@@ -29,7 +29,7 @@ flowchart TB
   r2 --> neon[("Neon PostgreSQL<br/>Flyway 마이그레이션")]
 ```
 
-- 새 web이 옛 api를 호출하면 404가 나므로, Render의 live 배포가 같은 `api/`를 담은 뒤에 Vercel에 올립니다(`scripts/wait-for-render.mjs`). 커밋 SHA가 아니라 `api/` 내용을 기준으로 보므로, `api/`가 그대로면 배포를 요청하지 않습니다.
+- 새 web이 옛 api를 호출하면 404가 나므로, Render의 live 배포가 같은 `api/`를 담은 뒤에 Vercel에 올립니다(`scripts/wait-for-render.mjs`). 커밋 SHA가 아니라 `api/` 내용을 기준으로 보므로, `api/`가 그대로면 배포를 요청하지 않습니다. 다만 이 `api/`를 담지 않은 배포가 진행 중이면 다시 요청합니다. 배포는 main에서만 실행합니다.
 - Render의 "CI 통과 후 배포" 설정은 쓰지 않습니다. 커밋의 모든 검사를 기다리는데 배포 워크플로가 Render를 기다려 서로 멈춥니다.
 - PR과 배포 전에 `ci.yml`이 주석 검사, api 테스트(Testcontainers), web lint·테스트·빌드를 돌립니다.
 
