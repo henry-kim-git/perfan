@@ -5,16 +5,25 @@ const RENDER_API = 'https://api.render.com/v1'
 const HEALTH_PATH = '/actuator/health'
 const BUILD_ROOT = ':/api'
 const FAILED = new Set(['build_failed', 'update_failed', 'pre_deploy_failed', 'canceled'])
+const PENDING = new Set([
+  'created',
+  'queued',
+  'pre_deploy_in_progress',
+  'build_in_progress',
+  'update_in_progress',
+])
 const FATAL_HTTP = new Set([401, 403, 404])
+const RETRYABLE_CLIENT_HTTP = new Set([409, 429])
 const INTERVAL_MS = 15_000
 const TIMEOUT_MS = 20 * 60_000
 const REQUEST_TIMEOUT_MS = 90_000
 
-async function request(fetch, url, headers, read) {
+async function request(fetch, url, init, read) {
   try {
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     const body = response.ok && read ? await read(response) : undefined
-    return { ok: response.ok, status: response.status, body }
+    const reason = response.ok ? undefined : await response.text()
+    return { ok: response.ok, status: response.status, body, reason }
   } catch (error) {
     return { ok: false, status: error.name }
   }
@@ -38,6 +47,10 @@ export function includesApiOf(sha, commit, git = succeeds) {
   )
 }
 
+function isRejected(status) {
+  return status >= 400 && status < 500 && !RETRYABLE_CLIENT_HTTP.has(status)
+}
+
 export async function waitForRender({
   env,
   fetch = globalThis.fetch,
@@ -54,13 +67,30 @@ export async function waitForRender({
   const headers = { Authorization: `Bearer ${key}`, Accept: 'application/json' }
   const deadline = now() + TIMEOUT_MS
 
-  async function query(url) {
-    const response = await request(fetch, url, headers, (res) => res.json())
+  async function query(url, init = { headers }, read = (res) => res.json()) {
+    const response = await request(fetch, url, init, read)
     if (FATAL_HTTP.has(response.status)) {
       throw new Error(`Render API 응답 ${response.status}: 시크릿 값을 확인하세요`)
     }
     if (!response.ok) log(`Render API 응답 ${response.status}, 다시 시도`)
     return response
+  }
+
+  async function requestDeploy() {
+    const response = await query(
+      `${serviceUrl}/deploys`,
+      {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ commitId: sha }),
+      },
+      null,
+    )
+    if (isRejected(response.status)) {
+      throw new Error(`Render 배포 요청 거절 ${response.status}: ${response.reason}`)
+    }
+    if (response.ok) log(`Render ${sha.slice(0, 7)}: 배포 요청`)
+    return response.ok
   }
 
   async function isHealthy() {
@@ -71,12 +101,24 @@ export async function waitForRender({
     return health.ok
   }
 
+  let requested = false
+  let staleIds = new Set()
+
   while (now() < deadline) {
     const response = await query(`${serviceUrl}/deploys?limit=20`)
     if (response.ok) {
-      const covering = response.body
-        .map((item) => item.deploy)
-        .filter((deploy) => deploy.commit?.id && includes(sha, deploy.commit.id))
+      const deploys = response.body.map((item) => item.deploy).filter((deploy) => deploy.commit?.id)
+      const isCovering = (deploy) => includes(sha, deploy.commit.id)
+      const covering = deploys.filter(isCovering).filter((deploy) => !staleIds.has(deploy.id))
+      const newestPending = deploys.find((deploy) => PENDING.has(deploy.status))
+      const isSuperseded = newestPending !== undefined && !isCovering(newestPending)
+      const isUnderway = covering.some(({ status }) => status === 'live' || PENDING.has(status))
+      if (!requested && (isSuperseded || !isUnderway)) {
+        requested = await requestDeploy()
+        if (requested) staleIds = new Set(covering.map((deploy) => deploy.id))
+        await sleep(INTERVAL_MS)
+        continue
+      }
       const isLive = covering.some((deploy) => deploy.status === 'live')
       const latest = covering[0]?.status
       log(`Render ${sha.slice(0, 7)}: ${isLive ? 'live' : (latest ?? '배포 대기')}`)
