@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: '/portfolio', destination: '/about', permanent: true }]
   },
-  // 개발 시 /api 를 Spring Boot 로 프록시 (운영은 Caddy 가 라우팅)
+  // /api 를 API_ORIGIN 의 Spring Boot 로 프록시 (없으면 로컬 8080)
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
   },

@@ -43,4 +43,5 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    inputs.files('../docs/api.md', '../docs/erd.md')
 }
