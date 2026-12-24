@@ -52,6 +52,20 @@ npm run image -- <slug> <name> "<주제>"  # Gemini로 글 이미지 생성 (web
 - `main`은 운영, `develop`은 배포된 상태로 실험하는 서버(Vercel Preview 고정 주소 + `perfan-api-dev` + Neon `develop` 브랜치)다.
 - 운영 배포가 성공하면 태그·Release가 생기고 develop DB가 운영 상태로 초기화된다. 자세한 내용은 `docs/deploy.md`.
 
+## 문서
+
+- 동작을 바꾼 커밋에서 아래 표의 문서도 함께 고친다. 문서만 따로 몰아서 고치지 않는다.
+- "아직 없음", "현재는 초기 단계" 같은 진행 상태는 문서에 적지 않는다.
+
+| 바뀐 것 | 문서 | 자동 검사 |
+|---|---|---|
+| API 경로·필드·권한 | `docs/api.md` | 메서드·경로만 |
+| 테이블·컬럼·제약·인덱스 | `docs/erd.md` | 테이블·컬럼·타입만 |
+| 화면 추가·이동, 화면이 쓰는 API | `docs/screen-flow.md` | 화면 경로, `api.md`에 있는 API인지 |
+| 워크플로·서버·환경변수·릴리스 | `docs/deploy.md` | 없음 |
+| 디자인 토큰·모션 | `docs/design.md` | 없음 |
+| 기능·기술 스택·실행 방법 | `README.md`, `CLAUDE.md` | 없음 |
+
 ## 주석 금지
 
 - 소스 코드(`api/src`의 Java·SQL, `web/src`의 ts/tsx)에는 주석을 쓰지 않는다. Javadoc·TSDoc·`//`·`/* */`·`--` 모두 포함. yml·Dockerfile·Caddyfile·gradle 같은 설정 파일은 대상이 아니다.
