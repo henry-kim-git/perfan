@@ -64,7 +64,8 @@ flowchart TD
 | `/music/reviews/[id]` | `GET /api/music/reviews/{id}`, `GET /api/music/reviews/{id}/related` |
 | `/admin/login` | `GET /api/auth/oauth2/authorization/google`, `GET /api/auth/me` |
 | 관리자 공통 | `GET /api/auth/me`, `POST /api/auth/logout` |
+| `/admin` | 없음 (글 목록으로 이동) |
 | `/admin/posts` | `GET /api/admin/posts`, `PATCH /api/admin/posts/{slug}/visibility`, `PATCH /api/admin/posts/{slug}/published-date` |
 | `/admin/music` | `GET /api/music/reviews`, `GET /api/music/release-years` |
 | `/admin/music/reviews/new` | `POST /api/admin/music/reviews`, `GET /api/admin/itunes/search`, `GET /api/admin/musicbrainz/search`, `GET /api/admin/musicbrainz/{type}/{mbid}`, `GET /api/admin/music/vibes` |
-| `/admin/music/reviews/[id]` | `GET /api/music/reviews/{id}`, `PUT/DELETE /api/admin/music/reviews/{id}`, `GET /api/admin/musicbrainz/search`, `GET /api/admin/musicbrainz/{type}/{mbid}`, `GET /api/admin/music/vibes` |
+| `/admin/music/reviews/[id]` | `GET /api/music/reviews/{id}`, `PUT /api/admin/music/reviews/{id}`, `DELETE /api/admin/music/reviews/{id}`, `GET /api/admin/musicbrainz/search`, `GET /api/admin/musicbrainz/{type}/{mbid}`, `GET /api/admin/music/vibes` |
