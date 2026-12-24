@@ -1,25 +1,25 @@
 # 배포
 
-무료 구성(Vercel + Render + Neon)입니다. main에 push하면 GitHub Actions가 CI를 통과한 커밋만 배포합니다. `api/`가 바뀌었으면 Render에 배포를 요청하고, 그 api가 live가 된 뒤에 web을 배포합니다.
+무료 구성(Vercel + Render + Neon)입니다. `main`(운영)이나 `develop`(실험)에 push하면 GitHub Actions가 CI를 통과한 커밋만 배포합니다. `api/`가 바뀌었으면 Render에 배포를 요청하고, 그 api가 live가 된 뒤에 web을 배포합니다.
 
 ## 배포 흐름
 
 ```mermaid
 flowchart TB
-  push(["main에 push (PR 머지)"])
+  push(["main · develop에 push"])
 
   subgraph gha ["GitHub Actions · deploy.yml"]
     direction TB
     s0["CI (ci.yml)<br/>실패하면 배포 중단"] --> s1["private 콘텐츠 저장소 checkout<br/>(CONTENT_DEPLOY_KEY)"] --> s2["check:content<br/>frontmatter · 이미지 · 민감정보 검사"]
-    s2 --> s3["vercel build --prod"]
+    s2 --> s3["vercel build<br/>main은 --prod"]
     s3 --> s4["wait-for-render<br/>필요하면 배포 요청, live까지 대기"]
-    s4 --> s5["vercel deploy --prebuilt --prod"]
+    s4 --> s5["vercel deploy --prebuilt<br/>main은 --prod"]
     s5 --> s6["smoke test: GET /"]
   end
 
   subgraph render ["Render (무료)"]
     direction TB
-    r1["Docker 빌드<br/>자동 배포 끔"] --> r2["perfan-api live<br/>헬스체크 /actuator/health"]
+    r1["Docker 빌드<br/>자동 배포 끔"] --> r2["perfan-api · perfan-api-dev live<br/>헬스체크 /actuator/health"]
   end
 
   push --> s0
@@ -29,9 +29,30 @@ flowchart TB
   r2 --> neon[("Neon PostgreSQL<br/>Flyway 마이그레이션")]
 ```
 
-- 새 web이 옛 api를 호출하면 404가 나므로, Render의 live 배포가 같은 `api/`를 담은 뒤에 Vercel에 올립니다(`scripts/wait-for-render.mjs`). 커밋 SHA가 아니라 `api/` 내용을 기준으로 보므로, `api/`가 그대로면 배포를 요청하지 않습니다. 다만 이 `api/`를 담지 않은 배포가 진행 중이면 다시 요청합니다. 배포는 main에서만 실행합니다.
+- 새 web이 옛 api를 호출하면 404가 나므로, Render의 live 배포가 같은 `api/`를 담은 뒤에 Vercel에 올립니다(`scripts/wait-for-render.mjs`). 커밋 SHA가 아니라 `api/` 내용을 기준으로 보므로, `api/`가 그대로면 배포를 요청하지 않습니다. 다만 이 `api/`를 담지 않은 배포가 진행 중이면 다시 요청합니다. 배포는 `main`과 `develop`에서만 실행합니다.
 - Render의 "CI 통과 후 배포" 설정은 쓰지 않습니다. 커밋의 모든 검사를 기다리는데 배포 워크플로가 Render를 기다려 서로 멈춥니다.
 - PR과 배포 전에 `ci.yml`이 주석 검사, api 테스트(Testcontainers), web lint·테스트·빌드를 돌립니다.
+
+## 서버
+
+| | 운영 | develop |
+|---|---|---|
+| 브랜치 | `main` | `develop` |
+| web | Vercel Production | Vercel Preview, 저장소 변수 `DEV_HOST`의 고정 주소 |
+| api | `perfan-api` | `perfan-api-dev` |
+| DB | Neon 운영 브랜치 | Neon `develop` 브랜치 |
+
+- develop 배포는 `DEV_HOST`가 없거나, Preview의 `API_ORIGIN`이 develop api가 아니면 중단합니다.
+- develop의 `JWT_SECRET`·`REVALIDATE_SECRET`은 운영과 다른 값을 씁니다.
+
+## 버전과 릴리스
+
+- 흐름은 `feature → develop → main`입니다. 버전 원본은 루트 `package.json`의 `version` 하나이고 feature 브랜치에서는 바꾸지 않습니다.
+- `/release`를 `develop`에서 실행하면 버전을 올리고 `main` PR을 만듭니다. merge commit으로 머지합니다(squash·rebase는 다음 릴리스에서 충돌).
+- `main` PR은 버전이 `main`보다 높아야 CI를 통과합니다.
+- 운영 배포가 성공하면 `vX.Y.Z` 태그와 GitHub Release가 생기고, develop DB가 운영 상태로 초기화됩니다. develop에서 입력한 데이터는 사라집니다.
+- 초기화는 `Reset develop DB` 워크플로로 직접 실행할 수도 있습니다. develop이 운영 마이그레이션을 모두 담지 않으면 건너뜁니다.
+- 급한 수정은 `main`에서 `hotfix/*`를 만들어 `/release`로 올리고, 머지 후 `main`을 `develop`에 합칩니다.
 
 ## 요청 흐름
 
