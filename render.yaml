@@ -6,7 +6,7 @@ services:
     rootDir: api
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
-    autoDeploy: true
+    autoDeployTrigger: "off"
     envVars:
       - key: JAVA_TOOL_OPTIONS
         value: -XX:+UseSerialGC -Xmx320m -XX:MaxMetaspaceSize=128m
