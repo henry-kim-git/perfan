@@ -3,6 +3,7 @@ services:
     name: perfan-api
     runtime: docker
     plan: free
+    branch: main
     rootDir: api
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
@@ -12,6 +13,46 @@ services:
         value: -XX:+UseSerialGC -Xmx320m -XX:MaxMetaspaceSize=128m
       - key: AUTH_COOKIE_SECURE
         value: "true"
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: REVALIDATE_SECRET
+        sync: false
+      - key: OAUTH_REDIRECT_URI
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: MUSICBRAINZ_USER_AGENT
+        sync: false
+  - type: web
+    name: perfan-api-dev
+    runtime: docker
+    plan: free
+    branch: develop
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:+UseSerialGC -Xmx320m -XX:MaxMetaspaceSize=128m
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: SENTRY_ENVIRONMENT
+        value: develop
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

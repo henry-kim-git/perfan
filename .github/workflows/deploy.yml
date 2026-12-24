@@ -1,14 +1,14 @@
 name: Deploy
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy
+  group: deploy-${{ github.ref }}
   cancel-in-progress: false
   queue: max
 
@@ -17,16 +17,34 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   deploy-web:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     needs: ci
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      PROD_FLAG: ${{ github.ref == 'refs/heads/main' && '--prod' || '' }}
+      DEV_HOST: ${{ vars.DEV_HOST }}
     defaults: { run: { working-directory: web } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - name: Require develop address
+        if: github.ref == 'refs/heads/develop'
+        run: |
+          if [ -z "$DEV_HOST" ]; then
+            echo "저장소 변수 DEV_HOST가 필요합니다"
+            exit 1
+          fi
+      - name: Require unused version
+        if: github.ref == 'refs/heads/main'
+        run: |
+          tag="v$(node -p "require('../package.json').version")"
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null && [ "$(git rev-list -n 1 "$tag")" != "$GITHUB_SHA" ]; then
+            echo "$tag 태그가 다른 커밋에 있습니다. 버전을 올리고 다시 머지하세요"
+            exit 1
+          fi
       - name: Checkout private content
         uses: actions/checkout@v4
         with:
@@ -46,17 +64,23 @@ jobs:
             echo "글 검사 실패. 로컬에서 npm run check:content 로 확인하세요 (파일 이름은 공개 로그에 남기지 않음)"
             exit 1
           fi
-      - run: npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-      - run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: npx vercel pull --yes --environment=$VERCEL_ENVIRONMENT --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Require develop API
+        if: github.ref == 'refs/heads/develop'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID_DEV }}
+        run: node ../scripts/check-develop-api-origin.mjs .vercel/.env.preview.local
+      - run: npx vercel build $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy API if needed and wait
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          RENDER_SERVICE_ID: ${{ github.ref == 'refs/heads/main' && secrets.RENDER_SERVICE_ID || github.ref == 'refs/heads/develop' && secrets.RENDER_SERVICE_ID_DEV || '' }}
         run: node ../scripts/wait-for-render.mjs
       - name: Deploy to Vercel
         id: deploy
         run: |
-          url=$(npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}) || exit 1
+          url=$(npx vercel deploy --prebuilt $PROD_FLAG --token=${{ secrets.VERCEL_TOKEN }}) || exit 1
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test
         env:
@@ -71,3 +95,40 @@ jobs:
           done
           echo "FAILED /"
           exit 1
+      - name: Point develop address
+        if: github.ref == 'refs/heads/develop'
+        run: npx vercel alias set "${{ steps.deploy.outputs.url }}" "$DEV_HOST" --token=${{ secrets.VERCEL_TOKEN }}
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: deploy-web
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Tag and release
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            if [ "$(git rev-list -n 1 "$tag")" = "$GITHUB_SHA" ]; then
+              echo "$tag 릴리스가 이미 있습니다"
+              exit 0
+            fi
+            echo "$tag 태그가 다른 커밋에 있습니다. 버전을 올리고 다시 머지하세요"
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  reset-develop-db:
+    needs: release
+    if: needs.release.outputs.created == 'true' && vars.DEV_HOST != ''
+    uses: ./.github/workflows/reset-develop-db.yml
+    secrets: inherit

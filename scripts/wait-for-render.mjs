@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
-const RENDER_API = 'https://api.render.com/v1'
+export const RENDER_API = 'https://api.render.com/v1'
 const HEALTH_PATH = '/actuator/health'
 const BUILD_ROOT = ':/api'
-const FAILED = new Set(['build_failed', 'update_failed', 'pre_deploy_failed', 'canceled'])
+export const FAILED = new Set(['build_failed', 'update_failed', 'pre_deploy_failed', 'canceled'])
 const PENDING = new Set([
   'created',
   'queued',
@@ -12,13 +12,13 @@ const PENDING = new Set([
   'build_in_progress',
   'update_in_progress',
 ])
-const FATAL_HTTP = new Set([401, 403, 404])
+export const FATAL_HTTP = new Set([401, 403, 404])
 const RETRYABLE_CLIENT_HTTP = new Set([409, 429])
 const INTERVAL_MS = 15_000
 const TIMEOUT_MS = 20 * 60_000
 const REQUEST_TIMEOUT_MS = 90_000
 
-async function request(fetch, url, init, read) {
+export async function request(fetch, url, init, read) {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     const body = response.ok && read ? await read(response) : undefined
@@ -47,7 +47,7 @@ export function includesApiOf(sha, commit, git = succeeds) {
   )
 }
 
-function isRejected(status) {
+export function isRejected(status) {
   return status >= 400 && status < 500 && !RETRYABLE_CLIENT_HTTP.has(status)
 }
 
