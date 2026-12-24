@@ -15,9 +15,14 @@ jobs:
       queue: max
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Check migrations
+        id: migrations
+        run: node scripts/check-migrations.mjs
       - name: Restore Neon branch and redeploy API
+        if: steps.migrations.outputs.safe == 'true'
         env:
           NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
           NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}

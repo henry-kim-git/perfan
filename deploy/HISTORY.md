@@ -18,3 +18,5 @@
 - [결정] 버전 원본은 루트 package.json 하나, api/build.gradle의 version은 올리지 않음 — api/Dockerfile이 *-SNAPSHOT.jar 이름에 의존 / 배포가 실패한 버전은 태그 없이 건너뛰고 patch를 올려 다시 머지 (scripts/check-version-bump.mjs, .github/workflows/deploy.yml)
 - [결정] develop 배포의 Render 서비스 ID는 GitHub Environment 대신 별도 이름 시크릿(RENDER_SERVICE_ID_DEV) — 같은 이름이면 develop 값이 빠졌을 때 운영 api에 배포됨 (.github/workflows/deploy.yml)
 - [결정] develop DB 초기화 뒤에는 Render 재시작이 아니라 deploy_only 재배포 — 재시작은 완료를 확인할 수 없어 옛 api의 응답을 성공으로 착각함 (scripts/reset-develop-db.mjs)
+- [규칙] develop 배포가 읽는 Vercel Preview 환경변수는 Sensitive로 두지 않음 — vercel pull이 빈 값을 받아 API_ORIGIN 검사와 빌드가 실패 (.github/workflows/deploy.yml)
+- [규칙] develop이 운영 마이그레이션을 모두 담지 않으면 DB 초기화를 건너뜀 — 되돌린 DB에서 옛 develop api가 Flyway 검증에 실패함 (scripts/check-migrations.mjs)
