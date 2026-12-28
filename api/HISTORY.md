@@ -19,3 +19,4 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [결정] MusicBrainz 참여자는 프로듀서·작곡·작사·편곡을 앞으로 정렬한 뒤 30명에서 자름 — 연주자가 많은 앨범은 주요 역할이 저장 한도에 밀려남 (music/musicbrainz/MusicBrainzResponses)
 - [결정] 비밀값 검사는 프로필 없는 기본 상태에서 켜고 개발 기본값은 application-local.yml에만 둠 — prod 프로필에서만 검사하면 프로필을 빠뜨린 배포가 공개된 기본값으로 조용히 뜸, 서버에서는 local을 켜지 않음 (api/src/main/resources/application.yml)
 - [시도실패] `gradlew bootRun --spring.profiles.active=local` — Gradle이 자기 옵션으로 읽어 실패 / `--args=--spring.profiles.active=local` (package.json)
+- [시도실패] 비밀값을 `@Validated`·`@Size`로 검사 — 검증 실패 보고가 거부한 값을 시작 로그에 평문으로 찍음 / record 생성자에서 속성 이름만 담아 던짐 (auth/AuthProperties)

@@ -2,18 +2,20 @@ package com.perfan.api.auth;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.validation.annotation.Validated;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 
 @ConfigurationProperties("app.auth")
-@Validated
-public record AuthProperties(String adminEmail, @NotNull @NotEmpty @NotBlank @Size(min = 32) String jwtSecret,
+public record AuthProperties(String adminEmail, String jwtSecret,
         Duration tokenTtl,
         boolean cookieSecure) {
+
+    private static final int MIN_SECRET_LENGTH = 32;
+
+    public AuthProperties {
+        if (jwtSecret == null || jwtSecret.isBlank() || jwtSecret.length() < MIN_SECRET_LENGTH) {
+            throw new IllegalStateException(
+                    "app.auth.jwtSecret(JWT_SECRET)은 " + MIN_SECRET_LENGTH + "자 이상이어야 합니다");
+        }
+    }
 
     public boolean isAdminEmail(String email) {
         return adminEmail != null && !adminEmail.isBlank() && adminEmail.equalsIgnoreCase(email);
