@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 docker compose up -d                 # DB (localhost:5432, db/user/pw 모두 perfan)
 
 cd api
-./gradlew bootRun                    # http://localhost:8080, 헬스체크 /actuator/health
+./gradlew bootRun --args=--spring.profiles.active=local  # http://localhost:8080, 헬스체크 /actuator/health (프로필 없이는 JWT_SECRET·REVALIDATE_SECRET 필수)
 ./gradlew test                       # 전체 테스트
 ./gradlew test --tests com.perfan.api.ApiApplicationTests   # 단일 테스트 클래스
 ./gradlew test --tests '*ApiApplicationTests.methodName'    # 단일 메서드

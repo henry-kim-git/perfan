@@ -31,12 +31,12 @@ server:
 app:
   auth:
     admin-email: ${ADMIN_EMAIL:}
-    jwt-secret: ${JWT_SECRET:local-dev-only-jwt-secret-at-least-32-bytes}
+    jwt-secret: ${JWT_SECRET:}
     token-ttl: 1d
     cookie-secure: ${AUTH_COOKIE_SECURE:false}
   web:
     origin: ${WEB_ORIGIN:http://localhost:3000}
-    revalidate-secret: ${REVALIDATE_SECRET:local-dev-revalidate-secret}
+    revalidate-secret: ${REVALIDATE_SECRET:}
     revalidate-timeout: 3s
   itunes:
     timeout: 5s

@@ -45,6 +45,17 @@ flowchart TB
 - develop 배포는 `DEV_HOST`가 없거나, Preview의 `API_ORIGIN`이 develop api가 아니면 중단합니다.
 - develop의 `JWT_SECRET`·`REVALIDATE_SECRET`은 운영과 다른 값을 씁니다.
 
+### 비밀값
+
+api는 아래 두 환경변수가 없거나 32자 미만이면 기동에 실패합니다. Render 배포 전에 `perfan-api`와 `perfan-api-dev`에 모두 있는지 확인합니다. `render.yaml`의 `sync: false` 값은 Blueprint를 처음 만들 때만 입력받으므로 대시보드에서 직접 넣습니다.
+
+| 환경변수 | 용도 |
+|---|---|
+| `JWT_SECRET` | 로그인 토큰 서명 (HS256) |
+| `REVALIDATE_SECRET` | api가 web에 캐시 재검증을 요청할 때 쓰는 공유 값. web에도 같은 값을 넣습니다 |
+
+개발용 기본값은 `local` 프로필(`application-local.yml`)에만 있고, 서버에서는 이 프로필을 켜지 않습니다.
+
 ## 버전과 릴리스
 
 - 흐름은 `feature → develop → main`입니다. 버전 원본은 루트 `package.json`의 `version` 하나이고 feature 브랜치에서는 바꾸지 않습니다.
