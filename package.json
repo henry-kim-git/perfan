@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "scripts": {
-    "dev": "docker compose up -d --wait && concurrently -k -n api,web -c green,cyan \"cd api && .\\gradlew.bat bootRun\" \"npm run dev --prefix web\"",
+    "dev": "docker compose up -d --wait && concurrently -k -n api,web -c green,cyan \"cd api && .\\gradlew.bat bootRun --args=--spring.profiles.active=local\" \"npm run dev --prefix web\"",
     "stop": "docker compose stop",
     "bump": "npm version --no-git-tag-version"
   },

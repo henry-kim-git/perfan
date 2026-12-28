@@ -32,9 +32,11 @@
 
 ```bash
 docker compose up -d                  # DB
-cd api && ./gradlew bootRun           # http://localhost:8080
+cd api && ./gradlew bootRun --args=--spring.profiles.active=local  # http://localhost:8080
 cd web && npm install && npm run dev  # http://localhost:3000
 ```
+
+`local` 프로필을 켜지 않으면 api는 `JWT_SECRET`·`REVALIDATE_SECRET`(각 32자 이상)을 요구합니다. 로컬 캐시 재검증을 쓰려면 `web/.env.local`의 `REVALIDATE_SECRET`을 `api/src/main/resources/application-local.yml`의 기본값과 같게 둡니다.
 
 ## 문서
 
