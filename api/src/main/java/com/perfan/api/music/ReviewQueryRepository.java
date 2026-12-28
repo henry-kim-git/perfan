@@ -82,7 +82,7 @@ public class ReviewQueryRepository {
             conditions.add(criteria.type().sqlCondition());
         }
         if (criteria.tag() != null) {
-            conditions.add(":tag = ANY(r.tags)");
+            conditions.add("ARRAY[:tag]::text[] <@ r.tags");
             params.put("tag", criteria.tag());
         }
         if (criteria.keyword() != null) {
