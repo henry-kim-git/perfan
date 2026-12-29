@@ -1,5 +1,6 @@
 package com.perfan.api.post;
 
+import com.perfan.api.common.UniqueViolations;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,6 +22,7 @@ public class AdminPostController {
 
     private static final String KEBAB_CASE_SLUG = "^[a-z0-9]+(-[a-z0-9]+)*$";
     private static final int SLUG_MAX_LENGTH = 200;
+    private static final Set<String> ONE_ROW_PER_SLUG = Set.of("post_visibility_pkey");
 
     private final PostVisibilityService service;
     private final WebCacheRevalidator revalidator;
@@ -38,7 +41,8 @@ public class AdminPostController {
     public AdminPostResponse changeVisibility(
             @PathVariable @Pattern(regexp = KEBAB_CASE_SLUG) @Size(max = SLUG_MAX_LENGTH) String slug,
             @RequestBody @Valid VisibilityChangeRequest request) {
-        PostVisibility changed = service.changeVisible(slug, request.visible());
+        PostVisibility changed = UniqueViolations.retryingOn(
+                ONE_ROW_PER_SLUG, () -> service.changeVisible(slug, request.visible()));
         revalidator.revalidatePosts();
         return AdminPostResponse.from(changed);
     }
@@ -47,7 +51,8 @@ public class AdminPostController {
     public AdminPostResponse changePublishedDate(
             @PathVariable @Pattern(regexp = KEBAB_CASE_SLUG) @Size(max = SLUG_MAX_LENGTH) String slug,
             @RequestBody @Valid PublishedDateChangeRequest request) {
-        PostVisibility changed = service.changePublishedDate(slug, request.publishedDate());
+        PostVisibility changed = UniqueViolations.retryingOn(
+                ONE_ROW_PER_SLUG, () -> service.changePublishedDate(slug, request.publishedDate()));
         revalidator.revalidatePosts();
         return AdminPostResponse.from(changed);
     }

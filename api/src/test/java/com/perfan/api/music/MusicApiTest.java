@@ -51,7 +51,7 @@ class MusicApiTest extends PostgresIntegrationTest {
     @Test
     void 평론_목록은_작성_최신순이고_페이지_정보를_담는다() throws Exception {
         Review older = albumReview(7);
-        Review middle = albumReview(5);
+        Review middle = releasedAlbumReview("Kid A", null, 5);
         Review newer = trackReview(9);
 
         mvc.perform(get("/api/music/reviews").param("size", "2"))
@@ -104,7 +104,8 @@ class MusicApiTest extends PostgresIntegrationTest {
     void 종류와_태그로_평론을_거른다() throws Exception {
         Review grammyAlbum = albumReview(7, "grammy-2027");
         Review grammyTrack = trackReview(8, "grammy-2027", "rock");
-        trackReview(6, "rock");
+        Track other = tracks.save(new Track(artist, album, "Lucky", 11, 259_000, "2002"));
+        reviews.save(Review.ofTrack(other, 6, "곡 평", new String[] {"rock"}));
 
         mvc.perform(get("/api/music/reviews").param("tag", "grammy-2027"))
                 .andExpect(jsonPath("$.items[*].id").value(contains(grammyTrack.getId().intValue(), grammyAlbum.getId().intValue())))

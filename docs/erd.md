@@ -68,10 +68,10 @@ erDiagram
 | 테이블 | 제약 / 인덱스 |
 |---|---|
 | `post_visibility` | PK(slug). `visible` 기본 false. **행이 없으면 미노출** |
-| `artist` | `itunes_id` UNIQUE (NULL 허용 = 수동 입력) |
-| `album` | FK `artist_id` RESTRICT, `itunes_id` UNIQUE. 인덱스: `artist_id` |
-| `track` | FK `artist_id` RESTRICT, FK `album_id` RESTRICT (NULL 허용 = 싱글/수동), `itunes_id` UNIQUE. 인덱스: `artist_id`, `album_id` |
-| `review` | `CHECK (num_nonnulls(album_id, track_id) = 1)` — 앨범 XOR 곡. `CHECK (rating BETWEEN 0 AND 100)` — 100점 만점 정수를 그대로 저장. FK RESTRICT. 인덱스: `created_at DESC`, `GIN(tags)`, `album_id`, `track_id` |
+| `artist` | `itunes_id` UNIQUE (NULL 허용 = 수동 입력). `itunes_id`가 NULL이면 `lower(name)` UNIQUE |
+| `album` | FK `artist_id` RESTRICT, `itunes_id` UNIQUE, `itunes_id`가 NULL이면 `(artist_id, lower(title))` UNIQUE. 인덱스: `artist_id` |
+| `track` | FK `artist_id` RESTRICT, FK `album_id` RESTRICT (NULL 허용 = 싱글/수동), `itunes_id` UNIQUE, `itunes_id`가 NULL이면 `(artist_id, album_id, lower(title))` UNIQUE (`album_id` NULL끼리도 같은 값). 인덱스: `artist_id`, `album_id` |
+| `review` | `CHECK (num_nonnulls(album_id, track_id) = 1)` — 앨범 XOR 곡. `CHECK (rating BETWEEN 0 AND 100)` — 100점 만점 정수를 그대로 저장. FK RESTRICT. `album_id` UNIQUE, `track_id` UNIQUE (앨범·곡당 평론 하나). 인덱스: `created_at DESC`, `GIN(tags)` |
 | `review_credit` | PK(review_id, position). FK `review_id` CASCADE |
 
 ## 삭제 정책

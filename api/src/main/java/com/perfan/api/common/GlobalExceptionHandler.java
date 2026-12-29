@@ -1,7 +1,9 @@
 package com.perfan.api.common;
 
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -17,6 +19,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Set<String> ONE_REVIEW_PER_WORK = Set.of("uq_review_album", "uq_review_track");
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidBody(MethodArgumentNotValidException exception) {
@@ -44,6 +48,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleUnreadableBody() {
         return ResponseEntity.badRequest()
                 .body(new ApiErrorResponse(ApiErrorResponse.VALIDATION_FAILED, "요청 본문을 읽을 수 없습니다"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleIntegrityViolation(DataIntegrityViolationException exception) {
+        if (UniqueViolations.isViolationOfAny(exception, ONE_REVIEW_PER_WORK)) {
+            return ApiErrorResponse.entity(HttpStatus.CONFLICT, "이미 평론이 있습니다");
+        }
+        return handleOther(exception);
     }
 
     @ExceptionHandler(Exception.class)

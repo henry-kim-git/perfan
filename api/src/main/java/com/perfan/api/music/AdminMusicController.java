@@ -1,5 +1,6 @@
 package com.perfan.api.music;
 
+import com.perfan.api.common.UniqueViolations;
 import com.perfan.api.music.MusicWriteRequests.ReviewCreateRequest;
 import com.perfan.api.music.MusicWriteRequests.ReviewUpdateRequest;
 import jakarta.validation.Valid;
@@ -30,7 +31,8 @@ public class AdminMusicController {
     @PostMapping("/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewResponse createReview(@RequestBody @Valid ReviewCreateRequest request) {
-        return savedReview(service.createReview(request));
+        return savedReview(UniqueViolations.retryingOn(
+                MusicCatalog.WORK_IDENTITY_CONSTRAINTS, () -> service.createReview(request)));
     }
 
     @PutMapping("/reviews/{id}")
