@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -56,6 +57,11 @@ public class GlobalExceptionHandler {
             return ApiErrorResponse.entity(HttpStatus.CONFLICT, "이미 평론이 있습니다");
         }
         return handleOther(exception);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleOptimisticFailure(OptimisticLockingFailureException exception) {
+        return ApiErrorResponse.entity(HttpStatus.CONFLICT, "평론이 이미 수정됐습니다");
     }
 
     @ExceptionHandler(Exception.class)

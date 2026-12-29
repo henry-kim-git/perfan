@@ -34,6 +34,10 @@ public class MusicAdminService {
 
     public void updateReview(long id, ReviewUpdateRequest request) {
         Review review = reviews.findById(id).orElseThrow(() -> notFound("평론을 찾을 수 없습니다"));
+        if (!review.getVersion().equals(request.version())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "평론이 이미 수정됐습니다");
+        }
+
         review.update(request.rating(), request.body(), toArray(request.tags()));
         review.describe(toArray(request.genres()), toCredits(request.credits()));
     }

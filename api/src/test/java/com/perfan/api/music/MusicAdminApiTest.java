@@ -277,7 +277,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         long id = createReview(ALBUM_REVIEW);
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 4, "body": "다시 들으니 별로", "genres": [], "credits": [], "tags": ["rock"]}
+                {"rating": 4, "body": "다시 들으니 별로", "genres": [], "credits": [], "tags": ["rock"], "version": 0}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rating").value(4))
@@ -294,13 +294,13 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         long id = createReview(ALBUM_REVIEW);
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 9, "body": "A가 고친 본문", "genres": [], "credits": [], "tags": []}
+                {"rating": 9, "body": "A가 고친 본문", "genres": [], "credits": [], "tags": [], "version": 0}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.body").value("A가 고친 본문"));
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 1, "body": "명반", "genres": [], "credits": [], "tags": []}
+                {"rating": 1, "body": "명반", "genres": [], "credits": [], "tags": [], "version": 0}
                 """)
                 .andExpect(status().isConflict());
 
@@ -312,7 +312,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     @Test
     void 없는_평론을_수정하거나_삭제하면_404다() throws Exception {
         asAdmin(put("/api/admin/music/reviews/{id}", 999), """
-                {"rating": 4, "body": "", "genres": [], "credits": [], "tags": []}
+                {"rating": 4, "body": "", "genres": [], "credits": [], "tags": [], "version": 0}
                 """)
                 .andExpect(status().isNotFound());
         asAdmin(delete("/api/admin/music/reviews/{id}", 999)).andExpect(status().isNotFound());
@@ -386,7 +386,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.credits[*].name").value(contains("Nigel Godrich", "Radiohead")));
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 9, "body": "", "tags": [], "genres": ["Rock"],
+                {"rating": 9, "body": "", "tags": [], "genres": ["Rock"], "version": 1,
                  "credits": [{"role": "믹싱", "name": "Sean Slade"}]}
                 """)
                 .andExpect(status().isOk())
@@ -394,7 +394,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.credits[*].name").value(contains("Sean Slade")));
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 9, "body": "", "tags": [], "genres": [], "credits": []}
+                {"rating": 9, "body": "", "tags": [], "genres": [], "credits": [], "version": 2}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.genres").isEmpty())
