@@ -68,6 +68,7 @@ public final class MusicWriteRequests {
     }
 
     public record ReviewUpdateRequest(
+            @NotNull Long version,
             @Min(0) @Max(100) int rating,
             @NotNull String body,
             @NotNull List<@Pattern(regexp = KEBAB_CASE) @Size(max = 50) String> tags,

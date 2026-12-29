@@ -48,6 +48,7 @@ erDiagram
         bigint album_id FK
         bigint track_id FK
         smallint rating
+        bigint version
         text body
         text_array tags
         text_array genres

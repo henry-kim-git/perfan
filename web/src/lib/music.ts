@@ -12,6 +12,7 @@ export type Review = {
   tags: string[]
   genres: string[]
   credits: Credit[]
+  version: number
   target: {
     title: string
     artistName: string
