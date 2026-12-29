@@ -35,6 +35,7 @@
 
 ## 음악
 
+- [결정] 평론 수정 충돌 뒤에는 router.refresh()로 입력값(state)은 두고 version만 prop에서 읽어 보낸다 — state에 붙잡은 version을 보내면 새로고침해도 계속 409, 브라우저 새로고침은 쓰던 글이 사라짐 (web/src/app/admin/(protected)/music/reviews/[id]/review-edit-form.tsx)
 - [결정] mzstatic.com 커버만 이미지 최적화 — 관리자가 직접 넣은 다른 호스트를 next/image에 그대로 주면 렌더가 깨짐 (web/src/lib/music.ts)
 - [결정] 카드 대표색 글로우는 같은 커버를 블러 처리 — 색 추출은 JS와 CORS가 필요해 쓰지 않음 (web/src/components/music/album-cover.tsx)
 - [결정] 음악 카드 그리드의 열 수는 큰·작은 카드 열 수의 최소공배수고 가로 간격은 li 패딩 — 열이 35개라 column gap을 쓰면 간격만으로 칸이 좁아짐 (web/src/lib/music-grid.ts)

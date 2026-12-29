@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, useTransition, type FormEvent } from 'react'
 import { Button, FormSection, SaveBar } from '@/components/admin/ui'
 import { hasUnsavedChanges } from '@/lib/admin-form'
 import { applyMusicBrainz, formatCredits, sendAdmin, toReviewUpdateRequest } from '@/lib/admin-music'
@@ -18,20 +18,25 @@ export function ReviewEditForm({ review }: { review: Review }) {
     tags: review.tags,
     genres: review.genres.join(', '),
     credits: formatCredits(review.credits),
+    version: review.version,
   }))
   const [fields, setFields] = useState(initial)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{ message: string; conflict: boolean } | null>(null)
+  const [refreshing, startRefresh] = useTransition()
   const path = `/api/admin/music/reviews/${review.id}`
   const formId = useId()
   useUnsavedChangesWarning(hasUnsavedChanges(initial, fields))
 
   async function submit(method: 'PUT' | 'DELETE', body?: object) {
     setPending(true)
-    setError(null)
-    const failure = await sendAdmin(method, path, body)
-    if (failure) {
-      setError(failure)
+    setFailure(null)
+    let conflict = false
+    const message = await sendAdmin(method, path, body, undefined, () => {
+      conflict = true
+    })
+    if (message) {
+      setFailure({ message, conflict })
       setPending(false)
     } else {
       router.push('/admin/music')
@@ -41,7 +46,14 @@ export function ReviewEditForm({ review }: { review: Review }) {
   function save(event: FormEvent) {
     event.preventDefault()
     if (pending) return
-    void submit('PUT', toReviewUpdateRequest(fields))
+    void submit('PUT', toReviewUpdateRequest({ ...fields, version: review.version }))
+  }
+
+  function refresh() {
+    startRefresh(() => {
+      router.refresh()
+      setFailure(null)
+    })
   }
 
   function remove() {
@@ -49,6 +61,23 @@ export function ReviewEditForm({ review }: { review: Review }) {
       void submit('DELETE')
     }
   }
+
+  const error = failure?.conflict ? (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span>
+        {failure.message}. 저장하기 전에&nbsp;
+        <a href={`/music/reviews/${review.id}`} target="_blank" rel="noreferrer" className="font-bold underline">
+          보기
+        </a>
+        에서 최신 내용을 확인하세요.
+      </span>
+      <Button size="sm" disabled={refreshing} onClick={refresh}>
+        새로고침
+      </Button>
+    </div>
+  ) : (
+    failure?.message
+  )
 
   return (
     <div className="flex flex-col gap-6" onKeyDown={submitByShortcut(formId)}>

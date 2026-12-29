@@ -95,7 +95,7 @@ export function SaveBar({
 }: {
   formId: string
   pending: boolean
-  error: string | null
+  error: ReactNode
   children?: ReactNode
 }) {
   return (

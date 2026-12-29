@@ -26,7 +26,7 @@ import { CreditsInput, ReviewFieldInputs } from '../../review-fields'
 import { ItunesSearch } from '../../itunes-search'
 import { MusicBrainzImport } from '../../musicbrainz-import'
 
-const EMPTY_FIELDS: ReviewFields = { rating: '', body: '', tags: [], genres: '', credits: '' }
+const EMPTY_FIELDS: ReviewFields = { rating: '', body: '', tags: [], genres: '', credits: '', version: 0 }
 
 export function ReviewCreateForm() {
   const router = useRouter()
