@@ -13,6 +13,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -52,6 +54,11 @@ public class Review extends BaseTimeEntity {
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(nullable = false, columnDefinition = "text[]")
     private String[] genres = new String[0];
+
+    @JdbcTypeCode(SqlTypes.BIGINT)
+    @Column(nullable = false)
+    @Version
+    private Long version = 0L;
 
     @ElementCollection
     @CollectionTable(name = "review_credit", joinColumns = @JoinColumn(name = "review_id"))

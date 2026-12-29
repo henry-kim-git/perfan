@@ -22,3 +22,4 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [시도실패] 비밀값을 `@Validated`·`@Size`로 검사 — 검증 실패 보고가 거부한 값을 시작 로그에 평문으로 찍음 / record 생성자에서 속성 이름만 담아 던짐 (auth/AuthProperties)
 - [시도실패] psql에 리터럴로 확인한 배열 조건을 그대로 바인딩 — 리터럴은 text[]가 되지만 JDBC String은 varchar라 `ARRAY[:tag] <@ tags`가 연산자 없음으로 실패 / 컬럼이 아닌 값 쪽을 `::text[]`로 변환 (music/ReviewQueryRepository)
 - [결정] 중복은 DB 유니크 제약으로 막고 작품 충돌은 새 트랜잭션으로 다시 실행해 재사용, 평론만 409 — ON CONFLICT는 네이티브 SQL이 필요하고 advisory lock은 빠뜨린 저장 경로를 못 막음 (common/UniqueViolations)
+- [시도실패] 마이그레이션 파일명을 `V9_이름.sql`(밑줄 하나)로 생성 — Flyway가 읽지 않아 `missing column` 스키마 검증 실패로만 드러남 / `V9__이름.sql` (src/main/resources/db/migration)

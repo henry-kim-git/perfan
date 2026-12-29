@@ -13,8 +13,8 @@
 | 메서드 경로 | 설명 | 사용 화면 |
 |---|---|---|
 | `GET /api/posts/visible` | 노출 중인 글 `[{slug, publishedAt}]`. web이 `perfan-content`의 글과 교차해 필터링, 캐시 태그로 재검증 | `/about`, `/blog`, `/blog/[slug]` |
-| `GET /api/music/reviews?type=album\|track&tag=&q=&year=&sort=&page=&size=` | 평론 목록. `sort`는 `recent`(기본)\|`rating-desc`\|`rating-asc`\|`released`\|`title`, `q`는 검색어, `year`는 발매연도. 앨범/곡 정보(제목·아티스트·커버)와 장르·참여자 포함 | `/music`, `/about`, `/admin/music` |
-| `GET /api/music/reviews/{id}` | 평론 상세(본문 포함) | `/music/reviews/[id]`, `/admin/music/reviews/[id]` |
+| `GET /api/music/reviews?type=album\|track&tag=&q=&year=&sort=&page=&size=` | 평론 목록. `sort`는 `recent`(기본)\|`rating-desc`\|`rating-asc`\|`released`\|`title`, `q`는 검색어, `year`는 발매연도. 앨범/곡 정보(제목·아티스트·커버)와 장르·참여자·`version` 포함 | `/music`, `/about`, `/admin/music` |
+| `GET /api/music/reviews/{id}` | 평론 상세(본문, 수정 충돌 확인용 `version` 포함) | `/music/reviews/[id]`, `/admin/music/reviews/[id]` |
 | `GET /api/music/reviews/{id}/related?size=` | 추천 평론(기본 12, 최대 24) | `/music/reviews/[id]` |
 | `GET /api/music/release-years` | 평론이 있는 발매연도 목록 | `/music`, `/admin/music` |
 

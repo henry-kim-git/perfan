@@ -18,7 +18,7 @@ import org.springframework.stereotype.Repository;
 public class ReviewQueryRepository {
 
     private static final String SELECT_REVIEW = """
-            SELECT r.id, r.rating, r.body, r.tags, r.genres,
+            SELECT r.id, r.rating, r.body, r.tags, r.genres, r.version,
                    ARRAY(SELECT c.role FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_roles,
                    ARRAY(SELECT c.name FROM review_credit c WHERE c.review_id = r.id ORDER BY c.position) AS credit_names,
                    CASE WHEN r.album_id IS NOT NULL THEN 'album' ELSE 'track' END AS type,
@@ -59,8 +59,7 @@ public class ReviewQueryRepository {
             LIMIT :limit
             """;
 
-    private static final String RELEASE_YEAR =
-            "CAST(EXTRACT(YEAR FROM COALESCE(a.release_date, ta.release_date)) AS INTEGER)";
+    private static final String RELEASE_YEAR = "CAST(EXTRACT(YEAR FROM COALESCE(a.release_date, ta.release_date)) AS INTEGER)";
 
     private final JdbcClient jdbc;
 
@@ -100,7 +99,8 @@ public class ReviewQueryRepository {
                 .params(params)
                 .query(Long.class)
                 .single();
-        List<ReviewResponse> items = jdbc.sql(SELECT_REVIEW + FROM_REVIEW + where + sort.orderByClause() + " LIMIT :limit OFFSET :offset")
+        List<ReviewResponse> items = jdbc
+                .sql(SELECT_REVIEW + FROM_REVIEW + where + sort.orderByClause() + " LIMIT :limit OFFSET :offset")
                 .params(params)
                 .param("limit", size)
                 .param("offset", (long) page * size)
@@ -125,7 +125,7 @@ public class ReviewQueryRepository {
 
     public List<Integer> releaseYears() {
         return jdbc.sql("SELECT DISTINCT " + RELEASE_YEAR + " AS release_year " + FROM_REVIEW
-                        + " WHERE COALESCE(a.release_date, ta.release_date) IS NOT NULL ORDER BY release_year DESC")
+                + " WHERE COALESCE(a.release_date, ta.release_date) IS NOT NULL ORDER BY release_year DESC")
                 .query(Integer.class)
                 .list();
     }
@@ -154,6 +154,7 @@ public class ReviewQueryRepository {
                 toList(rs.getArray("tags")),
                 toList(rs.getArray("genres")),
                 toCredits(rs),
+                rs.getLong("version"),
                 target);
     }
 
