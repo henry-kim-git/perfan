@@ -5,11 +5,20 @@ import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
 
 @Component
 public class MusicCatalog {
+
+    static final Set<String> WORK_IDENTITY_CONSTRAINTS = Set.of(
+            "uq_artist_itunes_id",
+            "uq_artist_name_without_itunes",
+            "uq_album_itunes_id",
+            "uq_album_title_without_itunes",
+            "uq_track_itunes_id",
+            "uq_track_title_without_itunes");
 
     private final ArtistRepository artists;
     private final AlbumRepository albums;
@@ -27,7 +36,7 @@ public class MusicCatalog {
                     existing.creditTo(creditedArtist(existing.getArtist(), artist));
                     return updated(existing, album);
                 })
-                .orElseGet(() -> createAlbum(upsertArtist(artist), album));
+                .orElseGet(() -> albumByTitle(upsertArtist(artist), album));
     }
 
     public Track upsertTrack(ArtistRequest artist, AlbumRequest album, TrackRequest track) {
@@ -37,13 +46,25 @@ public class MusicCatalog {
     }
 
     private Track createTrack(Artist artist, AlbumRequest album, TrackRequest track) {
-        return tracks.save(new Track(
-                artist,
-                album == null ? null : albumOfTrack(artist, album),
-                track.title(),
-                track.trackNo(),
-                track.durationMs(),
-                track.itunesId()));
+        Album trackAlbum = album == null ? null : albumOfTrack(artist, album);
+        return findSaved(artist, trackAlbum, track)
+                .map(existing -> identified(existing, track))
+                .orElseGet(() -> tracks.save(new Track(
+                        artist, trackAlbum, track.title(), track.trackNo(), track.durationMs(), track.itunesId())));
+    }
+
+    private Optional<Track> findSaved(Artist artist, Album album, TrackRequest track) {
+        return track.itunesId() == null
+                ? tracks.findByTitle(artist, album, track.title())
+                : tracks.findByTitleWithoutItunesId(artist, album, track.title());
+    }
+
+    private Track identified(Track existing, TrackRequest track) {
+        if (track.itunesId() != null) {
+            existing.identifyBy(track.itunesId());
+            existing.update(track.title(), track.trackNo(), track.durationMs());
+        }
+        return existing;
     }
 
     private Track updated(Track existing, ArtistRequest artist, AlbumRequest album, TrackRequest track) {
@@ -67,12 +88,28 @@ public class MusicCatalog {
     private Album albumOfTrack(Artist trackArtist, AlbumRequest album) {
         return findByItunesId(album.itunesId(), albums::findByItunesId)
                 .map(existing -> updated(existing, album))
-                .orElseGet(() -> createAlbum(trackArtist, album));
+                .orElseGet(() -> albumByTitle(trackArtist, album));
     }
 
-    private Album createAlbum(Artist artist, AlbumRequest album) {
-        return albums.save(new Album(
-                artist, album.title(), album.releaseDate(), album.coverUrl(), album.itunesId()));
+    private Album albumByTitle(Artist artist, AlbumRequest album) {
+        return findSaved(artist, album)
+                .map(existing -> identified(existing, album))
+                .orElseGet(() -> albums.save(new Album(
+                        artist, album.title(), album.releaseDate(), album.coverUrl(), album.itunesId())));
+    }
+
+    private Optional<Album> findSaved(Artist artist, AlbumRequest album) {
+        return album.itunesId() == null
+                ? albums.findByTitle(artist, album.title())
+                : albums.findByTitleWithoutItunesId(artist, album.title());
+    }
+
+    private Album identified(Album existing, AlbumRequest album) {
+        if (album.itunesId() == null) {
+            return existing;
+        }
+        existing.identifyBy(album.itunesId());
+        return updated(existing, album);
     }
 
     private Album updated(Album existing, AlbumRequest album) {
@@ -91,7 +128,9 @@ public class MusicCatalog {
     private Artist upsertArtist(ArtistRequest artist) {
         return findSaved(artist)
                 .map(existing -> {
-                    existing.rename(artist.name());
+                    if (artist.itunesId() != null) {
+                        existing.rename(artist.name());
+                    }
                     existing.identifyBy(artist.itunesId());
                     return existing;
                 })
@@ -100,9 +139,9 @@ public class MusicCatalog {
 
     private Optional<Artist> findSaved(ArtistRequest artist) {
         return artist.itunesId() == null
-                ? artists.findFirstByNameOrderById(artist.name())
+                ? artists.findByName(artist.name())
                 : artists.findByItunesId(artist.itunesId())
-                        .or(() -> artists.findFirstByNameAndItunesIdIsNullOrderById(artist.name()));
+                        .or(() -> artists.findByNameWithoutItunesId(artist.name()));
     }
 
     private static <T> Optional<T> findByItunesId(String itunesId, Function<String, Optional<T>> finder) {

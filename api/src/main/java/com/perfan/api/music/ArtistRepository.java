@@ -2,12 +2,15 @@ package com.perfan.api.music;
 
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
     Optional<Artist> findByItunesId(String itunesId);
 
-    Optional<Artist> findFirstByNameAndItunesIdIsNullOrderById(String name);
+    @Query("SELECT a FROM Artist a WHERE lower(a.name) = lower(:name) AND a.itunesId IS NULL ORDER BY a.id LIMIT 1")
+    Optional<Artist> findByNameWithoutItunesId(String name);
 
-    Optional<Artist> findFirstByNameOrderById(String name);
+    @Query("SELECT a FROM Artist a WHERE lower(a.name) = lower(:name) ORDER BY a.id LIMIT 1")
+    Optional<Artist> findByName(String name);
 }
