@@ -6,7 +6,6 @@
 - [규칙] 클라이언트 컴포넌트는 lib/auth.ts(next/headers 사용)를 import하지 않고 경로 상수는 lib/auth-paths.ts에서 가져온다
 - [결정] 저장 안 한 변경 경고는 window capture 클릭 리스너 + beforeunload — App Router에는 이동을 막는 API가 없음, 뒤로가기와 router.push는 안 걸림 (web/src/lib/use-admin-form.ts)
 - [결정] 참여자 textarea는 저장 form 밖에서 form 속성으로 연결 — 같은 섹션의 MusicBrainz 검색 form과 중첩할 수 없음 (web/src/app/admin/(protected)/music/review-fields.tsx)
-- [결정] 검색 초안은 자기가 보낸 검색어가 돌아올 때 입력창을 덮어쓰지 않는다 — 관리자 검색은 router 이동이 늦게 도착해 그사이 친 글자가 지워짐 (web/src/components/music/use-search-draft.ts)
 - [결정] 푸터 관리 링크는 localStorage 표시로 노출 제어 — 서버 로그인 검사는 모든 페이지를 동적으로 만들고 봇에도 링크가 보임 (web/src/lib/admin-session.ts)
 
 ## 빌드·테스트·배포
@@ -27,30 +26,11 @@
 
 ## 다른 폴더의 HISTORY
 
-- [규칙] 컴포넌트 폴더 밖 파일도 고치기 전에 해당 HISTORY를 읽는다(폴더 파일을 열 때만 자동 로드) — src/lib의 channels·channel-transition·entry-schedule·image-ready, app/page.tsx, mirror-frame CSS는 src/components/home, lib/banner.ts, app/layout.tsx, 헤더·스크롤바 CSS는 src/components/layout
+- [규칙] 컴포넌트 폴더 밖 파일도 고치기 전에 해당 HISTORY를 읽는다(폴더 파일을 열 때만 자동 로드) — src/lib의 channels·channel-transition·entry-schedule·image-ready, app/page.tsx, mirror-frame CSS는 src/components/home, lib/banner.ts, app/layout.tsx, 헤더·스크롤바 CSS는 src/components/layout, app/music·app/admin의 music 화면·lib/music.ts·lib/music-grid.ts는 src/components/music, lib/content/about.ts·lib/about-timeline.ts는 src/components/about
 
 ## 블로그
 
 - [시도실패] 진행 바에 scale-x-0 클래스와 인라인 scaleX를 같이 걸면 Tailwind v4가 별도 scale 속성이라 곱해져 항상 0 — 인라인만 쓴다 (web/src/components/blog/reading-progress.tsx)
-
-## 음악
-
-- [결정] 평론 수정 충돌 뒤에는 router.refresh()로 입력값(state)은 두고 version만 prop에서 읽어 보낸다 — state에 붙잡은 version을 보내면 새로고침해도 계속 409, 브라우저 새로고침은 쓰던 글이 사라짐 (web/src/app/admin/(protected)/music/reviews/[id]/review-edit-form.tsx)
-- [결정] mzstatic.com 커버만 이미지 최적화 — 관리자가 직접 넣은 다른 호스트를 next/image에 그대로 주면 렌더가 깨짐 (web/src/lib/music.ts)
-- [결정] 카드 대표색 글로우는 같은 커버를 블러 처리 — 색 추출은 JS와 CORS가 필요해 쓰지 않음 (web/src/components/music/album-cover.tsx)
-- [결정] 음악 카드 그리드의 열 수는 큰·작은 카드 열 수의 최소공배수고 가로 간격은 li 패딩 — 열이 35개라 column gap을 쓰면 간격만으로 칸이 좁아짐 (web/src/lib/music-grid.ts)
-- [결정] 드롭다운·검색창은 네이티브 select·search를 쓰지 않고 직접 만든 컴포넌트를 쓴다 — 시스템 UI가 사이트 테마와 어긋남 (web/src/components/ui/select.tsx)
-- [규칙] 앨범 커버 위에는 그라데이션·fade를 얹지 않는다 — 커버를 해친다는 피드백, 커버를 덮는 가로 스크롤 페이드도 끔 (web/src/components/music/album-shelf.tsx)
-- [결정] 모바일 리스트 카드에서는 바이브를 숨긴다 — 고정 높이(h-24)에 4줄이 들어가 여백이 없고 여러 개면 잘림, 바이브는 상세에서 본다 (web/src/components/music/album-row.tsx)
-
-## About
-
-- [결정] 포트폴리오 상세 사례는 사이트에서 제거하고 About(about.md)만 둔다 — 회사·수치 공개 부담, 상세는 이력서로 (web/src/lib/content/about.ts)
-- [결정] About 이미지는 선 일러스트로 통일하고 투명 PNG로 저장 — 얼굴 사진은 부담스럽다는 피드백, 배경색을 굳히면 사이트 배경과 어긋남. 새 그림은 `npm run image -- about <name> "<주제>" --ref <초상화>`, 기존 그림은 `--trace <png>` (web/scripts/generate-image.mjs)
-- [결정] About 연혁은 기간 비례 대신 막대 너비를 clamp(8~20rem)한 한 줄 배치 — 비례하면 4개월 인턴 라벨이 잘리고 한 달 겹침만으로 두 줄이 됨, 연도 눈금은 막대·공백 안에서 보간해 간격이 달라도 됨 (web/src/lib/about-timeline.ts)
-- [결정] 연혁은 PC·모바일 모두 카드 여러 장 대신 활성 태그 내용 박스 하나(PC도 hover가 아닌 클릭으로 전환) — 모든 이력을 같은 grid 칸에 겹치고 비활성은 invisible로 둬 태그를 바꿔도 박스 높이가 흔들리지 않음, 깃발은 기간의 끝 시점(왼쪽) 깃대에 붙임 (web/src/components/about/career-timeline-view.tsx)
-- [결정] 연락처는 About 06 섹션이 아니라 푸터 오른쪽에 둔다(`SiteFooter`가 about.md `links`를 읽고 빌드 때 반영) — 헤더의 'FrontEnd Developer'와 푸터 'FrontEnd Developer Henry's Portfolio'도 같이 뺐다. 풀스택으로도 어필할 수 있게 직무를 못 박지 않으려는 것. 연락처 전용이던 종이비행기 그림(`contactImage`)은 파서·검사·about.md·assets에서 삭제 (web/src/components/layout/site-footer.tsx)
-- [결정] About 첫 문단엔 그림을 두지 않는다 — 01 이야기 일러스트와 부딪히고 크기가 달라 어색, 초상화 파일은 --ref 용으로만 남김 (about.md portrait 제거)
 
 ## 성능·폰트·SEO
 

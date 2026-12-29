@@ -42,4 +42,4 @@ cd web && npm install && npm run dev  # http://localhost:3000
 
 [화면](docs/screens.md) · [배포](docs/deploy.md) · [API](docs/api.md) · [ERD](docs/erd.md) · [화면 흐름](docs/screen-flow.md) · [디자인](docs/design.md)
 
-AI 작업 규칙은 [CLAUDE.md](CLAUDE.md), 시도 실패와 결정은 [web](web/HISTORY.md)·[api](api/HISTORY.md) HISTORY.md에 있습니다(랜딩·채널 전환은 [home](web/src/components/home/HISTORY.md), 헤더·배너는 [layout](web/src/components/layout/HISTORY.md)).
+AI 작업 규칙은 [CLAUDE.md](CLAUDE.md), 시도 실패와 결정은 [web](web/HISTORY.md)·[api](api/HISTORY.md) HISTORY.md에 있습니다(랜딩·채널 전환은 [home](web/src/components/home/HISTORY.md), 헤더·배너는 [layout](web/src/components/layout/HISTORY.md), 음악은 [music](web/src/components/music/HISTORY.md), About은 [about](web/src/components/about/HISTORY.md)).
