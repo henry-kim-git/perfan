@@ -45,9 +45,12 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
              "rating": 8, "body": "", "genres": [], "credits": [], "tags": []}
             """;
 
-    @Autowired WebApplicationContext context;
-    @Autowired JwtTokenProvider tokenProvider;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    WebApplicationContext context;
+    @Autowired
+    JwtTokenProvider tokenProvider;
+    @Autowired
+    JdbcTemplate jdbc;
 
     MockMvc mvc;
 
@@ -156,12 +159,13 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
 
     @Test
     void 관리자가_아니면_쓰기를_막는다() throws Exception {
-        mvc.perform(post("/api/admin/music/reviews").contentType(MediaType.APPLICATION_JSON).content(ALBUM_REVIEW))
+        mvc.perform(post("/api/admin/music/reviews").contentType(MediaType.APPLICATION_JSON)
+                .content(ALBUM_REVIEW))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/music/reviews")
-                        .cookie(new Cookie(AuthCookies.NAME, tokenProvider.issue("visitor@example.com")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(ALBUM_REVIEW))
+                .cookie(new Cookie(AuthCookies.NAME, tokenProvider.issue("visitor@example.com")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(ALBUM_REVIEW))
                 .andExpect(status().isUnauthorized());
         assertThat(count("review")).isZero();
     }
@@ -260,9 +264,10 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(status().isBadRequest());
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("grammy-2027", "Grammy 2027"))
                 .andExpect(status().isBadRequest());
-        asAdmin(post("/api/admin/music/reviews"), """
-                {"artist": {"name": "Radiohead"}, "rating": 9, "body": "", "genres": [], "credits": [], "tags": []}
-                """)
+        asAdmin(post("/api/admin/music/reviews"),
+                """
+                        {"artist": {"name": "Radiohead"}, "rating": 9, "body": "", "genres": [], "credits": [], "tags": []}
+                        """)
                 .andExpect(status().isBadRequest());
         assertThat(count("review")).isZero();
     }
@@ -285,6 +290,26 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 평론을_차례대로_수정하면_첫번째가_저장된다() throws Exception {
+        long id = createReview(ALBUM_REVIEW);
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 9, "body": "A가 고친 본문", "genres": [], "credits": [], "tags": []}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body").value("A가 고친 본문"));
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 1, "body": "명반", "genres": [], "credits": [], "tags": []}
+                """)
+                .andExpect(status().isConflict());
+
+        mvc.perform(get("/api/music/reviews/{id}", id))
+                .andExpect(jsonPath("$.body").value("A가 고친 본문"))
+                .andExpect(jsonPath("$.rating").value(9));
+    }
+
+    @Test
     void 없는_평론을_수정하거나_삭제하면_404다() throws Exception {
         asAdmin(put("/api/admin/music/reviews/{id}", 999), """
                 {"rating": 4, "body": "", "genres": [], "credits": [], "tags": []}
@@ -298,9 +323,9 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         deleteReview(createReview(TRACK_REVIEW));
 
         asAdmin(post("/api/admin/music/reviews"), TRACK_REVIEW
-                        .replace("Radiohead", "라디오헤드")
-                        .replace("OK Computer", "오케이 컴퓨터")
-                        .replace("Airbag", "에어백"))
+                .replace("Radiohead", "라디오헤드")
+                .replace("OK Computer", "오케이 컴퓨터")
+                .replace("Airbag", "에어백"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.target.title").value("에어백"))
                 .andExpect(jsonPath("$.target.artistName").value("라디오헤드"))
