@@ -45,7 +45,7 @@ public class SecurityConfig {
                 .addFilterBefore(new JwtCookieAuthenticationFilter(properties, tokenProvider),
                         UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/readiness", "/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(JwtCookieAuthenticationFilter.ADMIN_ROLE)
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()

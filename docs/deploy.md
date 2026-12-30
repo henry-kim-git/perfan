@@ -19,7 +19,7 @@ flowchart TB
 
   subgraph render ["Render (무료)"]
     direction TB
-    r1["Docker 빌드<br/>자동 배포 끔"] --> r2["perfan-api · perfan-api-dev live<br/>헬스체크 /actuator/health"]
+    r1["Docker 빌드<br/>자동 배포 끔"] --> r2["perfan-api · perfan-api-dev live<br/>헬스체크 /actuator/health/readiness"]
   end
 
   push --> s0
@@ -56,6 +56,20 @@ api는 아래 두 환경변수가 없거나 32자 미만이면 기동에 실패�
 | `REVALIDATE_SECRET` | api가 web에 캐시 재검증을 요청할 때 쓰는 공유 값. web에도 같은 값을 넣습니다 |
 
 개발용 기본값은 `local` 프로필(`application-local.yml`)에만 있고, 서버에서는 이 프로필을 켜지 않습니다.
+
+## 잠드는 API 다루기
+
+Render 무료는 15분 동안 요청이 없으면 잠들고 다시 뜨는 데 몇 분이 걸립니다. 공개 화면은 web의 캐시로 응답해 api를 기다리지 않고, 캐시할 수 없는 검색·필터·로그인을 위해 운영 api를 깨워 둡니다.
+
+| 항목 | 값 |
+|---|---|
+| 호출 주소 | 운영 api의 `/actuator/health/readiness` (DB를 확인하지 않음) |
+| 일정 | 외부 cron(cron-job.org), Asia/Seoul 08~24시, 10분 간격 |
+| Render 무료 시간 | 워크스페이스당 월 750시간. 위 일정은 약 496시간이고 나머지는 develop 몫. 다 쓰면 두 서버가 월말까지 정지 |
+| Neon 무료 한도 | 월 100 CU-hours. api는 안 쓰는 DB 연결을 닫아(`minimum-idle: 0`) Neon이 잠들 수 있게 함 |
+
+- 24시간 호출하면 744시간이라 develop을 조금만 써도 한도를 넘습니다.
+- Render의 Health Check Path도 `/actuator/health/readiness`입니다. `/actuator/health`는 DB를 확인해 Neon을 계속 깨웁니다.
 
 ## 버전과 릴리스
 
