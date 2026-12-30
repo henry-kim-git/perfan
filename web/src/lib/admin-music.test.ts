@@ -34,6 +34,7 @@ const fields = {
   tags: ['rock'],
   genres: 'Art Rock',
   credits: '프로듀서: Nigel Godrich',
+  version: 0
 }
 
 describe('fromItunesResult', () => {
@@ -73,6 +74,7 @@ describe('toReviewCreateRequest', () => {
       tags: ['rock'],
       genres: ['Art Rock'],
       credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
+      version: 0
     })
   })
 
@@ -130,6 +132,7 @@ describe('toReviewUpdateRequest', () => {
       tags: ['rock'],
       genres: ['Art Rock'],
       credits: [{ role: '프로듀서', name: 'Nigel Godrich' }],
+      version: 0
     })
   })
 })
@@ -158,7 +161,7 @@ describe('parseCredits', () => {
   })
 
   it('다른 작품으로 바꾸면 장르와 참여자만 비운다', () => {
-    const fields = { rating: '80', body: '본문', tags: ['calm'], genres: 'Pop', credits: '작곡: A' }
+    const fields = { rating: '80', body: '본문', tags: ['calm'], genres: 'Pop', credits: '작곡: A', version: 0 }
     expect(clearWorkMetadata(fields)).toEqual({ ...fields, genres: '', credits: '' })
   })
 

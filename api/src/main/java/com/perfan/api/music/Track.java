@@ -58,6 +58,12 @@ public class Track {
         this.itunesId = itunesId;
     }
 
+    public void identifyBy(String itunesId) {
+        if (itunesId != null) {
+            this.itunesId = itunesId;
+        }
+    }
+
     public void creditTo(Artist artist) {
         this.artist = artist;
     }

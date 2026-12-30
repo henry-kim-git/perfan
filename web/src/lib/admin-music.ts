@@ -27,6 +27,7 @@ export type ReviewFields = {
   tags: string[]
   genres: string
   credits: string
+  version: number
 }
 
 export function emptyTarget(type: ReviewType): TargetForm {
@@ -144,13 +145,14 @@ export function formatCredits(credits: Credit[]) {
   return credits.map(({ role, name }) => `${role}: ${name}`).join('\n')
 }
 
-export function toReviewUpdateRequest({ rating, body, tags, genres, credits }: ReviewFields) {
+export function toReviewUpdateRequest({ rating, body, tags, genres, credits, version }: ReviewFields) {
   return {
     rating: Number(rating),
     body,
     tags,
     genres: parseGenres(genres),
     credits: parseCredits(credits),
+    version,
   }
 }
 
@@ -197,6 +199,7 @@ export async function sendAdmin(
   path: string,
   body?: object,
   onSuccess?: (response: Response) => Promise<void>,
+  onConflict?: () => void,
 ) {
   try {
     const response = await fetch(path, {
@@ -204,6 +207,7 @@ export async function sendAdmin(
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     })
+    if (response.status === 409) onConflict?.()
     if (!response.ok) return await errorMessage(response)
     await onSuccess?.(response)
     return null

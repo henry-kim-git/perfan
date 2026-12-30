@@ -32,12 +32,14 @@
 
 ```bash
 docker compose up -d                  # DB
-cd api && ./gradlew bootRun           # http://localhost:8080
+cd api && ./gradlew bootRun --args=--spring.profiles.active=local  # http://localhost:8080
 cd web && npm install && npm run dev  # http://localhost:3000
 ```
+
+`local` 프로필을 켜지 않으면 api는 `JWT_SECRET`·`REVALIDATE_SECRET`(각 32자 이상)을 요구합니다. 로컬 캐시 재검증을 쓰려면 `web/.env.local`의 `REVALIDATE_SECRET`을 `api/src/main/resources/application-local.yml`의 기본값과 같게 둡니다.
 
 ## 문서
 
 [화면](docs/screens.md) · [배포](docs/deploy.md) · [API](docs/api.md) · [ERD](docs/erd.md) · [화면 흐름](docs/screen-flow.md) · [디자인](docs/design.md)
 
-AI 작업 규칙은 [CLAUDE.md](CLAUDE.md), 시도 실패와 결정은 [web](web/HISTORY.md)·[api](api/HISTORY.md) HISTORY.md에 있습니다(랜딩·채널 전환은 [home](web/src/components/home/HISTORY.md), 헤더·배너는 [layout](web/src/components/layout/HISTORY.md)).
+AI 작업 규칙은 [CLAUDE.md](CLAUDE.md), 시도 실패와 결정은 [web](web/HISTORY.md)·[api](api/HISTORY.md) HISTORY.md에 있습니다(랜딩·채널 전환은 [home](web/src/components/home/HISTORY.md), 헤더·배너는 [layout](web/src/components/layout/HISTORY.md), 음악은 [music](web/src/components/music/HISTORY.md), About은 [about](web/src/components/about/HISTORY.md)).

@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation'
 import { PageTitle, ViewLink } from '@/components/admin/ui'
-import { coverSource, fetchReview } from '@/lib/music'
+import { coverSource, fetchAdminReview } from '@/lib/music'
 import { CoverThumbnail } from '../../cover-thumbnail'
 import { ReviewEditForm } from './review-edit-form'
 
 export default async function EditReviewPage({ params }: { params: Promise<{ id: string }> }) {
-  const review = await fetchReview((await params).id)
+  const review = await fetchAdminReview((await params).id)
   if (!review) {
     notFound()
   }

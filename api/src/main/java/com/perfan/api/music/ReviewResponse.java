@@ -11,6 +11,7 @@ public record ReviewResponse(
         List<String> tags,
         List<String> genres,
         List<Credit> credits,
+        long version,
         Target target) {
 
     public record Target(

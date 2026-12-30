@@ -98,6 +98,13 @@ jobs:
       - name: Point develop address
         if: github.ref == 'refs/heads/develop'
         run: npx vercel alias set "${{ steps.deploy.outputs.url }}" "$DEV_HOST" --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Warm web cache
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          WEB_URL: ${{ steps.deploy.outputs.url }}
+          BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: node ../scripts/warm-web-cache.mjs
 
   release:
     if: github.ref == 'refs/heads/main'

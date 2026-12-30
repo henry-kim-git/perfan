@@ -9,7 +9,14 @@ import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
 import com.perfan.api.music.Track;
 import com.perfan.api.music.TrackRepository;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,28 +34,82 @@ public class SavedMusicValues {
         this.tracks = tracks;
     }
 
-    public ItunesSearchResult applyTo(ItunesSearchResult result) {
+    public List<ItunesSearchResult> applyTo(List<ItunesSearchResult> results) {
+        Map<String, Track> savedTracks = savedTracks(trackIds(results));
+        Map<String, Album> savedAlbums = savedAlbums(albumIds(results));
+        Map<String, Artist> savedArtists = savedArtists(artistIds(results));
+        return results.stream()
+                .map(result -> applyTo(result, savedTracks, savedAlbums, savedArtists))
+                .toList();
+    }
+
+    private static Set<String> trackIds(List<ItunesSearchResult> results) {
+        return distinctIds(results.stream()
+                .map(result -> result.track())
+                .filter(Objects::nonNull)
+                .map(found -> found.itunesId()));
+    }
+
+    private static Set<String> albumIds(List<ItunesSearchResult> results) {
+        return distinctIds(results.stream()
+                .map(result -> result.album())
+                .filter(Objects::nonNull)
+                .map(found -> found.itunesId()));
+    }
+
+    private static Set<String> artistIds(List<ItunesSearchResult> results) {
+        return distinctIds(results.stream().map(result -> result.artist().itunesId()));
+    }
+
+    private static Set<String> distinctIds(Stream<String> itunesIds) {
+        return itunesIds.filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    private Map<String, Track> savedTracks(Set<String> itunesIds) {
+        return tracks.findByItunesIdIn(itunesIds).stream()
+                .collect(Collectors.toMap(track -> track.getItunesId(), Function.identity()));
+    }
+
+    private Map<String, Album> savedAlbums(Set<String> itunesIds) {
+        return albums.findByItunesIdIn(itunesIds).stream()
+                .collect(Collectors.toMap(album -> album.getItunesId(), Function.identity()));
+    }
+
+    private Map<String, Artist> savedArtists(Set<String> itunesIds) {
+        return artists.findByItunesIdIn(itunesIds).stream()
+                .collect(Collectors.toMap(artist -> artist.getItunesId(), Function.identity()));
+    }
+
+    private ItunesSearchResult applyTo(
+            ItunesSearchResult result,
+            Map<String, Track> savedTracks,
+            Map<String, Album> savedAlbums,
+            Map<String, Artist> savedArtists) {
         Optional<Track> track = Optional.ofNullable(result.track())
                 .map(found -> found.itunesId())
-                .flatMap(tracks::findByItunesId);
+                .map(itunesId -> savedTracks.get(itunesId));
         Optional<Album> album = Optional.ofNullable(result.album())
                 .map(found -> found.itunesId())
-                .flatMap(albums::findByItunesId);
+                .map(itunesId -> savedAlbums.get(itunesId));
         return new ItunesSearchResult(
-                artistOf(result, track, album),
+                artistOf(result, track, album, savedArtists),
                 album.map(saved -> albumOf(saved, result.album())).orElse(result.album()),
                 track.map(saved -> trackOf(saved, result.track())).orElse(result.track()),
                 result.genre());
     }
 
-    private ArtistRequest artistOf(ItunesSearchResult result, Optional<Track> track, Optional<Album> album) {
+    private static ArtistRequest artistOf(
+            ItunesSearchResult result,
+            Optional<Track> track,
+            Optional<Album> album,
+            Map<String, Artist> savedArtists) {
         ArtistRequest found = result.artist();
         Optional<Artist> credited = result.track() == null
                 ? album.map(saved -> saved.getArtist())
                 : track.map(saved -> saved.getArtist());
         return credited
                 .filter(artist -> found.itunesId() == null || found.itunesId().equals(artist.getItunesId()))
-                .or(() -> Optional.ofNullable(found.itunesId()).flatMap(artists::findByItunesId))
+                .or(() -> Optional.ofNullable(found.itunesId()).map(itunesId -> savedArtists.get(itunesId)))
                 .map(artist -> new ArtistRequest(artist.getName(), artist.getItunesId(), found.imageUrl()))
                 .orElse(found);
     }

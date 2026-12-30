@@ -6,7 +6,7 @@ services:
     branch: main
     rootDir: api
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /actuator/health
+    healthCheckPath: /actuator/health/readiness
     autoDeployTrigger: "off"
     envVars:
       - key: JAVA_TOOL_OPTIONS
@@ -44,7 +44,7 @@ services:
     branch: develop
     rootDir: api
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /actuator/health
+    healthCheckPath: /actuator/health/readiness
     autoDeployTrigger: "off"
     envVars:
       - key: JAVA_TOOL_OPTIONS

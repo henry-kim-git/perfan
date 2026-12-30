@@ -1,7 +1,9 @@
 package com.perfan.api.music;
 
+import com.perfan.api.common.UniqueViolations;
 import com.perfan.api.music.MusicWriteRequests.ReviewCreateRequest;
 import com.perfan.api.music.MusicWriteRequests.ReviewUpdateRequest;
+import com.perfan.api.web.WebCacheRevalidator;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -22,20 +24,28 @@ public class AdminMusicController {
     private final MusicAdminService service;
     private final ReviewQueryRepository reviews;
 
-    public AdminMusicController(MusicAdminService service, ReviewQueryRepository reviews) {
+    private final WebCacheRevalidator revalidator;
+
+    public AdminMusicController(MusicAdminService service, ReviewQueryRepository reviews,
+            WebCacheRevalidator revalidator) {
         this.service = service;
         this.reviews = reviews;
+        this.revalidator = revalidator;
     }
 
     @PostMapping("/reviews")
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewResponse createReview(@RequestBody @Valid ReviewCreateRequest request) {
-        return savedReview(service.createReview(request));
+        long id = UniqueViolations.retryingOn(
+                MusicCatalog.WORK_IDENTITY_CONSTRAINTS, () -> service.createReview(request));
+        revalidator.revalidateMusicReviews();
+        return savedReview(id);
     }
 
     @PutMapping("/reviews/{id}")
     public ReviewResponse updateReview(@PathVariable long id, @RequestBody @Valid ReviewUpdateRequest request) {
         service.updateReview(id, request);
+        revalidator.revalidateMusicReviews();
         return savedReview(id);
     }
 
@@ -43,6 +53,7 @@ public class AdminMusicController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteReview(@PathVariable long id) {
         service.deleteReview(id);
+        revalidator.revalidateDeletedMusicReview(id);
     }
 
     @GetMapping("/vibes")

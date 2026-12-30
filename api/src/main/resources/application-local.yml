@@ -1,0 +1,5 @@
+app:
+  auth:
+    jwt-secret: ${JWT_SECRET:local-dev-only-jwt-secret-at-least-32-bytes}
+  web:
+    revalidate-secret: ${REVALIDATE_SECRET:local-dev-revalidate-secret-at-least-32-bytes}

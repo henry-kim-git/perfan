@@ -1,5 +1,7 @@
 package com.perfan.api.music.itunes;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,9 +15,13 @@ import com.perfan.api.music.MusicCatalog;
 import com.perfan.api.music.MusicWriteRequests.AlbumRequest;
 import com.perfan.api.music.MusicWriteRequests.ArtistRequest;
 import com.perfan.api.music.MusicWriteRequests.TrackRequest;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.IntStream;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,15 +34,26 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
-@TestPropertySource(properties = "app.auth.admin-email=admin@example.com")
+@TestPropertySource(properties = {
+        "app.auth.admin-email=admin@example.com",
+        "spring.jpa.properties.hibernate.generate_statistics=true"
+})
 class ItunesApiTest extends PostgresIntegrationTest {
 
-    @Autowired WebApplicationContext context;
-    @Autowired JwtTokenProvider tokenProvider;
-    @Autowired MusicCatalog catalog;
-    @Autowired TransactionTemplate transaction;
-    @Autowired JdbcTemplate jdbc;
-    @MockitoBean ItunesClient itunes;
+    @Autowired
+    WebApplicationContext context;
+    @Autowired
+    JwtTokenProvider tokenProvider;
+    @Autowired
+    MusicCatalog catalog;
+    @Autowired
+    TransactionTemplate transaction;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
+    @MockitoBean
+    ItunesClient itunes;
 
     MockMvc mvc;
 
@@ -59,6 +76,79 @@ class ItunesApiTest extends PostgresIntegrationTest {
                 new AlbumRequest("Palette", LocalDate.of(2017, 4, 21), "https://img/itunes", "200"),
                 new TrackRequest("Through the Night", 9, 253000, "300"),
                 "K-Pop");
+    }
+
+    static ItunesSearchResult numbered(int number) {
+        return new ItunesSearchResult(
+                new ArtistRequest("artist " + number, "1" + number, null),
+                new AlbumRequest("album " + number, null, null, "2" + number),
+                new TrackRequest("track " + number, 1, 200000, "3" + number),
+                "K-Pop");
+    }
+
+    long queriesToSearch(List<ItunesSearchResult> results) throws Exception {
+        when(itunes.search(ItunesSearchType.TRACK, "night")).thenReturn(results);
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
+        searchAsAdmin("track", "night").andExpect(status().isOk());
+        return statistics.getPrepareStatementCount();
+    }
+
+    @Test
+    void 저장한_곡을_검색할_때_나가는_쿼리_수() throws Exception {
+        List<ItunesSearchResult> saved = IntStream.range(0, 10).mapToObj(number -> numbered(number)).toList();
+        transaction.executeWithoutResult(
+                tx -> saved.forEach(result -> catalog.upsertTrack(result.artist(), result.album(), result.track())));
+
+        long one = queriesToSearch(saved.subList(0, 1));
+        long ten = queriesToSearch(saved);
+
+        assertSoftly(softly -> {
+            softly.assertThat(one).as("결과 1건").isEqualTo(3);
+            softly.assertThat(ten).as("결과 10건").isEqualTo(3);
+        });
+    }
+
+    @Test
+    void 저장한_적이_없는_검색_결과도_건수와_무관하게_쿼리_수가_같다() throws Exception {
+        List<ItunesSearchResult> unsaved = IntStream.range(0, 10).mapToObj(number -> numbered(number)).toList();
+
+        long one = queriesToSearch(unsaved.subList(0, 1));
+        long ten = queriesToSearch(unsaved);
+
+        assertThat(ten).isEqualTo(one);
+    }
+
+    @Test
+    void 검색_결과에_아티스트_ID가_없는_저장한_곡도_건수와_무관하게_쿼리_수가_같다() throws Exception {
+        List<ItunesSearchResult> saved = IntStream.range(0, 10).mapToObj(number -> numbered(number)).toList();
+        transaction.executeWithoutResult(tx -> saved.forEach(result ->
+                catalog.upsertTrack(result.artist(), result.album(), result.track())));
+        List<ItunesSearchResult> collaborations = saved.stream()
+                .map(result -> new ItunesSearchResult(
+                        new ArtistRequest("artist & friend", null, null), null, result.track(), result.genre()))
+                .toList();
+
+        long one = queriesToSearch(collaborations.subList(0, 1));
+        long ten = queriesToSearch(collaborations);
+
+        assertThat(ten).isEqualTo(one);
+    }
+
+    @Test
+    void 검색_결과에_아티스트_ID가_없는_저장한_앨범도_건수와_무관하게_쿼리_수가_같다() throws Exception {
+        List<ItunesSearchResult> saved = IntStream.range(0, 10).mapToObj(number -> numbered(number)).toList();
+        transaction.executeWithoutResult(tx -> saved.forEach(result ->
+                catalog.upsertAlbum(result.artist(), result.album())));
+        List<ItunesSearchResult> collaborations = saved.stream()
+                .map(result -> new ItunesSearchResult(
+                        new ArtistRequest("artist & friend", null, null), result.album(), null, result.genre()))
+                .toList();
+
+        long one = queriesToSearch(collaborations.subList(0, 1));
+        long ten = queriesToSearch(collaborations);
+
+        assertThat(ten).isEqualTo(one);
     }
 
     @Test

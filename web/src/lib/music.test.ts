@@ -2,9 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   appleMusicHref,
   coverSource,
+  fetchAdminReleaseYears,
+  fetchAdminReview,
+  fetchAdminReviews,
+  fetchAllReviewIds,
   fetchLatestReviews,
   fetchRelatedReviews,
+  fetchReleaseYears,
+  fetchReview,
   fetchReviewPage,
+  fetchReviews,
   groupCredits,
   musicHref,
   parseMusicFilter,
@@ -151,5 +158,52 @@ describe('appleMusicHref', () => {
 
   it('iTunes ID가 없으면 링크를 만들지 않는다', () => {
     expect(appleMusicHref('album', null)).toBeNull()
+  })
+})
+
+describe('평론 조회 캐시', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const stubFetch = () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], totalPages: 1 }) })
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  const optionsOf = (fetchMock: ReturnType<typeof stubFetch>) => fetchMock.mock.calls.map(([, init]) => init)
+  const cachedWith = (...tags: string[]) => ({ next: { tags: ['music-reviews', ...tags], revalidate: 300 } })
+  const uncached = { cache: 'no-store' }
+
+  it('필터 없는 공개 목록·연도·최근 평론은 캐시한다', async () => {
+    const fetchMock = stubFetch()
+    await fetchReviews(parseMusicFilter({}))
+    await fetchReviews(parseMusicFilter({ sort: 'rating-desc' }), 0, 8)
+    await fetchReleaseYears()
+    await fetchLatestReviews(3)
+    expect(optionsOf(fetchMock)).toEqual(Array(4).fill(cachedWith()))
+  })
+
+  it('상세와 관련 평론은 평론별 태그도 붙인다', async () => {
+    const fetchMock = stubFetch()
+    await fetchReview('7')
+    await fetchRelatedReviews('7')
+    expect(optionsOf(fetchMock)).toEqual(Array(2).fill(cachedWith('music-review-7')))
+  })
+
+  it('조건이 있는 목록과 sitemap 목록은 캐시하지 않는다', async () => {
+    const fetchMock = stubFetch()
+    for (const params of [{ q: 'a' }, { tag: 'b' }, { type: 'album' }, { year: '2000' }]) {
+      await fetchReviews(parseMusicFilter(params))
+    }
+    await fetchReviews(parseMusicFilter({}), 1)
+    await fetchAllReviewIds()
+    expect(optionsOf(fetchMock)).toEqual(Array(6).fill(uncached))
+  })
+
+  it('관리자 조회는 캐시하지 않는다', async () => {
+    const fetchMock = stubFetch()
+    await fetchAdminReviews(parseMusicFilter({}), 0, 20)
+    await fetchAdminReleaseYears()
+    await fetchAdminReview('7')
+    expect(optionsOf(fetchMock)).toEqual(Array(3).fill(uncached))
   })
 })

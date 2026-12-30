@@ -2,6 +2,10 @@ package com.perfan.api.music;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.perfan.api.PostgresIntegrationTest;
 import com.perfan.api.auth.AuthCookies;
 import com.perfan.api.auth.JwtTokenProvider;
+import com.perfan.api.web.WebCacheRevalidator;
 import jakarta.servlet.http.Cookie;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -45,9 +51,14 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
              "rating": 8, "body": "", "genres": [], "credits": [], "tags": []}
             """;
 
-    @Autowired WebApplicationContext context;
-    @Autowired JwtTokenProvider tokenProvider;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    WebApplicationContext context;
+    @Autowired
+    JwtTokenProvider tokenProvider;
+    @Autowired
+    JdbcTemplate jdbc;
+    @MockitoBean
+    WebCacheRevalidator revalidator;
 
     MockMvc mvc;
 
@@ -75,18 +86,94 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         return ((Number) JsonPath.read(response, "$.id")).longValue();
     }
 
+    void deleteReview(long reviewId) throws Exception {
+        asAdmin(delete("/api/admin/music/reviews/{id}", reviewId))
+                .andExpect(status().isNoContent());
+    }
+
+    void expectDuplicate(String body) throws Exception {
+        asAdmin(post("/api/admin/music/reviews"), body)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                .andExpect(jsonPath("$.message").value("이미 평론이 있습니다"));
+    }
+
+    static final String MANUAL_ALBUM = """
+            {"artist": {"name": "Indie"}, "album": {"title": "Demo"},
+             "rating": 6, "body": "", "genres": [], "credits": [], "tags": []}
+            """;
+
+    static final String MANUAL_TRACK = """
+            {"artist": {"name": "Indie"}, "track": {"title": "Single"},
+             "rating": 6, "body": "", "genres": [], "credits": [], "tags": []}
+            """;
+
+    @Test
+    void 같은_앨범이나_곡에_평론을_또_쓰면_409다() throws Exception {
+        createReview(ALBUM_REVIEW);
+        createReview(TRACK_REVIEW);
+
+        expectDuplicate(ALBUM_REVIEW);
+        expectDuplicate(TRACK_REVIEW);
+        assertThat(count("review")).isEqualTo(2);
+    }
+
+    @Test
+    void 직접_입력한_작품은_대소문자가_달라도_같은_작품이다() throws Exception {
+        createReview(MANUAL_ALBUM);
+        createReview(MANUAL_TRACK);
+
+        expectDuplicate(MANUAL_ALBUM.replace("Indie", "INDIE").replace("Demo", "demo"));
+        expectDuplicate(MANUAL_TRACK.replace("Single", "single"));
+        assertThat(count("artist")).isEqualTo(1);
+        assertThat(count("album")).isEqualTo(1);
+        assertThat(count("track")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT name FROM artist", String.class)).isEqualTo("Indie");
+        assertThat(jdbc.queryForObject("SELECT title FROM album", String.class)).isEqualTo("Demo");
+    }
+
+    @Test
+    void iTunes_앨범을_직접_다시_입력해도_409다() throws Exception {
+        createReview(ALBUM_REVIEW);
+
+        expectDuplicate(MANUAL_ALBUM.replace("Indie", "radiohead").replace("Demo", "ok computer"));
+        assertThat(count("album")).isEqualTo(1);
+    }
+
+    @Test
+    void 직접_입력한_작품을_iTunes로_다시_쓰면_연결하고_409다() throws Exception {
+        createReview(MANUAL_ALBUM);
+        String fromItunes = ALBUM_REVIEW.replace("Radiohead", "Indie").replace("OK Computer", "Demo");
+
+        expectDuplicate(fromItunes);
+        jdbc.update("DELETE FROM review");
+        createReview(fromItunes);
+
+        assertThat(count("album")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT itunes_id FROM album", String.class)).isEqualTo("200");
+    }
+
+    @Test
+    void itunesId가_다른_같은_제목_앨범은_다른_앨범이다() throws Exception {
+        createReview(ALBUM_REVIEW);
+        createReview(ALBUM_REVIEW.replace("\"200\"", "\"201\""));
+
+        assertThat(count("album")).isEqualTo(2);
+    }
+
     int count(String table) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     }
 
     @Test
     void 관리자가_아니면_쓰기를_막는다() throws Exception {
-        mvc.perform(post("/api/admin/music/reviews").contentType(MediaType.APPLICATION_JSON).content(ALBUM_REVIEW))
+        mvc.perform(post("/api/admin/music/reviews").contentType(MediaType.APPLICATION_JSON)
+                .content(ALBUM_REVIEW))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/music/reviews")
-                        .cookie(new Cookie(AuthCookies.NAME, tokenProvider.issue("visitor@example.com")))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(ALBUM_REVIEW))
+                .cookie(new Cookie(AuthCookies.NAME, tokenProvider.issue("visitor@example.com")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(ALBUM_REVIEW))
                 .andExpect(status().isUnauthorized());
         assertThat(count("review")).isZero();
     }
@@ -125,7 +212,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                  "rating": 6, "body": "", "genres": [], "credits": [], "tags": []}
                 """;
         createReview(withoutItunesId);
-        createReview(withoutItunesId);
+        createReview(withoutItunesId.replace("Demo", "Demo 2"));
 
         assertThat(count("artist")).isEqualTo(1);
         assertThat(count("album")).isEqualTo(2);
@@ -139,7 +226,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 """;
         createReview(manual);
         createReview(ALBUM_REVIEW);
-        createReview(manual);
+        createReview(manual.replace("Demo", "Demo 2"));
 
         assertThat(count("artist")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT itunes_id FROM artist", String.class)).isEqualTo("100");
@@ -147,7 +234,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
 
     @Test
     void 곡의_앨범과_다른_앨범_값은_덮어쓰지_않는다() throws Exception {
-        createReview(TRACK_REVIEW);
+        deleteReview(createReview(TRACK_REVIEW));
 
         createReview(TRACK_REVIEW
                 .replace("\"200\"", "\"201\"")
@@ -159,7 +246,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     @Test
     void ID_없는_앨범은_제목이_다르면_덮어쓰지_않는다() throws Exception {
         String review = TRACK_REVIEW.replace("\"200\"", "null");
-        createReview(review);
+        deleteReview(createReview(review));
 
         createReview(review.replace("OK Computer", "Other Collection"));
 
@@ -171,6 +258,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 0"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rating").value(0));
+        jdbc.update("DELETE FROM review");
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("\"rating\": 9", "\"rating\": 100"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rating").value(100));
@@ -184,11 +272,40 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(status().isBadRequest());
         asAdmin(post("/api/admin/music/reviews"), ALBUM_REVIEW.replace("grammy-2027", "Grammy 2027"))
                 .andExpect(status().isBadRequest());
-        asAdmin(post("/api/admin/music/reviews"), """
-                {"artist": {"name": "Radiohead"}, "rating": 9, "body": "", "genres": [], "credits": [], "tags": []}
-                """)
+        asAdmin(post("/api/admin/music/reviews"),
+                """
+                        {"artist": {"name": "Radiohead"}, "rating": 9, "body": "", "genres": [], "credits": [], "tags": []}
+                        """)
                 .andExpect(status().isBadRequest());
         assertThat(count("review")).isZero();
+    }
+
+    @Test
+    void 평론을_만들고_지우면_web_캐시를_갱신한다() throws Exception {
+        long id = createReview(MANUAL_ALBUM);
+        verify(revalidator).revalidateMusicReviews();
+
+        deleteReview(id);
+        verify(revalidator).revalidateDeletedMusicReview(id);
+        verifyNoMoreInteractions(revalidator);
+    }
+
+    @Test
+    void 평론을_수정하면_web_캐시를_갱신한다() throws Exception {
+        long id = createReview(MANUAL_ALBUM);
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 7, "body": "", "genres": [], "credits": [], "tags": [], "version": 0}
+                """).andExpect(status().isOk());
+
+        verify(revalidator, times(2)).revalidateMusicReviews();
+    }
+
+    @Test
+    void 저장에_실패하면_web_캐시를_갱신하지_않는다() throws Exception {
+        asAdmin(delete("/api/admin/music/reviews/{id}", 999)).andExpect(status().isNotFound());
+
+        verifyNoInteractions(revalidator);
     }
 
     @Test
@@ -196,7 +313,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
         long id = createReview(ALBUM_REVIEW);
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 4, "body": "다시 들으니 별로", "genres": [], "credits": [], "tags": ["rock"]}
+                {"rating": 4, "body": "다시 들으니 별로", "genres": [], "credits": [], "tags": ["rock"], "version": 0}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rating").value(4))
@@ -209,9 +326,29 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 평론을_차례대로_수정하면_첫번째가_저장된다() throws Exception {
+        long id = createReview(ALBUM_REVIEW);
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 9, "body": "A가 고친 본문", "genres": [], "credits": [], "tags": [], "version": 0}
+                """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.body").value("A가 고친 본문"));
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 1, "body": "명반", "genres": [], "credits": [], "tags": [], "version": 0}
+                """)
+                .andExpect(status().isConflict());
+
+        mvc.perform(get("/api/music/reviews/{id}", id))
+                .andExpect(jsonPath("$.body").value("A가 고친 본문"))
+                .andExpect(jsonPath("$.rating").value(9));
+    }
+
+    @Test
     void 없는_평론을_수정하거나_삭제하면_404다() throws Exception {
         asAdmin(put("/api/admin/music/reviews/{id}", 999), """
-                {"rating": 4, "body": "", "genres": [], "credits": [], "tags": []}
+                {"rating": 4, "body": "", "genres": [], "credits": [], "tags": [], "version": 0}
                 """)
                 .andExpect(status().isNotFound());
         asAdmin(delete("/api/admin/music/reviews/{id}", 999)).andExpect(status().isNotFound());
@@ -219,12 +356,12 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
 
     @Test
     void 같은_itunesId를_고쳐서_저장하면_값을_갱신한다() throws Exception {
-        createReview(TRACK_REVIEW);
+        deleteReview(createReview(TRACK_REVIEW));
 
         asAdmin(post("/api/admin/music/reviews"), TRACK_REVIEW
-                        .replace("Radiohead", "라디오헤드")
-                        .replace("OK Computer", "오케이 컴퓨터")
-                        .replace("Airbag", "에어백"))
+                .replace("Radiohead", "라디오헤드")
+                .replace("OK Computer", "오케이 컴퓨터")
+                .replace("Airbag", "에어백"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.target.title").value("에어백"))
                 .andExpect(jsonPath("$.target.artistName").value("라디오헤드"))
@@ -285,7 +422,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.credits[*].name").value(contains("Nigel Godrich", "Radiohead")));
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 9, "body": "", "tags": [], "genres": ["Rock"],
+                {"rating": 9, "body": "", "tags": [], "genres": ["Rock"], "version": 1,
                  "credits": [{"role": "믹싱", "name": "Sean Slade"}]}
                 """)
                 .andExpect(status().isOk())
@@ -293,7 +430,7 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.credits[*].name").value(contains("Sean Slade")));
 
         asAdmin(put("/api/admin/music/reviews/{id}", id), """
-                {"rating": 9, "body": "", "tags": [], "genres": [], "credits": []}
+                {"rating": 9, "body": "", "tags": [], "genres": [], "credits": [], "version": 2}
                 """)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.genres").isEmpty())
@@ -334,8 +471,12 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
 
     @Test
     void 바이브_목록은_많이_쓴_순_같으면_이름순이다() throws Exception {
+        int albumId = 200;
         for (String tags : List.of("\"night\", \"rock\"", "\"rock\"", "\"calm\"")) {
-            createReview(ALBUM_REVIEW.replace("[\"grammy-2027\"]", "[" + tags + "]"));
+            createReview(ALBUM_REVIEW
+                    .replace("\"200\"", "\"" + ++albumId + "\"")
+                    .replace("OK Computer", "Album " + albumId)
+                    .replace("[\"grammy-2027\"]", "[" + tags + "]"));
         }
 
         asAdmin(get("/api/admin/music/vibes"))

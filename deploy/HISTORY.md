@@ -20,3 +20,4 @@
 - [결정] develop DB 초기화 뒤에는 Render 재시작이 아니라 deploy_only 재배포 — 재시작은 완료를 확인할 수 없어 옛 api의 응답을 성공으로 착각함 (scripts/reset-develop-db.mjs)
 - [규칙] develop 배포가 읽는 Vercel Preview 환경변수는 Sensitive로 두지 않음 — vercel pull이 빈 값을 받아 API_ORIGIN 검사와 빌드가 실패 (.github/workflows/deploy.yml)
 - [규칙] develop이 운영 마이그레이션을 모두 담지 않으면 DB 초기화를 건너뜀 — 되돌린 DB에서 옛 develop api가 Flyway 검증에 실패함 (scripts/check-migrations.mjs)
+- [결정] Render 무료 api는 24시간이 아니라 08~24시만 깨움 — 750시간을 운영·develop이 함께 쓰고 24시간이면 744시간. 깨우기·Render 헬스체크는 readiness(DB 미확인)를 쓰고 Hikari는 minimum-idle 0 — 연결 keepalive와 DB 헬스체크가 Neon 무료 100 CU-hours를 넘김 (render.yaml, api/src/main/resources/application.yml)

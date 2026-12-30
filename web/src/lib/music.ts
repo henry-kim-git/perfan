@@ -12,6 +12,7 @@ export type Review = {
   tags: string[]
   genres: string[]
   credits: Credit[]
+  version: number
   target: {
     title: string
     artistName: string
@@ -62,6 +63,10 @@ export type MusicSearchParams = {
   sort?: string | string[]
   page?: string | string[]
 }
+
+export const MUSIC_REVIEWS_TAG = 'music-reviews'
+export const musicReviewTag = (id: number | string) => `music-review-${id}`
+const FALLBACK_REVALIDATE_SECONDS = 300
 
 const PAGE_SIZE = 24
 const DEFAULT_SORT: ReviewSort = 'recent'
@@ -142,8 +147,14 @@ export function groupCredits(credits: Credit[]) {
 }
 
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: 'no-store' })
+const UNCACHED: RequestInit = { cache: 'no-store' }
+
+const cached = (...tags: string[]): RequestInit => ({
+  next: { tags: [MUSIC_REVIEWS_TAG, ...tags], revalidate: FALLBACK_REVALIDATE_SECONDS },
+})
+
+async function getJson<T>(url: string, init: RequestInit = UNCACHED): Promise<T> {
+  const response = await fetch(url, init)
   if (!response.ok) {
     throw new Error(`GET ${url} failed with ${response.status}`)
   }
@@ -157,41 +168,56 @@ function reviewsPath(filter: MusicFilter, page: number, size: number) {
   return `/api/music/reviews?${query}`
 }
 
+const isUnfiltered = ({ type, tag, q, year }: MusicFilter) => !type && !tag && !q && !year
+
+function requestReviews(filter: MusicFilter, page: number, size: number, init: RequestInit) {
+  return getJson<ReviewPage>(`${apiOrigin}${reviewsPath(filter, page, size)}`, init)
+}
+
 export function fetchReviews(filter: MusicFilter, page = 0, size = PAGE_SIZE) {
-  return getJson<ReviewPage>(`${apiOrigin}${reviewsPath(filter, page, size)}`)
+  return requestReviews(filter, page, size, page === 0 && isUnfiltered(filter) ? cached() : UNCACHED)
+}
+
+export function fetchAdminReviews(filter: MusicFilter, page: number, size: number) {
+  return requestReviews(filter, page, size, UNCACHED)
 }
 
 export function fetchReviewPage(filter: MusicFilter, page: number) {
   return getJson<ReviewPage>(reviewsPath(filter, page, PAGE_SIZE))
 }
 
+const RELEASE_YEARS_PATH = '/api/music/release-years'
+
 export function fetchReleaseYears() {
-  return getJson<number[]>(`${apiOrigin}/api/music/release-years`)
+  return getJson<number[]>(`${apiOrigin}${RELEASE_YEARS_PATH}`, cached())
+}
+
+export function fetchAdminReleaseYears() {
+  return getJson<number[]>(`${apiOrigin}${RELEASE_YEARS_PATH}`)
 }
 
 const MAX_API_PAGE_SIZE = 50
 
 export async function fetchAllReviewIds() {
   const filter = parseMusicFilter({})
-  const first = await fetchReviews(filter, 0, MAX_API_PAGE_SIZE)
+  const request = (page: number) => requestReviews(filter, page, MAX_API_PAGE_SIZE, UNCACHED)
+  const first = await request(0)
   const rest = await Promise.all(
-    Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) =>
-      fetchReviews(filter, index + 1, MAX_API_PAGE_SIZE),
-    ),
+    Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) => request(index + 1)),
   )
   return [first, ...rest].flatMap((page) => page.items.map((review) => review.id))
 }
 
 export async function fetchLatestReviews(limit: number) {
-  const page = await getJson<ReviewPage>(`${apiOrigin}/api/music/reviews?${new URLSearchParams({ page: '0', size: String(limit) })}`)
+  const query = new URLSearchParams({ page: '0', size: String(limit) })
+  const page = await getJson<ReviewPage>(`${apiOrigin}/api/music/reviews?${query}`, cached())
   return page.items
 }
 
 const REVIEW_ID_PATTERN = /^[1-9]\d{0,14}$/
 
-export async function fetchReview(id: string): Promise<Review | null> {
-  if (!REVIEW_ID_PATTERN.test(id)) return null
-  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}`, { cache: 'no-store' })
+async function requestReview(id: string, init: RequestInit): Promise<Review | null> {
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}`, init)
   if (response.status === 404) return null
   if (!response.ok) {
     throw new Error(`GET /api/music/reviews/${id} failed with ${response.status}`)
@@ -199,9 +225,19 @@ export async function fetchReview(id: string): Promise<Review | null> {
   return response.json()
 }
 
+export async function fetchReview(id: string) {
+  if (!REVIEW_ID_PATTERN.test(id)) return null
+  return requestReview(id, cached(musicReviewTag(id)))
+}
+
+export async function fetchAdminReview(id: string) {
+  if (!REVIEW_ID_PATTERN.test(id)) return null
+  return requestReview(id, UNCACHED)
+}
+
 export async function fetchRelatedReviews(id: string): Promise<Review[]> {
   if (!REVIEW_ID_PATTERN.test(id)) return []
-  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}/related`, { cache: 'no-store' })
+  const response = await fetch(`${apiOrigin}/api/music/reviews/${id}/related`, cached(musicReviewTag(id)))
   if (response.status === 404) return []
   if (!response.ok) {
     throw new Error(`GET /api/music/reviews/${id}/related failed with ${response.status}`)
