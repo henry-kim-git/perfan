@@ -1,6 +1,8 @@
 package com.perfan.api.music;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -23,4 +25,7 @@ public interface TrackRepository extends JpaRepository<Track, Long> {
               AND t.itunesId IS NULL
             """)
     Optional<Track> findByTitleWithoutItunesId(Artist artist, Album album, String title);
+
+    @Query("SELECT t FROM Track t JOIN FETCH t.artist WHERE t.itunesId IN :itunesIds")
+    List<Track> findByItunesIdIn(Set<String> itunesIds);
 }

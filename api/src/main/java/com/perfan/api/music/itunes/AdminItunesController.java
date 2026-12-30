@@ -24,8 +24,6 @@ public class AdminItunesController {
     public List<ItunesSearchResult> search(
             @RequestParam @Pattern(regexp = ItunesSearchType.PATTERN) String type,
             @RequestParam("q") @NotBlank String query) {
-        return itunes.search(ItunesSearchType.from(type), query).stream()
-                .map(savedValues::applyTo)
-                .toList();
+        return savedValues.applyTo(itunes.search(ItunesSearchType.from(type), query));
     }
 }

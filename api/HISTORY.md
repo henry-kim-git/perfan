@@ -25,3 +25,4 @@ api 작업 중 코드에 드러나지 않는 시도 실패·규칙·습관 기�
 - [시도실패] 마이그레이션 파일명을 `V9_이름.sql`(밑줄 하나)로 생성 — Flyway가 읽지 않아 `missing column` 스키마 검증 실패로만 드러남 / `V9__이름.sql` (src/main/resources/db/migration)
 - [결정] 평론 수정 충돌은 서비스의 version 비교와 `@Version` 둘 다로 막음 — `@Version`은 요청 안에서 새로 읽은 값만 비교해 옛 화면의 저장을 통과시키고, 서비스 비교는 동시에 도착한 요청을 못 막음 (music/MusicAdminService, common/GlobalExceptionHandler)
 - [규칙] 참여자가 있는 평론은 생성 직후 version이 1이다 — 테스트와 클라이언트는 0을 가정하지 말고 조회 응답의 값을 보낸다 (test/java/com/perfan/api/music/MusicAdminApiTest.java)
+- [규칙] 검색의 아티스트 IN 조회가 프록시를 미리 채워 곡·앨범의 JOIN FETCH 누락이 가려진다 — 쿼리 수는 검색 결과에 아티스트 ID가 없는 경우로도 검증 (music/itunes/SavedMusicValues)
