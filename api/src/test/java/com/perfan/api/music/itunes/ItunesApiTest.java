@@ -136,6 +136,22 @@ class ItunesApiTest extends PostgresIntegrationTest {
     }
 
     @Test
+    void 검색_결과에_아티스트_ID가_없는_저장한_앨범도_건수와_무관하게_쿼리_수가_같다() throws Exception {
+        List<ItunesSearchResult> saved = IntStream.range(0, 10).mapToObj(number -> numbered(number)).toList();
+        transaction.executeWithoutResult(tx -> saved.forEach(result ->
+                catalog.upsertAlbum(result.artist(), result.album())));
+        List<ItunesSearchResult> collaborations = saved.stream()
+                .map(result -> new ItunesSearchResult(
+                        new ArtistRequest("artist & friend", null, null), result.album(), null, result.genre()))
+                .toList();
+
+        long one = queriesToSearch(collaborations.subList(0, 1));
+        long ten = queriesToSearch(collaborations);
+
+        assertThat(ten).isEqualTo(one);
+    }
+
+    @Test
     void 관리자가_아니면_검색을_막는다() throws Exception {
         mvc.perform(get("/api/admin/itunes/search").param("type", "album").param("q", "a"))
                 .andExpect(status().isUnauthorized());
