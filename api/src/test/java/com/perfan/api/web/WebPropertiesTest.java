@@ -1,4 +1,4 @@
-package com.perfan.api.post;
+package com.perfan.api.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

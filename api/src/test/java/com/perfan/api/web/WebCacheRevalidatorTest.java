@@ -1,6 +1,7 @@
-package com.perfan.api.post;
+package com.perfan.api.web;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -33,6 +34,33 @@ class WebCacheRevalidatorTest {
                 .andRespond(withNoContent());
 
         revalidator.revalidatePosts();
+
+        server.verify();
+    }
+
+    @Test
+    void 평론_변경은_범위를_담아_호출한다() {
+        server.expect(requestTo("http://web.test/internal/revalidate"))
+                .andExpect(header(WebCacheRevalidator.SECRET_HEADER, "test-secret"))
+                .andExpect(content().json("""
+                        {"scope": "music-reviews", "deletedReviewId": null}
+                        """))
+                .andRespond(withNoContent());
+
+        revalidator.revalidateMusicReviews();
+
+        server.verify();
+    }
+
+    @Test
+    void 평론_삭제는_삭제한_id를_담아_호출한다() {
+        server.expect(requestTo("http://web.test/internal/revalidate"))
+                .andExpect(content().json("""
+                        {"scope": "music-reviews", "deletedReviewId": 7}
+                        """))
+                .andRespond(withNoContent());
+
+        revalidator.revalidateDeletedMusicReview(7);
 
         server.verify();
     }
