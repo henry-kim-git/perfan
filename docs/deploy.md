@@ -73,5 +73,5 @@ flowchart LR
   web -->|"/api/* rewrites"| api["Spring Boot (Render)"]
   api --> db[("Neon PostgreSQL")]
   content["perfan-content<br/>(private, 글 원문)"] -.->|"빌드에 포함"| web
-  api -. "글 노출 변경 시 /internal/revalidate" .-> web
+  api -. "글·평론 변경 시 /internal/revalidate" .-> web
 ```

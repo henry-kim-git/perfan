@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.perfan.api.PostgresIntegrationTest;
 import com.perfan.api.auth.AuthCookies;
 import com.perfan.api.auth.JwtTokenProvider;
+import com.perfan.api.web.WebCacheRevalidator;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;

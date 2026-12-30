@@ -1,4 +1,4 @@
-package com.perfan.api.post;
+package com.perfan.api.web;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

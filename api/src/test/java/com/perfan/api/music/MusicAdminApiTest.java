@@ -2,6 +2,10 @@ package com.perfan.api.music;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +18,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.perfan.api.PostgresIntegrationTest;
 import com.perfan.api.auth.AuthCookies;
 import com.perfan.api.auth.JwtTokenProvider;
+import com.perfan.api.web.WebCacheRevalidator;
 import jakarta.servlet.http.Cookie;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -51,6 +57,8 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
     JwtTokenProvider tokenProvider;
     @Autowired
     JdbcTemplate jdbc;
+    @MockitoBean
+    WebCacheRevalidator revalidator;
 
     MockMvc mvc;
 
@@ -270,6 +278,34 @@ class MusicAdminApiTest extends PostgresIntegrationTest {
                         """)
                 .andExpect(status().isBadRequest());
         assertThat(count("review")).isZero();
+    }
+
+    @Test
+    void 평론을_만들고_지우면_web_캐시를_갱신한다() throws Exception {
+        long id = createReview(MANUAL_ALBUM);
+        verify(revalidator).revalidateMusicReviews();
+
+        deleteReview(id);
+        verify(revalidator).revalidateDeletedMusicReview(id);
+        verifyNoMoreInteractions(revalidator);
+    }
+
+    @Test
+    void 평론을_수정하면_web_캐시를_갱신한다() throws Exception {
+        long id = createReview(MANUAL_ALBUM);
+
+        asAdmin(put("/api/admin/music/reviews/{id}", id), """
+                {"rating": 7, "body": "", "genres": [], "credits": [], "tags": [], "version": 0}
+                """).andExpect(status().isOk());
+
+        verify(revalidator, times(2)).revalidateMusicReviews();
+    }
+
+    @Test
+    void 저장에_실패하면_web_캐시를_갱신하지_않는다() throws Exception {
+        asAdmin(delete("/api/admin/music/reviews/{id}", 999)).andExpect(status().isNotFound());
+
+        verifyNoInteractions(revalidator);
     }
 
     @Test

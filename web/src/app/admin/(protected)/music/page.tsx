@@ -5,8 +5,8 @@ import { ScoreBadge } from '@/components/ui/score-badge'
 import { Tag } from '@/components/ui/tag'
 import {
   coverSource,
-  fetchReleaseYears,
-  fetchReviews,
+  fetchAdminReleaseYears,
+  fetchAdminReviews,
   musicHref,
   parseMusicFilter,
   parsePage,
@@ -22,7 +22,10 @@ export default async function AdminMusicPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const filter = parseMusicFilter(params)
   const page = parsePage(params.page)
-  const [reviews, years] = await Promise.all([fetchReviews(filter, page - 1, ADMIN_PAGE_SIZE), fetchReleaseYears()])
+  const [reviews, years] = await Promise.all([
+    fetchAdminReviews(filter, page - 1, ADMIN_PAGE_SIZE),
+    fetchAdminReleaseYears(),
+  ])
   const filtered = Boolean(filter.type || filter.tag || filter.q || filter.year)
   const pageHref = (target: number) => {
     const href = musicHref(filter, LIST_PATH)
