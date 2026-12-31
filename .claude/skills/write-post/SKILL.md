@@ -19,7 +19,7 @@ Input: $ARGUMENTS
    - If the input is a draft, first suggest what to emphasize and what to cut or shorten, each with a reason.
    - If the post is about work done in this repo, take facts from git history and `HISTORY.md` before asking.
    - Offer to search past Claude Code sessions for decisions, failures, and quotes. It is slow, so do it only if the user agrees; an input that names sessions as material already agrees. Read the user's messages and answers first. Never copy secrets found there.
-   - When there are many candidate topics, don't cover them all. Pick the 3 or 4 that the user worked on directly and whose process (prediction, comparison, root cause, test, choice) is on record. Drop work mostly done by AI.
+   - When there are many candidate topics, don't cover them all. Pick the 3 or 4 that the user worked on directly and whose process (prediction, comparison, root cause, test, choice) is on record. Drop work mostly done by AI, unless working with AI is the subject. Topics the input emphasizes stay. List the dropped candidates in the outline.
    - Save collected material to `docs/private/<topic>-material.md` (git-ignored); rename it to `<slug>-material.md` once the slug is approved.
    - Recount figures right before writing, and check in the original record that an anecdote happened the way you tell it.
    - Ask only for what the post needs and you still lack. Never invent experiences, numbers, results, or quotes. Leave out anything you could not confirm.
@@ -36,6 +36,8 @@ Input: $ARGUMENTS
    - Does each section say what the feature is before it gets to the problem?
    - Is any term the readers already know explained in parentheses?
    - Does the body really cover every tag?
+
+   If this reread changed the post, run `check:content` again.
 6. **Preview**: ask the user to check `http://localhost:3000/blog/<slug>`. Use the server on port 3000 only after confirming it is this checkout's `next dev` (not `next start`, another worktree, or another project); otherwise run `npm run dev` in `web` in the background and give the user the port it actually gets. Apply requested changes and check again. When done, stop only the server you started.
    - Treat a comment on one sentence as a comment on the whole post: fix every similar place and show each change as before and after.
    - A request about how the site looks, not the text, is a code change in `web/`. Tell the user it applies to every post and ships separately.
@@ -52,7 +54,7 @@ Input: $ARGUMENTS
 ## Images
 
 - Every post gets a cover. Generate a body image only when the post needs it to be understood and the user approved it in the outline, or when the user asks for one. Use images the user supplied as they are.
-- Show a screen behavior with a real screenshot, not a generated image. Capture it with sample data, crop it to the part the text describes, don't change production data or the user's login, and remove the temporary files and servers you made for it.
+- Show a screen behavior with a real screenshot, not a generated image. Capture it with sample data, crop it to the part the text describes, save it as `web/content/assets/<slug>/<name>.png` and keep that file, don't change production data or the user's login, and remove the temporary files and servers you made for it.
 - Put each body image right after the paragraph it explains, as its own paragraph (blank lines around it). Its alt text is shown as the caption: write it as `그림 N. 한 문장.`, numbered from 1 in order of appearance.
 - Generate with Gemini: `cd web && npm run image -- <slug> <name> "<subject>"`. It writes `web/content/assets/<slug>/<name>.png`; names starting with `cover` are 1200×630, others 1200 wide. Each call is billed.
 - The script needs `GEMINI_API_KEY` in `web/.env.local`. If it is missing, ask the user to add it. Never read, print, or write the key yourself.
@@ -87,7 +89,7 @@ cover: ../assets/<slug>/cover.png
   - Explain the project's features and situation in sentences, before the problem that involves them.
   - Explain a term in parentheses at first use only when this post's readers would not know it, like `Lighthouse(웹 페이지 품질 측정 도구)`. In a post for developers, everyday developer terms (React, JPA, psql, LAZY) need no explanation.
 - Name the title and headings after the subject and the problem or the work, not after a surprise or a feeling: "2번일 줄 알았던 쿼리는 30번이었습니다" → "음악 검색에서 반복되는 조회 줄이기".
-- Frame the title, introduction, and closing around what was done, not what the writer lacks. Don't hide limits, but state them plainly, once. When you shorten the user's own judgment, show it before and after.
+- Frame the title, introduction, and closing around what was done, not what the writer lacks. Don't hide limits, but state them plainly, once. When you shorten the user's own judgment, show the change as before and after in your reply, not in the post.
 - Write like notes on what was found while looking into something, not like a research paper.
 - Cut details that don't support the main point, such as exact durations, error codes, setup steps, and secondary metrics. One number per claim is enough.
 - Keep personal circumstances to what the story needs, in neutral words, even if the input tells them in full: "이사와 겹쳐 밤을 새워 가며 겨우 끝냈습니다" → "어렵게 마무리했습니다".
